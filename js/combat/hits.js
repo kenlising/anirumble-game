@@ -1,0 +1,70 @@
+// Hitboxes, hurtboxes and what a hit does to its target.
+// A hitbox is { box, hit, connected }: box is relative to the owner's feet
+// (x measured forward), hit is the damage data, connected stops double hits.
+(function (AR) {
+  'use strict';
+
+  const isActive = (atk) =>
+    atk.frame >= atk.move.startup && atk.frame < atk.move.startup + atk.move.active;
+
+  // Turn a relative box into a box in the arena, flipped for facing.
+  function worldBox(f, box) {
+    const { x, y, w, h } = box;
+    return { x: f.facing > 0 ? f.x + x : f.x - x - w, y: f.y - y, w, h };
+  }
+
+  // The fighter's live hitbox this frame, from a punch/kick or a special.
+  function currentHitbox(f) {
+    if (f.state === 'attack') return isActive(f.attack) ? f.attack.hitbox : null;
+    if (f.state === 'special') return f.action.hitbox;
+    return null;
+  }
+
+  AR.combat = Object.freeze({
+    worldBox,
+    currentHitbox,
+
+    hurtbox: (f) => ({ x: f.x - f.w / 2, y: f.y - f.h, w: f.w, h: f.h }),
+
+    activeHitbox(f) {
+      const hb = currentHitbox(f);
+      return hb ? worldBox(f, hb.box) : null;
+    },
+
+    // hit: { damage, knockback, hitstun, blockstun, dir, launch? }. Returns 'hit', 'block' or null.
+    applyHit(def, hit) {
+      if (def.state === 'ko') return null;
+      const guarding = def.state === 'block' || def.state === 'blockstun';
+      if (guarding && def.facing === -hit.dir) {
+        def.state = 'blockstun';
+        def.stun = hit.blockstun;
+        def.vx = hit.dir * hit.knockback * 0.6;
+        return 'block';
+      }
+
+      def.hp = Math.max(0, def.hp - hit.damage);
+      def.flash = 6;
+      // Armour (ultimates, Shell Spin): takes the damage but doesn't flinch.
+      if (def.hp > 0 && def.state === 'special' && def.action.armor) return 'hit';
+
+      def.attack = null;
+      def.action = null;
+      def.actionQueue = [];
+      def.vx = hit.dir * hit.knockback;
+      if (def.hp === 0) {
+        def.state = 'ko';
+        def.vx = hit.dir * 8;
+        def.vy = -10;
+        def.grounded = false;
+        return 'hit';
+      }
+      def.state = 'hitstun';
+      def.stun = hit.hitstun;
+      if (hit.launch || !def.grounded) {
+        def.vy = -(hit.launch || 6);
+        def.grounded = false;
+      }
+      return 'hit';
+    },
+  });
+})(window.AR = window.AR || {});
