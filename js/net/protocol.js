@@ -1,0 +1,77 @@
+// What two online players' games may say to each other, and the strict check
+// every incoming message goes through. Only these messages exist:
+//   hello  { v }                          - which version of the game (both must match)
+//   sel    { cursor, step, base, extra }  - the sender's select-screen state
+//   go     { s, delay, picks }            - host: start fight number s with these picks
+//   in     { s, f, b }                    - the sender's buttons for frame f of fight s
+//   sum    { s, f, h }                    - a fingerprint of the fight at frame f (sync check)
+//   ping / pong { n }                     - measuring the connection's delay
+//   bye    {}                             - leaving the room
+// Anything else, anything too big, or any value out of range is dropped.
+(function (AR) {
+  'use strict';
+
+  const VERSION = 1;
+  const MAX_LENGTH = 300; // characters; real messages are far smaller
+  const MAX_FRAME = 60 * 60 * 60; // an hour of frames
+  const MAX_DELAY = 15;
+
+  const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+  const animal = (v) => AR.ROSTER.some((a) => a.id === v);
+  const STEPS = ['base', 'extra', 'ready'];
+
+  // Each field's check. A message keeps only these fields (nothing else gets through).
+  const FIELDS = {
+    hello: { v: (v) => v === VERSION },
+    sel: {
+      cursor: (v) => int(v, 0, AR.PICKER_TILES - 1),
+      step: (v) => STEPS.includes(v),
+      base: (v) => v === null || v === 'random' || animal(v),
+      extra: (v) => v === null || v === 'random' || animal(v),
+    },
+    go: {
+      s: (v) => int(v, 1, 1e6),
+      delay: (v) => int(v, 1, MAX_DELAY),
+      picks: (v) => Array.isArray(v) && v.length === 2
+        && v.every((p) => p && typeof p === 'object' && animal(p.base) && (p.extra === null || animal(p.extra))),
+    },
+    in: { s: (v) => int(v, 1, 1e6), f: (v) => int(v, 0, MAX_FRAME), b: (v) => int(v, 0, 2 ** AR.BUTTONS.length - 1) },
+    sum: { s: (v) => int(v, 1, 1e6), f: (v) => int(v, 0, MAX_FRAME), h: (v) => int(v, 0, 2 ** 32 - 1) },
+    ping: { n: (v) => int(v, 0, 1e9) },
+    pong: { n: (v) => int(v, 0, 1e9) },
+    bye: {},
+  };
+
+  // A plain copy holding only the checked fields (no prototype tricks).
+  function clean(t, data) {
+    const out = { t };
+    for (const [name, ok] of Object.entries(FIELDS[t])) {
+      if (!Object.prototype.hasOwnProperty.call(data, name) || !ok(data[name])) return null;
+      out[name] = name === 'picks' ? data.picks.map((p) => ({ base: p.base, extra: p.extra })) : data[name];
+    }
+    return out;
+  }
+
+  AR.net = AR.net || {};
+  AR.net.VERSION = VERSION;
+
+  // Text from the other player -> a safe message, or null to ignore it.
+  AR.net.parse = function (text) {
+    if (typeof text !== 'string' || text.length > MAX_LENGTH) return null;
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    if (!Object.prototype.hasOwnProperty.call(FIELDS, data.t)) return null;
+    return clean(data.t, data);
+  };
+
+  AR.net.format = (t, data = {}) => JSON.stringify({ t, ...data });
+
+  // Held buttons <-> one small number (one bit per button), for sending every frame.
+  AR.net.toBits = (held) => AR.BUTTONS.reduce((bits, b, i) => (held[b] ? bits | (1 << i) : bits), 0);
+  AR.net.fromBits = (bits) => Object.fromEntries(AR.BUTTONS.map((b, i) => [b, Boolean(bits & (1 << i))]));
+})(window.AR = window.AR || {});
