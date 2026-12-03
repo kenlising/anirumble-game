@@ -27,7 +27,10 @@
     const showcase = AR.createShowcase();
     const menu = AR.createOptionsMenu(settings);
     let frame = 0;
-    const start = () => { director.emit('menuPick'); director.go('select'); };
+    const start = () => {
+      director.emit('menuPick');
+      director.go(settings.mode === 'online' ? 'online' : 'select');
+    };
 
     return {
       menu,
