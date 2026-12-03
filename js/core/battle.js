@@ -7,6 +7,8 @@
   const { overlaps } = AR.math;
   const KO_SLOWMO = 50; // frames of half-speed after a knockout
   const KO_SHAKE = 14;
+  const BREAK_FREEZE = 12; // a longer freeze when a block is broken
+  const BREAK_SHAKE = 8;
 
   // Centre of where two boxes overlap: where the hit visibly lands.
   function contact(a, b) {
@@ -40,7 +42,8 @@
 
     const freeze = (frames) => { battle.hitstop = Math.max(battle.hitstop, frames); };
 
-    // Sparks and a sound for every hit or block; a knockout gets the big version.
+    // Sparks and a sound for every hit or block; a knockout or a broken block
+    // gets the big version.
     function landed(result, hit, def, at) {
       if (!result) return;
       const heavy = hit.damage >= 10;
@@ -48,6 +51,11 @@
         effects.burst(at.x, at.y, 'ko');
         battle.shake = Math.max(battle.shake, KO_SHAKE);
         battle.slowmo = KO_SLOWMO;
+      } else if (result === 'break') {
+        effects.burst(at.x, at.y, 'break');
+        // Above the player tags, kept clear of the screen edges.
+        effects.label(AR.math.clamp(def.x, 200, AR.config.WIDTH - 200), def.y - def.h - 75, 'GUARD BREAK!');
+        battle.shake = Math.max(battle.shake, BREAK_SHAKE);
       } else {
         effects.burst(at.x, at.y, result === 'block' ? 'block' : heavy ? 'heavy' : 'hit');
       }
@@ -62,7 +70,7 @@
       if (!overlaps(box, hurt)) return;
       hb.connected = true; // one hitbox can only connect once
       const result = AR.resolveHit(att, def, hb.hit);
-      if (result) freeze(result === 'hit' ? hb.hit.hitstop || 6 : 4);
+      if (result) freeze({ hit: hb.hit.hitstop || 6, block: 4, break: BREAK_FREEZE }[result]);
       landed(result, hb.hit, def, contact(box, hurt));
     }
 
@@ -73,7 +81,7 @@
         if (p.dead || target.state === 'ko' || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
         p.dead = true;
         const result = AR.resolveHit(p.owner, target, p.hit);
-        if (result) freeze(3);
+        if (result) freeze(result === 'break' ? BREAK_FREEZE : 3);
         landed(result, p.hit, target, p);
       }
       battle.projectiles = battle.projectiles.filter((p) => !p.dead);
