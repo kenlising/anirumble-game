@@ -25,7 +25,7 @@
       x, y: AR.config.GROUND_Y, vx: 0, vy: 0, facing,
       hp: f.stats.hp, grounded: true, airJumpsLeft: f.stats.airJumps,
       state: 'idle', attack: null, action: null, actionQueue: [], stun: 0, flash: 0, age: 0,
-      cooldowns: { special1: 0, special2: 0 }, poison: null,
+      cooldowns: { special1: 0, special2: 0 }, poison: null, guard: 0, guardRest: 0,
     });
     return f;
   };
@@ -52,6 +52,7 @@
     AR.status.tick(f);
     if (f.grounded && AR.FACING_STATES.has(f.state)) f.facing = world.opponent.x >= f.x ? 1 : -1;
     AR.FIGHTER_STATES[f.state](f, input, world);
+    AR.guard.tick(f);
     for (const t of f.traits) t.update?.(f, input);
     if (AR.physics.step(f)) onLand(f);
   };
