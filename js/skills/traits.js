@@ -27,24 +27,24 @@
       build: (s) => { s.power *= 1.1; },
     }),
     hardShell: trait({
-      name: 'Hard Shell', desc: 'Takes 15% less damage.',
-      incoming: (hit) => { hit.damage *= 0.85; },
+      name: 'Hard Shell', desc: 'Takes 10% less damage.',
+      incoming: (hit) => { hit.damage *= 0.9; },
     }),
     venom: trait({
       name: 'Venom', desc: 'Close-up hits poison the target.',
-      dealt: (att, def, hit) => { if (hit.melee) AR.status.poison(def, 6, 120); },
+      dealt: (att, def, hit) => { if (hit.melee) AR.status.poison(def, 8, 120); },
     }),
     bloodthirst: trait({
-      name: 'Bloodthirst', desc: 'Heals 15% of damage dealt.',
-      dealt: (att, def, hit, dealt) => AR.status.heal(att, dealt * 0.15),
+      name: 'Bloodthirst', desc: 'Heals 10% of damage dealt.',
+      dealt: (att, def, hit, dealt) => AR.status.heal(att, dealt * 0.1),
     }),
     springLegs: trait({
       name: 'Spring Legs', desc: '20% higher jumps, 5% faster.',
       build: (s) => { s.jump *= 1.2; s.speed *= 1.05; },
     }),
     spikes: trait({
-      name: 'Spikes', desc: 'Close-up attackers take 3 damage.',
-      taken: (def, att, hit) => { if (hit.melee) AR.status.hurt(att, 3); },
+      name: 'Spikes', desc: 'Close-up attackers take 2 damage.',
+      taken: (def, att, hit) => { if (hit.melee) AR.status.hurt(att, 2); },
     }),
   });
 })(window.AR = window.AR || {});
