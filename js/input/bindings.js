@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Which keyboard keys control which player. Each action can have several keys.
 // Player 2 has numpad keys plus K/L/I/O/P for laptops without a numpad.
 (function (AR) {
