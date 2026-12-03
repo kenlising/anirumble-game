@@ -1,0 +1,67 @@
+// Visual effects: spark bursts and flash rings where hits land. Purely for
+// looks: nothing here changes the fight.
+(function (AR) {
+  'use strict';
+
+  const STYLES = Object.freeze({
+    hit: { color: '#fff3b0', count: 9, speed: 6, ring: 34 },
+    heavy: { color: '#ffd23c', count: 14, speed: 9, ring: 50 },
+    block: { color: '#7fd8ff', count: 6, speed: 4, ring: 26 },
+    ko: { color: '#ff8a5a', count: 30, speed: 13, ring: 110 },
+  });
+  const SPARK_LIFE = 16;
+  const RING_LIFE = 12;
+
+  AR.EFFECT_STYLES = STYLES;
+
+  AR.createEffects = function (rand = Math.random) {
+    let sparks = [];
+    let rings = [];
+
+    return {
+      get count() { return sparks.length + rings.length; },
+
+      burst(x, y, style = 'hit') {
+        const s = STYLES[style];
+        for (let i = 0; i < s.count; i++) {
+          const angle = rand() * Math.PI * 2;
+          const speed = s.speed * (0.5 + rand() * 0.7);
+          sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: SPARK_LIFE, color: s.color });
+        }
+        rings.push({ x, y, size: s.ring, life: RING_LIFE, color: s.color });
+      },
+
+      update() {
+        for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vx *= 0.86; p.vy *= 0.86; p.life--; }
+        for (const r of rings) r.life--;
+        sparks = sparks.filter((p) => p.life > 0);
+        rings = rings.filter((r) => r.life > 0);
+      },
+
+      clear() { sparks = []; rings = []; },
+
+      draw(ctx) {
+        ctx.lineCap = 'round';
+        for (const r of rings) {
+          const t = 1 - r.life / RING_LIFE; // 0 -> 1 as it grows and fades
+          ctx.globalAlpha = 1 - t;
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = 6 * (1 - t) + 1;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.size * (0.3 + t), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (const p of sparks) {
+          ctx.globalAlpha = p.life / SPARK_LIFE;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 2, p.y - p.vy * 2); // streak along its path
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      },
+    };
+  };
+})(window.AR = window.AR || {});
