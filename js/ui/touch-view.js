@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Draws the on-screen touch controls: see-through so the fight shows through,
 // brighter while pressed. The stick's knob follows the thumb.
 (function (AR) {
