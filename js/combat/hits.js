@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Hitboxes, hurtboxes and what a hit does to its target.
 // A hitbox is { box, hit, connected }: box is relative to the owner's feet
 // (x measured forward), hit is the damage data, connected stops double hits.
