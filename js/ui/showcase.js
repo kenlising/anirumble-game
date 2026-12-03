@@ -8,9 +8,9 @@
   AR.createShowcase = function () {
     const cache = new Map();
 
-    function fighterFor({ base, extra = null }) {
-      const key = `${base}+${extra}`;
-      if (!cache.has(key)) cache.set(key, AR.buildFighter({ base, extra }));
+    function fighterFor({ base, extra = null, skin = 'classic' }) {
+      const key = `${base}+${extra}+${skin}`;
+      if (!cache.has(key)) cache.set(key, AR.buildFighter({ base, extra, skin }));
       return cache.get(key);
     }
 
