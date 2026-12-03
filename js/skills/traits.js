@@ -2,7 +2,9 @@
 // Passive traits. Each animal brings one; a hybrid has both parents' traits.
 // A trait is a set of optional hooks:
 //   build(stats)                 - adjust stats when the fighter is made
+//   cooldown                     - a number: specials recharge in this share of the time
 //   update(f, input)             - every frame
+//   outgoing(hit, att)           - change a hit you are about to land
 //   incoming(hit)                - change a hit about to land on you
 //   dealt(att, def, hit, dmg)    - after you land a hit
 //   taken(def, att, hit, dmg)    - after you get hit
