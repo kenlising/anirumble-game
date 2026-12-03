@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Heads-up display: health and ultimate meters, skills with cooldowns, timer,
 // round markers, announcer, ultimate banner and help line.
 (function (AR) {
