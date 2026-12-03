@@ -1,0 +1,11 @@
+{
+  "name": "AniRumble",
+  "short_name": "AniRumble",
+  "description": "Free browser fighting game: fuse two animals and rumble.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1a1220",
+  "theme_color": "#1a1220"
+}
