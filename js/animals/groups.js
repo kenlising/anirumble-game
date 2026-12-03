@@ -1,8 +1,10 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// How animals are grouped on the select screen and in the Fusion Dex (one tab
-// each). An animal can be in more than one group: the zodiac's Snake, Pig and
-// Rooster are the original fighters. `labels` renames a tile in that group
-// only (the Chicken is the Rooster in the Chinese zodiac).
+// How animals are grouped: the sections of the select screen's scrolling list
+// and the tabs of the Fusion Dex. An animal can be in more than one group: the
+// zodiacs reuse the classic animals (the Chinese zodiac's Snake, Pig and
+// Rooster, the Western zodiac's Lion...). `labels` renames a tile in that
+// group only (the Chicken is the Rooster in the Chinese zodiac). `short` is the
+// name on the Dex's small tabs.
 (function (AR) {
   'use strict';
 
@@ -10,13 +12,19 @@
 
   AR.ANIMAL_GROUPS = Object.freeze([
     group({
-      id: 'originals', name: 'ORIGINALS',
-      animals: ['pig', 'chicken', 'lion', 'turtle', 'snake', 'shark', 'frog', 'porcupine'],
+      id: 'classic', name: 'CLASSIC ANIMALS', short: 'CLASSIC',
+      animals: ['pig', 'chicken', 'lion', 'turtle', 'snake', 'shark', 'frog', 'porcupine', 'elephant'],
     }),
     group({
-      id: 'chinese', name: 'CHINESE ZODIAC',
+      id: 'chinese', name: 'CHINESE ZODIAC', short: 'CHINESE',
       animals: ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'chicken', 'dog', 'pig'],
       labels: Object.freeze({ chicken: 'Rooster' }),
+    }),
+    // In order from Aries to Pisces (see js/animals/western-roster.js for the stand-ins).
+    group({
+      id: 'western', name: 'WESTERN ZODIAC', short: 'WESTERN',
+      animals: ['ram', 'ox', 'parrot', 'crab', 'lion', 'unicorn', 'flamingo', 'scorpion', 'horse', 'goat', 'dolphin', 'fish'],
+      labels: Object.freeze({ ox: 'Bull' }),
     }),
   ]);
 
