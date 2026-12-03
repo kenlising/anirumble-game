@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // One player's choices on the select screen. Steps:
 //   base  - choosing the body animal
 //   extra - choosing the animal to fuse in (the same animal again = Purebred)
