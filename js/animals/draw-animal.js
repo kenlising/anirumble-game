@@ -48,6 +48,12 @@
     tongue: () => ({ lean: 0.12 }),
     spin: (f) => ({ tuck: true, spin: f.age * 0.7 }),
     dive: (f) => ({ tuck: true, lean: f.vy > 0 ? 0.4 : -0.2 }),
+    charge: () => ({ lean: 0.4, hand: [40, -82] }),
+    swipe: (f) => ({ lean: 0.1, hand: Math.floor(f.action.frame / 8) % 2 ? [48, -80] : [46, -130] }),
+    kick: () => ({ tuck: true, kick: [72, -62], lean: -0.15 }),
+    breath: () => ({ lean: 0.15, hand: [8, -84] }),
+    buck: (f) => (f.action.frame < 14 ? { lean: 0.35, kick: [-70, -52] } : { lean: -0.1, kick: [72, -60] }),
+    bark: () => ({ lean: -0.08, hand: [12, -80] }),
   });
   AR.SKILL_POSES = SKILL_POSES;
 
