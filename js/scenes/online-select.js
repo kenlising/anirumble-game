@@ -25,6 +25,7 @@
     let sent = '';
     let countdown = null;
     let frame = 0;
+    let scroll = AR.selectFollow(0, mine.group, mine.cursor); // the animal list: our cursor in view
 
     const state = (p) => ({ group: p.group, cursor: p.cursor, step: p.step, base: p.base, extra: p.extra });
 
@@ -42,9 +43,11 @@
       const { cursor, group } = mine;
       const result = action();
       const after = STEPS.indexOf(mine.step);
+      const moved = mine.cursor !== cursor || mine.group !== group;
+      if (moved) scroll = AR.selectFollow(scroll, mine.group, mine.cursor);
       if (after > before) director.emit('menuPick');
       else if (after < before || result === 'back') director.emit('menuBack');
-      else if (mine.cursor !== cursor || mine.group !== group) director.emit('menuMove');
+      else if (moved) director.emit('menuMove');
       if (result === 'back') leave();
       return result;
     }
@@ -73,6 +76,9 @@
     return {
       pickers,
       info: info.open,
+      get listScroll() { return scroll; }, // how far the animal list is scrolled
+      // Drag or mouse wheel: scroll the animal list.
+      scroll(dy) { scroll = AR.clampSelectScroll(scroll + dy); },
       update(inputs) {
         frame++;
         view.tick();
@@ -93,20 +99,18 @@
       draw(ctx) {
         director.env.arena.draw(ctx);
         view.draw(ctx, pickers, countdown, frame, {
-          online: { me }, info: info.open, touch: Boolean(director.env.touch?.active),
+          online: { me }, info: info.open, touch: Boolean(director.env.touch?.active), scroll,
         });
       },
-      // Touch: tabs, tiles and the CONFIRM / BACK buttons work for this player;
+      // Touch: tiles and the CONFIRM / BACK buttons work for this player;
       // ability lines on either card open their details.
       tap(x, y) {
         if (info.tap(x, y)) return;
         const button = AR.selectButtonAt(x, y);
         if (button === 'confirm') return act(mine.confirm);
         if (button === 'back') return this.escape();
-        const tab = AR.selectTabAt(x, y);
-        if (tab >= 0) return act(() => mine.showGroup(tab));
-        const i = AR.selectTileAt(x, y, mine.group);
-        if (i >= 0) act(() => mine.tapTile(i));
+        const tile = AR.selectTileAt(x, y, scroll);
+        if (tile) act(() => mine.tapTile(tile.index, tile.group));
       },
       // Esc / BACK: undo the last pick, or leave the room.
       escape() {
