@@ -17,6 +17,17 @@
   const hitbox = (b, hit) => ({ box: b, hit, connected: false });
   const melee = (hit) => ({ knockback: 6, hitstun: 20, blockstun: 12, melee: true, ...hit });
   const plant = (f) => { if (f.grounded) f.vx = 0; };
+  // Quill directions (cos, sin of angles from -0.45 to 0.45 radians), written
+  // out so every browser computes exactly the same thing (needed for online play).
+  const QUILL_FAN = Object.freeze({
+    normal: [[0.9004, -0.435], [0.9748, -0.2231], [1, 0], [0.9748, 0.2231], [0.9004, 0.435]],
+    ultimate: [[0.9004, -0.435], [0.9553, -0.2955], [0.9888, -0.1494], [1, 0], [0.9888, 0.1494],
+      [0.9553, 0.2955], [0.9004, 0.435]],
+  });
+  const EGG_LIFT = 9;
+  const EGG_GRAVITY = 0.45;
+  // Frames an egg takes to come down `drop` pixels below where it was thrown.
+  const EGG_FLIGHT = (drop) => (EGG_LIFT + Math.sqrt(EGG_LIFT ** 2 + 2 * EGG_GRAVITY * Math.max(0, drop))) / EGG_GRAVITY;
 
   AR.SPECIALS = Object.freeze({
     mudSlam: skill({
@@ -49,15 +60,23 @@
     }),
 
     eggToss: skill({
-      name: 'Egg Toss', desc: 'Lob an arcing egg. Three in an ultimate.', cooldown: 120, pose: 'throw', reach: [200, 650],
+      name: 'Egg Toss', desc: 'Lob an arcing egg. Three in an ultimate.', cooldown: 100, pose: 'throw', reach: [200, 650],
       update(f, a, world) {
         plant(f);
         if (a.frame === 8) {
+          // Aimed lob: lands where the foe stands now. An ultimate's three eggs
+          // land short of, on and past that spot.
+          const x = f.x + f.facing * 40;
+          const y = f.y - 120;
+          const foe = world.opponent;
+          const t = EGG_FLIGHT(foe.y - foe.h / 2 - y);
+          const ahead = Math.max(0, (foe.x - x) * f.facing);
           const count = a.power > 1 ? 3 : 1;
           for (let i = 0; i < count; i++) {
-            world.spawn({ owner: f, kind: 'egg', x: f.x + f.facing * 40, y: f.y - 120,
-              vx: f.facing * (8 + i * 2.5), vy: -9 - i, gravity: 0.45, w: 22, h: 28, life: 180,
-              hit: { damage: 7 * a.power, knockback: 4, hitstun: 18, blockstun: 10, dir: f.facing } });
+            const spread = count > 1 ? 0.75 + i * 0.25 : 1;
+            world.spawn({ owner: f, kind: 'egg', x, y,
+              vx: f.facing * AR.math.clamp((ahead * spread) / t, 3, 14), vy: -EGG_LIFT, gravity: EGG_GRAVITY, w: 22, h: 28, life: 180,
+              hit: { damage: 12 * a.power, knockback: 4, hitstun: 18, blockstun: 10, dir: f.facing } });
           }
         }
         return a.frame >= 20;
@@ -65,25 +84,25 @@
     }),
 
     pounce: skill({
-      name: 'Pounce', breaksBlock: true, desc: 'Leap forward claws-first.', cooldown: 210, pose: 'lunge', reach: [120, 280],
+      name: 'Pounce', breaksBlock: true, desc: 'Leap forward claws-first.', cooldown: 240, pose: 'lunge', reach: [120, 280],
       start(f) { f.vy = -8; f.grounded = false; },
       update(f, a) {
         f.vx = f.facing * 13;
-        a.hitbox ||= hitbox(box(-10, 130, 95, 100), melee({ damage: 12 * a.power, knockback: 10, hitstun: 26, launch: 7, breaker: true }));
+        a.hitbox ||= hitbox(box(-10, 130, 95, 100), melee({ damage: 9 * a.power, knockback: 10, hitstun: 26, launch: 7, breaker: true }));
         if (f.grounded && a.frame > 2) { f.vx = 0; return true; }
         return false;
       },
     }),
 
     shellSpin: skill({
-      name: 'Shell Spin', desc: 'Spin forward hitting repeatedly. Cannot be stopped.', cooldown: 300, pose: 'spin', reach: [0, 170],
+      name: 'Shell Spin', desc: 'Spin forward hitting repeatedly. Cannot be stopped.', cooldown: 420, pose: 'spin', reach: [0, 170],
       start(f, a) { a.armor = true; },
       update(f, a) {
         if (f.grounded) f.vx = f.facing * 8;
-        if (a.frame % 10 === 1) {
-          a.hitbox = hitbox(box(-45, 115, 100, 105), melee({ damage: 4 * a.power, knockback: 3, hitstun: 14, blockstun: 8 }));
+        if (a.frame % 12 === 1) {
+          a.hitbox = hitbox(box(-45, 115, 100, 105), melee({ damage: 3 * a.power, knockback: 3, hitstun: 14, blockstun: 8, wear: 3 }));
         }
-        if (a.frame < (a.power > 1 ? 70 : 48)) return false;
+        if (a.frame < (a.power > 1 ? 56 : 48)) return false;
         f.vx = 0;
         return true;
       },
@@ -96,7 +115,7 @@
         if (a.frame === 6 || (a.power > 1 && a.frame === 14)) {
           world.spawn({ owner: f, kind: 'venom', x: f.x + f.facing * 45, y: f.y - 122, vx: f.facing * 14,
             w: 26, h: 18, life: 90,
-            hit: { damage: 4 * a.power, knockback: 2, hitstun: 12, blockstun: 8, dir: f.facing,
+            hit: { damage: 6 * a.power, knockback: 2, hitstun: 12, blockstun: 8, dir: f.facing,
               onHit: (att, def) => AR.status.poison(def, 12 * a.power, 180) } });
         }
         return a.frame >= 22;
@@ -104,12 +123,12 @@
     }),
 
     frenzyBite: skill({
-      name: 'Frenzy Bite', breaksBlock: true, desc: 'Lunging bite that heals you.', cooldown: 240, pose: 'lunge', reach: [0, 170],
+      name: 'Frenzy Bite', breaksBlock: true, desc: 'Lunging bite that heals you.', cooldown: 270, pose: 'lunge', reach: [0, 170],
       update(f, a) {
         if (a.frame <= 12) f.vx = f.facing * 10; else plant(f);
         if (a.frame === 6) {
-          a.hitbox = hitbox(box(10, 165, 85, 70), melee({ damage: 14 * a.power, knockback: 6, hitstun: 24, breaker: true,
-            onHit: (att, def, dealt) => AR.status.heal(att, dealt * 0.5) }));
+          a.hitbox = hitbox(box(10, 165, 85, 70), melee({ damage: 11 * a.power, knockback: 6, hitstun: 24, breaker: true,
+            onHit: (att, def, dealt) => AR.status.heal(att, dealt * 0.2) }));
         }
         if (a.frame === 16) a.hitbox = null;
         return a.frame >= 26;
@@ -141,12 +160,10 @@
       update(f, a, world) {
         plant(f);
         if (a.frame === 8) {
-          const count = a.power > 1 ? 9 : 5;
-          for (let i = 0; i < count; i++) {
-            const angle = -0.45 + (0.9 * i) / (count - 1);
+          for (const [dx, dy] of a.power > 1 ? QUILL_FAN.ultimate : QUILL_FAN.normal) {
             world.spawn({ owner: f, kind: 'quill', x: f.x + f.facing * 35, y: f.y - 95,
-              vx: f.facing * Math.cos(angle) * 11, vy: Math.sin(angle) * 11, w: 20, h: 12, life: 70,
-              hit: { damage: 3 * a.power, knockback: 2, hitstun: 10, blockstun: 6, dir: f.facing } });
+              vx: f.facing * dx * 11, vy: dy * 11, w: 20, h: 12, life: 70,
+              hit: { damage: 2.5 * a.power, knockback: 2, hitstun: 10, blockstun: 6, wear: 2, dir: f.facing } });
           }
         }
         return a.frame >= 22;
