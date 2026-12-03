@@ -1,5 +1,5 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// Remembers the title-screen settings (mode, CPU difficulty, sound) between
+// Remembers the title-screen settings (mode, CPU difficulty, stage, sound) between
 // visits, in the browser's own storage on this device. Nothing else is stored
 // and nothing is sent anywhere. Saved values are checked before use: anything
 // unknown or damaged falls back to the default.
@@ -12,6 +12,7 @@
   const VALID = {
     mode: (v) => AR.MODES.some((m) => m.id === v),
     level: (v) => AR.CPU_LEVEL_IDS.includes(v),
+    stage: (v) => AR.STAGE_CHOICES.includes(v),
     sound: (v) => typeof v === 'boolean',
   };
 
@@ -32,7 +33,7 @@
 
       // Call any time; writes only when something changed.
       save(settings) {
-        const now = JSON.stringify({ mode: settings.mode, level: settings.level, sound: settings.sound });
+        const now = JSON.stringify({ mode: settings.mode, level: settings.level, stage: settings.stage, sound: settings.sound });
         if (now === last) return;
         last = now;
         try {
