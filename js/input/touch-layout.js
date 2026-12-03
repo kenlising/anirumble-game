@@ -6,24 +6,27 @@
   const HIT_SLACK = 1.2; // fingers are imprecise: accept touches a bit outside each circle
 
   AR.TOUCH_LAYOUT = Object.freeze({
-    stick: Object.freeze({ x: 160, y: 560, r: 110, dead: 28 }),
+    stick: Object.freeze({ x: 165, y: 560, r: 120, dead: 28 }),
     buttons: Object.freeze([
-      Object.freeze({ id: 'light', label: 'PUNCH', x: 1010, y: 630, r: 50 }),
-      Object.freeze({ id: 'heavy', label: 'KICK', x: 1125, y: 630, r: 50 }),
-      Object.freeze({ id: 'special1', label: 'SP 1', x: 1010, y: 510, r: 42 }),
-      Object.freeze({ id: 'special2', label: 'SP 2', x: 1125, y: 510, r: 42 }),
-      Object.freeze({ id: 'ultimate', label: 'ULT', x: 1228, y: 560, r: 38 }),
+      Object.freeze({ id: 'light', label: 'PUNCH', x: 995, y: 630, r: 58 }),
+      Object.freeze({ id: 'heavy', label: 'KICK', x: 1130, y: 630, r: 58 }),
+      Object.freeze({ id: 'special1', label: 'SP 1', x: 995, y: 500, r: 48 }),
+      Object.freeze({ id: 'special2', label: 'SP 2', x: 1130, y: 500, r: 48 }),
+      Object.freeze({ id: 'ultimate', label: 'ULT', x: 1228, y: 565, r: 44 }),
+      // Holds 'down', the same as pulling the stick down: blocking needs no extra rules.
+      Object.freeze({ id: 'down', label: 'BLOCK', x: 862, y: 640, r: 50 }),
     ]),
-    back: Object.freeze({ id: 'back', label: 'BACK', x: 640, y: 676, r: 30 }),
+    back: Object.freeze({ id: 'back', label: 'BACK', x: 640, y: 676, r: 34 }),
   });
 
   const within = (c, x, y, slack) => Math.hypot(x - c.x, y - c.y) <= c.r * slack;
 
   // What a touch at (x, y) lands on: 'stick', a button id, 'back' or null.
-  // Without the fight pad (menus), only BACK is a control.
+  // Without the fight pad (menus) nothing is a control: the screen handles
+  // every tap itself (including its own BACK button).
   AR.touchTarget = function (x, y, { pad = true } = {}) {
     const L = AR.TOUCH_LAYOUT;
-    if (!pad) return within(L.back, x, y, HIT_SLACK) ? 'back' : null;
+    if (!pad) return null;
     if (within(L.stick, x, y, 1.5)) return 'stick';
     const button = L.buttons.find((b) => within(b, x, y, HIT_SLACK));
     if (button) return button.id;
