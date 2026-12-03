@@ -35,6 +35,7 @@
       arena: AR.createArena(),
       hud: AR.createHud(),
       settings,
+      progress: AR.createProgress(AR.browserStorage()), // Fusion Dex: saved on this device only
       events,                         // what happened, for sound
       rand: Math.random,              // CPU choices (tests pass a seeded one)
       touch,
