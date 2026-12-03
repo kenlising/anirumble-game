@@ -1,0 +1,46 @@
+// Title screen options: game mode, CPU difficulty and sound on/off. Changes `settings`
+// in place (it lives in director.env, so every screen sees it).
+// Up/down picks a row, left/right changes it, punch starts.
+(function (AR) {
+  'use strict';
+
+  AR.MODES = Object.freeze([
+    Object.freeze({ id: 'cpu', name: '1 PLAYER vs CPU' }),
+    Object.freeze({ id: 'versus', name: '2 PLAYERS' }),
+  ]);
+
+  AR.defaultSettings = () => ({ mode: 'cpu', level: 'normal', sound: true });
+
+  const cycle = (list, value, dir) => list[(list.indexOf(value) + dir + list.length) % list.length];
+
+  AR.createOptionsMenu = function (settings) {
+    const menu = { row: 0 };
+
+    // Difficulty only matters (and only shows) against the CPU.
+    menu.rows = () => (settings.mode === 'cpu' ? ['mode', 'level', 'sound'] : ['mode', 'sound']);
+
+    // Returns 'start' when the player wants to begin.
+    menu.handle = function (pressed) {
+      if (pressed.light) return 'start';
+      const rows = menu.rows();
+      const vertical = (pressed.down ? 1 : 0) - (pressed.up ? 1 : 0);
+      menu.row = (menu.row + vertical + rows.length) % rows.length;
+      const dir = (pressed.right ? 1 : 0) - (pressed.left ? 1 : 0);
+      if (dir && rows[menu.row] === 'mode') settings.mode = cycle(AR.MODES.map((m) => m.id), settings.mode, dir);
+      if (dir && rows[menu.row] === 'level') settings.level = cycle(AR.CPU_LEVEL_IDS, settings.level, dir);
+      if (dir && rows[menu.row] === 'sound') settings.sound = !settings.sound;
+      // Rows can disappear (difficulty in 2-player mode): stay on the same setting.
+      menu.row = Math.max(0, menu.rows().indexOf(rows[menu.row]));
+      return null;
+    };
+
+    // Touch: tapping a row changes its value (forward, wrapping around).
+    menu.tapRow = function (i) {
+      if (i < 0 || i >= menu.rows().length) return;
+      menu.row = i;
+      menu.handle({ right: true });
+    };
+
+    return menu;
+  };
+})(window.AR = window.AR || {});
