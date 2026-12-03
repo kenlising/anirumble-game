@@ -125,7 +125,8 @@
       D.text(ctx, '+', x + CARD_W / 2, 418, { size: 24, fill: DIM });
     }
 
-    function drawDetails(ctx, f, x, n, { cpu, touch, info }) {
+    function drawDetails(ctx, f, x, n, { keys, touch, info }) {
+      const cpu = keys === null;
       STATS.forEach(([label, value, max], i) => {
         const y = 436 + i * 21;
         D.text(ctx, label, x + 24, y + 12, { size: 15, align: 'left' });
@@ -135,16 +136,17 @@
         const y = ROW_Y + i * ROW_GAP;
         if (info === i) { const r = rowBox(n, i); D.panel(ctx, r.x, r.y, r.w, r.h, 'rgba(90, 216, 255, 0.3)'); }
         D.text(ctx, row.kind, x + 24, y, { size: 12, align: 'left', fill: KIND_COLORS[row.kind] });
-        const key = row.slot && !cpu ? `${AR.controlLabel(n, row.slot, touch)}  ` : '';
+        const key = row.slot && !cpu ? `${AR.controlLabel(keys, row.slot, touch)}  ` : '';
         D.text(ctx, key + row.name, x + 110, y, { size: touch ? 17 : 15, align: 'left' });
       });
       const how = touch ? 'Tap a line to see what it does'
-        : cpu ? 'Click a line to see what it does' : `Click a line or press ${AR.keyLabel(n, 'special1')} for details`;
+        : cpu ? 'Click a line to see what it does' : `Click a line or press ${AR.keyLabel(keys, 'special1')} for details`;
       D.text(ctx, how, x + CARD_W / 2, 688, { size: 13, fill: DIM });
     }
 
     // The details of one ability, over the fighter picture.
-    function drawInfo(ctx, row, x, n, { cpu, touch }) {
+    function drawInfo(ctx, row, x, { keys, touch }) {
+      const cpu = keys === null;
       const cx = x + CARD_W / 2;
       D.panel(ctx, x + 12, INFO.y, CARD_W - 24, INFO.h, '#1d0a10');
       D.text(ctx, row.kind, cx, INFO.y + 28, { size: 15, fill: KIND_COLORS[row.kind] });
@@ -152,18 +154,30 @@
       const lines = [...row.facts, AR.ABILITY_KINDS[row.kind]].flatMap((t) => D.wrap(t, 34));
       lines.slice(0, 7).forEach((line, i) => D.text(ctx, line, cx, INFO.y + 92 + i * 22, { size: 16 }));
       D.text(ctx, touch ? 'Tap again to close'
-        : cpu ? 'Click again to close' : `Click to close   ${AR.keyLabel(n, 'special1')}: next`, cx, INFO.y + INFO.h - 12,
+        : cpu ? 'Click again to close' : `Click to close   ${AR.keyLabel(keys, 'special1')}: next`, cx, INFO.y + INFO.h - 12,
         { size: 13, fill: DIM });
     }
 
-    function drawCard(ctx, p, n, blink, { cpuLevel, touch, info }) {
-      const cpu = n === 1 && cpuLevel;
+    // Who a card belongs to: its title, whose keys it shows (null: none) and
+    // what it says while that player is still choosing.
+    function owner(n, { cpuLevel, online }) {
+      if (online) {
+        const mine = n === online.me;
+        return { title: mine ? 'YOU' : 'FRIEND', keys: mine ? 0 : null, waiting: mine ? null : 'Choosing...' };
+      }
+      if (n === 1 && cpuLevel) return { title: `CPU (${cpuLevel})`, keys: null, waiting: 'Picks after you' };
+      return { title: `PLAYER ${n + 1}`, keys: n, waiting: null };
+    }
+
+    function drawCard(ctx, p, n, blink, opts) {
+      const { touch, info } = opts;
+      const who = owner(n, opts);
       const x = CARD_X[n];
       const cx = x + CARD_W / 2;
       D.panel(ctx, x, 20, CARD_W, 680);
-      D.text(ctx, cpu ? `CPU (${cpuLevel})` : `PLAYER ${n + 1}`, cx, 52, { size: 22, fill: PLAYER_COLORS[n] });
+      D.text(ctx, who.title, cx, 52, { size: 22, fill: PLAYER_COLORS[n] });
 
-      const [small, big] = cpu && p.step !== 'ready' ? ['', 'Picks after you'] : STEPS[p.step];
+      const [small, big] = who.waiting && p.step !== 'ready' ? ['', who.waiting] : STEPS[p.step];
       D.text(ctx, small, cx, 84, { size: 16, fill: DIM });
       if (p.step !== 'ready' || blink) D.text(ctx, big, cx, 116, { size: 28, fill: PLAYER_COLORS[n] });
 
@@ -177,9 +191,9 @@
         D.text(ctx, 'A random animal is picked', cx, 500, { size: 18 });
         D.text(ctx, 'when you confirm.', cx, 526, { size: 18 });
       } else {
-        drawDetails(ctx, f, x, n, { cpu, touch, info: info[n] });
+        drawDetails(ctx, f, x, n, { keys: who.keys, touch, info: info[n] });
         const row = info[n] === null ? null : AR.describeFighter(f)[info[n]];
-        if (row) drawInfo(ctx, row, x, n, { cpu, touch });
+        if (row) drawInfo(ctx, row, x, { keys: who.keys, touch });
       }
     }
 
@@ -188,7 +202,7 @@
       D.text(ctx, label, r.x + r.w / 2, r.y + r.h / 2 + 8, { size: 22, fill: enabled ? undefined : DIM });
     }
 
-    function drawGuide(ctx, countdown, p1, { cpuLevel, touch }) {
+    function drawGuide(ctx, countdown, p1, { cpuLevel, online, touch }) {
       const g = GUIDE;
       D.panel(ctx, g.x, g.y, g.w, g.h);
       if (countdown !== null) {
@@ -203,22 +217,23 @@
         drawButton(ctx, back, 'BACK', true);
         return;
       }
-      (cpuLevel ? [0] : [0, 1]).forEach((n) => D.text(ctx,
-        `P${n + 1}: ${n ? 'arrows' : 'W A S D'} select   ${AR.keyLabel(n, 'light')} confirm   ${AR.keyLabel(n, 'heavy')} back   ${AR.keyLabel(n, 'special1')} info`,
-        W / 2, g.y + 168 + n * 24, { size: 15, fill: PLAYER_COLORS[n] }));
+      (cpuLevel || online ? [0] : [0, 1]).forEach((n) => D.text(ctx,
+        `${online ? 'You' : `P${n + 1}`}: ${n ? 'arrows' : 'W A S D'} select   ${AR.keyLabel(n, 'light')} confirm   ${AR.keyLabel(n, 'heavy')} back   ${AR.keyLabel(n, 'special1')} info`,
+        W / 2, g.y + 168 + n * 24, { size: 15, fill: PLAYER_COLORS[online ? online.me : n] }));
     }
 
     return {
       tick() { frame++; showcase.tick(); },
       // cpuLevel: the CPU difficulty name when player 2 is the CPU, else null.
+      // online: { me } in an online room (cards say YOU / FRIEND), else null.
       // touch: touch controls are showing (touch buttons and hints instead of keys).
       // info: per player, the ability row whose details are open (or null).
-      draw(ctx, pickers, countdown, blinkFrame, { cpuLevel = null, touch = false, info = [null, null] } = {}) {
-        const opts = { cpuLevel, touch, info };
+      draw(ctx, pickers, countdown, blinkFrame, { cpuLevel = null, online = null, touch = false, info = [null, null] } = {}) {
+        const opts = { cpuLevel, online, touch, info };
         D.text(ctx, 'CHOOSE YOUR ANIMALS', W / 2, 48, { size: 28 });
         drawGrid(ctx, pickers);
         pickers.forEach((p, n) => drawCard(ctx, p, n, blinkFrame % 40 < 28, opts));
-        drawGuide(ctx, countdown, pickers[0], opts);
+        drawGuide(ctx, countdown, pickers[online ? online.me : 0], opts); // the touch buttons act for this player
       },
     };
   };
