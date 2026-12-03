@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Plain-words descriptions of everything a fighter can do, for the select
 // screen: each row is labelled with what kind of ability it is.
 //   SPECIAL  - a move you trigger with its button; recharges after use
