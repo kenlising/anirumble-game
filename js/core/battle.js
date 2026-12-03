@@ -80,6 +80,7 @@
         AR.updateProjectile(p);
         const target = p.owner === a ? b : a;
         if (p.dead || target.state === 'ko' || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
+        if (p.groundOnly && !target.grounded) continue; // runs underneath anyone in the air
         p.dead = true;
         const result = AR.resolveHit(p.owner, target, p.hit);
         if (result) freeze(result === 'break' ? BREAK_FREEZE : 3);
