@@ -148,6 +148,22 @@
       }
     }),
     nose: part('face', (ctx, { head: H }, c) => D.ellipse(ctx, H.x + 29, H.y + 4, 7, 6, c.detail)),
+
+    // --- Elephant ---
+    elephantTail: part('back', (ctx, R, c) => {
+      D.line(ctx, -30, -56, -50, -28, c.body, 5);
+      D.ellipse(ctx, -52, -24, 5, 8, c.accent);
+    }),
+    elephantEars: part('mid', (ctx, { head: H }, c) => {
+      D.ellipse(ctx, H.x - 18, H.y + 4, 26, 34, c.body);
+      D.ellipse(ctx, H.x - 18, H.y + 4, 17, 24, c.accent);
+    }),
+    trunk: part('face', (ctx, { head: H }, c) => {
+      D.stroke(ctx, c.body, 15, (p) => { p.moveTo(H.x + 22, H.y + 4); p.quadraticCurveTo(H.x + 50, H.y + 10, H.x + 46, H.y + 44); });
+      D.ellipse(ctx, H.x + 48, H.y + 46, 8, 5, c.belly);
+    }),
+    tusks: part('face', (ctx, { head: H }, c) =>
+      D.poly(ctx, [[H.x + 16, H.y + 14], [H.x + 34, H.y + 34], [H.x + 22, H.y + 20]], c.detail)),
   });
 
   // Parts that draw their own eyes (the skeleton then skips the default eye).
