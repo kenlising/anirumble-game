@@ -1,0 +1,58 @@
+// A fighter is plain data; js/fighters/states.js holds the rules that move it.
+(function (AR) {
+  'use strict';
+
+  const DEFAULT_STATS = Object.freeze({
+    hp: 100,         // max health
+    power: 1,        // damage multiplier
+    speed: 5,        // walk speed, pixels per frame
+    jump: 18,        // jump launch speed
+    airJumps: 0,     // extra jumps in mid-air (the Wings trait adds one)
+    airControl: 0.6, // how much you can steer while airborne
+  });
+
+  const NO_KIT = Object.freeze({
+    skills: Object.freeze({ special1: null, special2: null }),
+    traits: Object.freeze([]),
+    ultimate: null,
+    cooldownScale: 1,
+  });
+
+  // Put a fighter back to full health at a start position (new round).
+  // The ultimate meter is kept between rounds.
+  AR.resetFighter = function (f, x, facing) {
+    Object.assign(f, {
+      x, y: AR.config.GROUND_Y, vx: 0, vy: 0, facing,
+      hp: f.stats.hp, grounded: true, airJumpsLeft: f.stats.airJumps,
+      state: 'idle', attack: null, action: null, actionQueue: [], stun: 0, flash: 0, age: 0,
+      cooldowns: { special1: 0, special2: 0 }, poison: null,
+    });
+    return f;
+  };
+
+  // look: how it is drawn. kit: skills, traits, ultimate (from js/animals/fusion.js).
+  AR.createFighter = function ({ name, x, facing = 1, stats = {}, look = null, kit = NO_KIT }) {
+    const s = { ...DEFAULT_STATS, ...stats };
+    const f = { name, look, stats: s, maxHp: s.hp, w: 80, h: 150, meter: 0, ...NO_KIT, ...kit };
+    return AR.resetFighter(f, x, facing);
+  };
+
+  function onLand(f) {
+    f.airJumpsLeft = f.stats.airJumps;
+    if (f.state === 'air' || f.state === 'attack') {
+      f.state = 'idle';
+      f.attack = null;
+    }
+  }
+
+  AR.updateFighter = function (f, input, world) {
+    f.age++; // drives idle breathing, walk cycle, wing flaps
+    if (f.flash > 0) f.flash--;
+    for (const slot in f.cooldowns) if (f.cooldowns[slot] > 0) f.cooldowns[slot]--;
+    AR.status.tick(f);
+    if (f.grounded && AR.FACING_STATES.has(f.state)) f.facing = world.opponent.x >= f.x ? 1 : -1;
+    AR.FIGHTER_STATES[f.state](f, input, world);
+    for (const t of f.traits) t.update?.(f, input);
+    if (AR.physics.step(f)) onLand(f);
+  };
+})(window.AR = window.AR || {});
