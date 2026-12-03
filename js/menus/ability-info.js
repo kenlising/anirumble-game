@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Which ability's details are open on each select-screen card (or none).
 // Shared by the local and online select screens.
 //   next(n)   - the special 1 key: step through player n's abilities, then close
