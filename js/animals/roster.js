@@ -23,14 +23,14 @@
     }),
     animal({
       id: 'chicken', name: 'Chicken', adjective: 'Flying', blurb: 'Light and fragile, but it can jump twice.',
-      stats: { hp: 115, power: 1.1, speed: 5.5, jump: 19 },
+      stats: { hp: 125, power: 1.1, speed: 5.5, jump: 19 },
       colors: { body: '#fdf6e3', belly: '#ffffff', accent: '#f2a33a', detail: '#e23b3b' },
       parts: ['tailFeathers', 'comb', 'wings', 'beak', 'wattle'], signature: ['wings'],
       special: 'eggToss', trait: 'wings', ult: ['Sky', 'Barrage'],
     }),
     animal({
       id: 'lion', name: 'Lion', adjective: 'Roaring', blurb: 'Hits hard and moves fast.',
-      stats: { hp: 90, power: 1, speed: 5.5, jump: 18 },
+      stats: { hp: 90, power: 0.95, speed: 5.5, jump: 18 },
       colors: { body: '#e3a64e', belly: '#f6d9a0', accent: '#9a531f', detail: '#3b2412' },
       parts: ['lionTail', 'mane', 'catEars'], signature: ['mane'],
       special: 'pounce', trait: 'kingsRoar', ult: ['Pride', 'Rampage'],
