@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Security: only load files from this site, never talk to other servers. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <!-- Privacy: never tell other sites where the player came from. -->
+  <meta name="referrer" content="no-referrer">
+  <title>AniRumble</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="stage">
+    <canvas id="game" width="1280" height="720" aria-label="AniRumble game screen"></canvas>
+  </main>
+  <!-- Shown instead of the game when a phone is held upright (see style.css). -->
+  <p id="rotate">Turn your phone sideways to play</p>
+
+  <!-- Load order matters: shared helpers first, then systems that use them, then main. -->
+  <script src="js/core/config.js"></script>
+  <script src="js/shared/math.js"></script>
+  <script src="js/shared/draw.js"></script>
+  <script src="js/core/loop.js"></script>
+  <script src="js/core/events.js"></script>
+  <script src="js/audio/synth.js"></script>
+  <script src="js/audio/sounds.js"></script>
+  <script src="js/input/bindings.js"></script>
+  <script src="js/input/keyboard.js"></script>
+  <script src="js/input/controller.js"></script>
+  <script src="js/input/touch-layout.js"></script>
+  <script src="js/input/touch.js"></script>
+  <script src="js/combat/moves.js"></script>
+  <script src="js/combat/hits.js"></script>
+  <script src="js/combat/status.js"></script>
+  <script src="js/combat/resolve.js"></script>
+  <script src="js/skills/traits.js"></script>
+  <script src="js/skills/specials.js"></script>
+  <script src="js/skills/projectiles.js"></script>
+  <script src="js/fighters/physics.js"></script>
+  <script src="js/fighters/actions.js"></script>
+  <script src="js/fighters/states.js"></script>
+  <script src="js/fighters/fighter.js"></script>
+  <script src="js/animals/roster.js"></script>
+  <script src="js/animals/parts.js"></script>
+  <script src="js/animals/draw-animal.js"></script>
+  <script src="js/animals/fusion.js"></script>
+  <script src="js/animals/build.js"></script>
+  <script src="js/fighters/draw-fighter.js"></script>
+  <script src="js/world/arena.js"></script>
+  <script src="js/world/effects.js"></script>
+  <script src="js/core/battle.js"></script>
+  <script src="js/core/match.js"></script>
+  <script src="js/ui/hud.js"></script>
+  <script src="js/ai/levels.js"></script>
+  <script src="js/ai/cpu.js"></script>
+  <script src="js/menus/options.js"></script>
+  <script src="js/menus/list-menu.js"></script>
+  <script src="js/menus/picker.js"></script>
+  <script src="js/menus/cpu-picker.js"></script>
+  <script src="js/ui/showcase.js"></script>
+  <script src="js/ui/select-view.js"></script>
+  <script src="js/ui/touch-view.js"></script>
+  <script src="js/scenes/director.js"></script>
+  <script src="js/scenes/title.js"></script>
+  <script src="js/scenes/select.js"></script>
+  <script src="js/scenes/fight.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
