@@ -2,7 +2,7 @@
 // What two online players' games may say to each other, and the strict check
 // every incoming message goes through. Only these messages exist:
 //   hello  { v }                          - which version of the game (both must match)
-//   sel    { cursor, step, base, extra }  - the sender's select-screen state
+//   sel    { group, cursor, step, base, extra } - the sender's select-screen state
 //   go     { s, delay, picks }            - host: start fight number s with these picks
 //   in     { s, f, b }                    - the sender's buttons for frame f of fight s
 //   sum    { s, f, h }                    - a fingerprint of the fight at frame f (sync check)
@@ -12,7 +12,7 @@
 (function (AR) {
   'use strict';
 
-  const VERSION = 1;
+  const VERSION = 2; // 2: animal groups on the select screen
   const MAX_LENGTH = 300; // characters; real messages are far smaller
   const MAX_FRAME = 60 * 60 * 60; // an hour of frames
   const MAX_DELAY = 15;
@@ -25,7 +25,8 @@
   const FIELDS = {
     hello: { v: (v) => v === VERSION },
     sel: {
-      cursor: (v) => int(v, 0, AR.PICKER_TILES - 1),
+      group: (v) => int(v, 0, AR.ANIMAL_GROUPS.length - 1),
+      cursor: (v) => int(v, 0, AR.MAX_PICKER_TILES - 1),
       step: (v) => STEPS.includes(v),
       base: (v) => v === null || v === 'random' || animal(v),
       extra: (v) => v === null || v === 'random' || animal(v),
@@ -43,6 +44,11 @@
     bye: {},
   };
 
+  // Checks across fields, after each field passed its own.
+  const TOGETHER = {
+    sel: (m) => m.cursor < AR.groupTiles(m.group), // the cursor is on a tile of that group
+  };
+
   // A plain copy holding only the checked fields (no prototype tricks).
   function clean(t, data) {
     const out = { t };
@@ -50,7 +56,7 @@
       if (!Object.prototype.hasOwnProperty.call(data, name) || !ok(data[name])) return null;
       out[name] = name === 'picks' ? data.picks.map((p) => ({ base: p.base, extra: p.extra })) : data[name];
     }
-    return out;
+    return !TOGETHER[t] || TOGETHER[t](out) ? out : null;
   }
 
   AR.net = AR.net || {};
