@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The CPU opponent. It plays through the same controller as a person:
 // AR.createController(AR.createCpu({...})) gives it held/pressed buttons, so it
 // follows exactly the same rules (cooldowns, meter, blocking) as a human.
