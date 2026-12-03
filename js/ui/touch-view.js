@@ -20,7 +20,7 @@
   }
 
   AR.drawTouchControls = function (ctx, touch, { showBack = false } = {}) {
-    const L = AR.TOUCH_LAYOUT;
+    const L = AR.touchLayout();
     const held = touch.held();
     if (!touch.pad) return; // menus are tapped directly and draw their own buttons
     if (showBack) {
