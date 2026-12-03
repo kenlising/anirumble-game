@@ -13,6 +13,7 @@
     let left = false;
 
     const play = {
+      me, // the fighter played on this device
       pauseItems: [{ id: 'resume', label: 'Back to the fight' }, { id: 'title', label: 'Leave room' }],
       pauseStops: false, // the friend is still playing
       keys: me ? [false, true] : [true, false],
