@@ -33,6 +33,8 @@
     const fighters = picks.map((p) => AR.buildFighter(p));
     const match = AR.createMatch({ fighters, events: env.events });
     const mode = createMode(director, match, picks, { online, arcade });
+    // The stage: the Arcade rival's, or the title screen's choice (Random picks one).
+    env.arena.use(arcade ? arcade.rival.stageId : AR.pickStage(env.settings?.stage ?? 'random'));
     let paused = null; // the pause menu while open
     let reported = false; // this match's result has been recorded
     let newInDex = false; // this match's win discovered a fusion for the Fusion Dex
