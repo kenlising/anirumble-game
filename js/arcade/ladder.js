@@ -32,7 +32,7 @@
     const rivals = drafts.map((r, i) => Object.freeze({ ...r, stageId: r.boss ? AR.BOSS_STAGE : places[i % places.length] }));
 
     const run = {
-      pick: { base: pick.base, extra: pick.extra ?? null },
+      pick: { base: pick.base, extra: pick.extra ?? null, skin: pick.skin ?? 'classic' },
       rivals: Object.freeze(rivals),
       stage: 0,       // the rival being fought (0-5); 6 = cleared
       continues: 0,   // fights lost and tried again
