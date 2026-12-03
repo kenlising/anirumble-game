@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Every attack is data, measured in frames (60 per second):
 //   startup  - wind-up before it can hit
 //   active   - frames the hitbox is live
