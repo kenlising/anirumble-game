@@ -84,6 +84,17 @@
       part(ratio, fill);
     },
 
+    // Split text into lines of at most `max` characters, breaking between words.
+    wrap(str, max) {
+      const lines = [];
+      for (const word of str.split(' ')) {
+        const last = lines.length - 1;
+        if (last >= 0 && (lines[last] + ' ' + word).length <= max) lines[last] += ' ' + word;
+        else lines.push(word);
+      }
+      return lines;
+    },
+
     // Chunky outlined text, the game's lettering style.
     text(ctx, str, x, y, { size = 24, fill = '#ffe9a8', stroke = OUTLINE, align = 'center' } = {}) {
       ctx.font = `900 ${size}px ${FONT}`;
