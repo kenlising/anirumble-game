@@ -1,10 +1,12 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Fight screen: runs a match between the two picked fighters. How the two
 // players' buttons arrive depends on the mode:
-//   vs CPU - player 1 on this device (keyboard / touch), player 2 is the CPU
+//   vs CPU - player 1 on this device (keyboard / touch), player 2 is the CPU (js/ai/cpu-play.js)
+//   arcade - the same, against the next rival of an Arcade run (js/arcade/arcade-play.js)
 //   online - the friend's buttons come over the connection (js/net/online-play.js)
 // After the match: punch = rematch (handled by the match), kick = back to the
-// select screen. Esc / BACK opens the pause menu with both move lists. Offline
+// select screen; Arcade moves on to its ladder instead. A win on this device
+// is recorded in the Fusion Dex. Esc / BACK opens the pause menu with both move lists. Offline
 // it pauses the fight (also automatic when the page is hidden); online the
 // fight keeps going, since the friend is still playing.
 (function (AR) {
@@ -18,37 +20,30 @@
   const MOVE_LISTS = [{ x: 16, y: 200, w: 380, h: 505 }, { x: W - 396, y: 200, w: 380, h: 505 }];
   AR.PAUSE_MOVE_LISTS = MOVE_LISTS;
 
-  // Player 1 on this device against the CPU.
-  function cpuMode(director, match, picks) {
-    const { env } = director;
-    const level = env.settings.level;
-    const cpu = AR.createController(AR.createCpu({
-      self: match.fighters[1], foe: match.fighters[0], battle: match.battle, level, rand: env.rand,
-    }));
-    match.battle.tags[1].text = 'CPU';
-    return {
-      pauseItems: [{ id: 'resume', label: 'Resume' }, { id: 'select', label: 'Change animals' },
-        { id: 'title', label: 'Title screen' }],
-      pauseStops: true,
-      keys: [true, false],
-      tags: ['', '(CPU)'],
-      note: `vs CPU (${AR.CPU_LEVELS[level].name})`,
-      // The CPU only plays during the fight itself, so it never presses rematch.
-      frame: (inputs) => [inputs[0], match.phase === 'fight' ? cpu.poll() : AR.NO_INPUT],
-      played() {},
-      problem: () => null,
-      waiting: () => false,
-      toSelect: () => director.go('select', { picks }),
-      leave: () => director.go('title'),
-    };
+  // Which mode runs this fight: online, Arcade, or a single fight vs the CPU.
+  function createMode(director, match, picks, { online, arcade }) {
+    if (online) return AR.createOnlinePlay(director, match, picks, online);
+    if (arcade) return AR.createArcadePlay(director, match, picks, arcade);
+    return AR.createCpuPlay(director, match, picks);
   }
 
-  AR.SCENES.fight = function (director, { picks, online = null }) {
+  // args: { picks, online (a room, see js/net/online-play.js), arcade (a run, js/arcade/ladder.js) }
+  AR.SCENES.fight = function (director, { picks, online = null, arcade = null }) {
     const { env } = director;
     const fighters = picks.map((p) => AR.buildFighter(p));
     const match = AR.createMatch({ fighters, events: env.events });
-    const mode = online ? AR.createOnlinePlay(director, match, picks, online) : cpuMode(director, match, picks);
+    const mode = createMode(director, match, picks, { online, arcade });
     let paused = null; // the pause menu while open
+    let reported = false; // this match's result has been recorded
+    let newInDex = false; // this match's win discovered a fusion for the Fusion Dex
+
+    // Once per match: a win on this device goes into the Fusion Dex.
+    function report() {
+      if (match.phase !== 'over') { reported = false; newInDex = false; return; }
+      if (reported) return;
+      reported = true;
+      if (match.winner === mode.me) newInDex = AR.progressFor(env).recordWin(picks[mode.me]);
+    }
 
     function pause() {
       if (paused || (match.phase === 'over' && mode.pauseStops) || mode.problem()) return;
@@ -103,9 +98,16 @@
         }
         const both = mode.frame(inputs);
         if (!both) return; // waiting for the friend's buttons
+        if (match.awaitingChoice() && mode.afterMatch) {
+          // Arcade: punch or kick moves on (no rematch here).
+          if (both.some((i) => i.pressed.light || i.pressed.heavy)) return mode.afterMatch(match.winner);
+          match.update([AR.NO_INPUT, AR.NO_INPUT]);
+          return;
+        }
         if (match.awaitingChoice() && both.some((i) => i.pressed.heavy)) return mode.toSelect();
         match.update(both);
         mode.played();
+        report();
       },
       draw(ctx) {
         const s = paused && mode.pauseStops ? 0 : match.battle.shake;
@@ -114,7 +116,11 @@
         env.arena.draw(ctx);
         match.battle.draw(ctx, env.showBoxes);
         ctx.restore();
-        env.hud.draw(ctx, match, { keys: mode.keys, note: mode.note, touch: Boolean(env.touch?.active) });
+        env.hud.draw(ctx, match, { keys: mode.keys, note: mode.note, touch: Boolean(env.touch?.active),
+          overHint: mode.overHint?.(match.winner) });
+        if (newInDex && match.phase === 'over') {
+          D.text(ctx, 'NEW in your Fusion Dex!', W / 2, H / 2 + 60, { size: 30, fill: '#ffd23c' });
+        }
         if (mode.waiting()) D.text(ctx, 'Waiting for your friend...', W / 2, H - 110, { size: 26, fill: '#5ad8ff' });
         if (paused) drawPause(ctx);
         const problem = mode.problem();
