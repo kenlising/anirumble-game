@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Visual effects: spark bursts and flash rings where hits land, and pop-up
 // words ("GUARD BREAK!"). Purely for
 // looks: nothing here changes the fight.
