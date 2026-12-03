@@ -1,6 +1,7 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// Draws the select screen: a tab per animal group, the shown group's grid (with
-// its "?" random tile), a "how fusion works" guide in the middle, and a card per player showing their
+// Draws the select screen: a scrolling list of every animal, in a section per
+// group (each with its "?" random tile), a "how fusion works" guide in the middle,
+// and a card per player showing their
 // step, fighter, stats and abilities, each labelled SPECIAL / ULTIMATE / TRAIT.
 // Tapping (or clicking) an ability, or pressing the special 1 key, opens a
 // panel describing it. On touch screens it adds big CONFIRM and BACK buttons.
@@ -13,16 +14,22 @@
   const TILE = 96;
   const GAP = 8;
   const GRID_X = (W - (COLS * TILE + (COLS - 1) * GAP)) / 2;
-  const GRID_Y = 104;
-  const GRID_BOTTOM = GRID_Y + Math.ceil(AR.MAX_PICKER_TILES / COLS) * (TILE + GAP) - GAP;
-  const GUIDE = { x: 410, y: GRID_BOTTOM + 12, w: 460, h: 700 - GRID_BOTTOM - 12 };
-  // One tab per animal group, in a row above the grid.
-  const TABS = { x: 410, y: 58, w: 460, h: 36, gap: 8 };
-  const tabBox = (g) => {
-    const n = AR.ANIMAL_GROUPS.length;
-    const w = (TABS.w - (n - 1) * TABS.gap) / n;
-    return { x: TABS.x + g * (w + TABS.gap), y: TABS.y, w, h: TABS.h };
-  };
+  // The list's window on screen; the list scrolls inside it.
+  const LIST = Object.freeze({ x: 410, y: 58, w: 460, h: 454 });
+  AR.SELECT_LIST = LIST;
+  const GUIDE = { x: 410, y: LIST.y + LIST.h + 12, w: 460, h: 700 - (LIST.y + LIST.h) - 12 };
+  const HEADING = 34; // height of a section's name above its tiles
+  const SECTION_GAP = 10;
+  // Where each section starts inside the list (list coordinates: 0 = the top of the list).
+  const SECTIONS = [];
+  let listHeight = 0;
+  for (let g = 0; g < AR.ANIMAL_GROUPS.length; g++) {
+    SECTIONS.push({ heading: listHeight, tiles: listHeight + HEADING });
+    listHeight += HEADING + Math.ceil(AR.groupTiles(g) / COLS) * (TILE + GAP) - GAP + SECTION_GAP;
+  }
+  const MAX_SCROLL = Math.max(0, listHeight - LIST.h);
+  AR.SELECT_MAX_SCROLL = MAX_SCROLL;
+  AR.clampSelectScroll = (s) => Math.min(MAX_SCROLL, Math.max(0, s));
   const CARD_W = 360;
   const CARD_X = [30, W - 30 - CARD_W];
   const PLAYER_TINTS = ['rgba(255, 107, 90, 0.35)', 'rgba(90, 180, 255, 0.35)'];
@@ -59,17 +66,34 @@
     back: Object.freeze({ x: 645, y: BUTTON_Y, w: 210, h: 60 }),
   });
 
-  const tileAt = (i) => [GRID_X + (i % COLS) * (TILE + GAP), GRID_Y + Math.floor(i / COLS) * (TILE + GAP)];
+  // Tile i of section g: its top in list coordinates, and its place on screen
+  // when the list is scrolled down by `scroll`.
+  const tileTop = (g, i) => SECTIONS[g].tiles + Math.floor(i / COLS) * (TILE + GAP);
+  const tileAt = (g, i, scroll) => [GRID_X + (i % COLS) * (TILE + GAP), LIST.y + tileTop(g, i) - scroll];
   const inside = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
-  // The tile of group g at game position (x, y), or -1 (for tapping on touch screens).
-  AR.selectTileAt = (x, y, g = 0) => Array.from({ length: AR.groupTiles(g) }, (_, i) => i).find((i) => {
-    const [tx, ty] = tileAt(i);
-    return inside(x, y, { x: tx, y: ty, w: TILE, h: TILE });
-  }) ?? -1;
+  // The tile at game position (x, y) with the list scrolled by `scroll`:
+  // { group, index }, or null (also for tiles scrolled out of the window).
+  AR.selectTileAt = (x, y, scroll = 0) => {
+    if (!inside(x, y, LIST)) return null;
+    for (let g = 0; g < AR.ANIMAL_GROUPS.length; g++) {
+      for (let i = 0; i < AR.groupTiles(g); i++) {
+        const [tx, ty] = tileAt(g, i, scroll);
+        if (inside(x, y, { x: tx, y: ty, w: TILE, h: TILE })) return { group: g, index: i };
+      }
+    }
+    return null;
+  };
 
-  // The group whose tab is at (x, y), or -1.
-  AR.selectTabAt = (x, y) => AR.ANIMAL_GROUPS.findIndex((_, g) => inside(x, y, tabBox(g)));
+  // The scroll that keeps tile i of section g in view, moving as little as
+  // possible (and showing the section's name when it is the first row).
+  AR.selectFollow = (scroll, g, i) => {
+    const top = tileTop(g, i) - (i < COLS ? HEADING : 6);
+    const bottom = tileTop(g, i) + TILE + 6;
+    if (top < scroll) return AR.clampSelectScroll(top);
+    if (bottom > scroll + LIST.h) return AR.clampSelectScroll(bottom - LIST.h);
+    return scroll;
+  };
 
   // The touch button ('confirm' or 'back') at (x, y), or null.
   AR.selectButtonAt = (x, y) =>
@@ -94,8 +118,8 @@
     const spinning = () => AR.ROSTER[Math.floor(frame / 6) % AR.ROSTER.length].id;
     const shown = (id) => (id === 'random' ? spinning() : id);
 
-    function drawTile(ctx, g, i, pickers) {
-      const [x, y] = tileAt(i);
+    function drawTile(ctx, g, i, pickers, scroll) {
+      const [x, y] = tileAt(g, i, scroll);
       D.panel(ctx, x, y, TILE, TILE);
       if (AR.isRandomTile(g, i)) {
         D.text(ctx, '?', x + TILE / 2, y + 66, { size: 60, fill: '#5ad8ff' });
@@ -111,28 +135,51 @@
       D.text(ctx, group.labels[a.id] || a.name, x + TILE / 2, y + TILE - 10, { size: 14 });
     }
 
-    function drawTabs(ctx, shownGroup, { touch }) {
-      AR.ANIMAL_GROUPS.forEach((group, g) => {
-        const r = tabBox(g);
-        const on = g === shownGroup;
-        D.panel(ctx, r.x, r.y, r.w, r.h, on ? 'rgba(90, 216, 255, 0.35)' : 'rgba(43, 15, 21, 0.72)');
-        const hint = on || touch ? '' : ` [${AR.keyLabel('special2')}]`;
-        D.text(ctx, group.name + hint, r.x + r.w / 2, r.y + 25, { size: 16, fill: on ? undefined : DIM });
-      });
+    // Only rows that show in the window are drawn.
+    const showing = (y, h) => y + h >= LIST.y && y <= LIST.y + LIST.h;
+
+    function drawHeading(ctx, g, scroll) {
+      const y = LIST.y + SECTIONS[g].heading - scroll;
+      if (!showing(y, HEADING)) return;
+      D.text(ctx, AR.ANIMAL_GROUPS[g].name, W / 2, y + 24, { size: 17, fill: '#5ad8ff' });
+      ctx.fillStyle = 'rgba(90, 216, 255, 0.5)';
+      ctx.fillRect(GRID_X, y + 14, 70, 2);
+      ctx.fillRect(GRID_X + COLS * (TILE + GAP) - GAP - 70, y + 14, 70, 2);
     }
 
-    // Shows group g; only the cursors of pickers looking at that group appear.
-    function drawGrid(ctx, g, pickers) {
-      for (let i = 0; i < AR.groupTiles(g); i++) drawTile(ctx, g, i, pickers);
+    // Where the window is in the whole list, at its right edge.
+    function drawScrollBar(ctx, scroll) {
+      if (!MAX_SCROLL) return;
+      const x = LIST.x + LIST.w - 12;
+      ctx.fillStyle = 'rgba(43, 15, 21, 0.6)';
+      ctx.fillRect(x, LIST.y, 6, LIST.h);
+      const h = (LIST.h * LIST.h) / listHeight;
+      ctx.fillStyle = '#5ad8ff';
+      ctx.fillRect(x, LIST.y + ((LIST.h - h) * scroll) / MAX_SCROLL, 6, h);
+    }
+
+    function drawList(ctx, pickers, scroll) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(LIST.x, LIST.y, LIST.w, LIST.h);
+      ctx.clip();
+      AR.ANIMAL_GROUPS.forEach((_, g) => {
+        drawHeading(ctx, g, scroll);
+        for (let i = 0; i < AR.groupTiles(g); i++) {
+          if (showing(tileAt(g, i, scroll)[1], TILE)) drawTile(ctx, g, i, pickers, scroll);
+        }
+      });
       pickers.forEach((p, n) => {
-        if (p.step === 'ready' || p.group !== g) return;
-        const [x, y] = tileAt(p.cursor);
+        if (p.step === 'ready') return;
+        const [x, y] = tileAt(p.group, p.cursor, scroll);
         const inset = n * 6; // both cursors stay visible on the same tile
         ctx.lineWidth = 5;
         ctx.strokeStyle = PLAYER_COLORS[n];
         ctx.strokeRect(x + inset, y + inset, TILE - inset * 2, TILE - inset * 2);
         D.text(ctx, `${n + 1}P`, n ? x + TILE - 16 : x + 16, y + 20, { size: 15, fill: PLAYER_COLORS[n] });
       });
+      ctx.restore();
+      drawScrollBar(ctx, scroll);
     }
 
     // "BODY Pig + FUSION Chicken": what each pick is, side by side.
@@ -254,8 +301,7 @@
       const fill = PLAYER_COLORS[online ? online.me : 0];
       D.text(ctx, `W A S D or arrows select   ${AR.keyLabel('light')} confirm   ${AR.keyLabel('heavy')} back`,
         W / 2, g.y + 136, { size: 15, fill });
-      D.text(ctx, `${AR.keyLabel('special2')} next group   ${AR.keyLabel('special1')} ability info`,
-        W / 2, g.y + 158, { size: 15, fill });
+      D.text(ctx, `${AR.keyLabel('special1')} ability info   Mouse wheel scrolls`, W / 2, g.y + 158, { size: 15, fill });
     }
 
     return {
@@ -265,13 +311,12 @@
       // touch: touch controls are showing (touch buttons and hints instead of keys).
       // info: per player, the ability row whose details are open (or null).
       // arcade: Arcade mode (only the player picks here).
+      // scroll: how far the animal list is scrolled down (game pixels).
       draw(ctx, pickers, countdown, blinkFrame,
-        { cpuLevel = null, online = null, touch = false, info = [null, null], arcade = false } = {}) {
+        { cpuLevel = null, online = null, touch = false, info = [null, null], arcade = false, scroll = 0 } = {}) {
         const opts = { cpuLevel, online, touch, info };
-        const shownGroup = pickers[online ? online.me : 0].group; // the grid follows this player's tab
         D.text(ctx, 'CHOOSE YOUR ANIMALS', W / 2, 44, { size: 26 });
-        drawTabs(ctx, shownGroup, opts);
-        drawGrid(ctx, shownGroup, arcade ? pickers.slice(0, 1) : pickers);
+        drawList(ctx, arcade ? pickers.slice(0, 1) : pickers, AR.clampSelectScroll(scroll));
         pickers.forEach((p, n) => (arcade && n === 1 ? drawArcadeCard(ctx) : drawCard(ctx, p, n, blinkFrame % 40 < 28, opts)));
         drawGuide(ctx, countdown, pickers[online ? online.me : 0], opts); // the touch buttons act for this player
       },
