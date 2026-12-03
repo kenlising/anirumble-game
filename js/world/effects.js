@@ -1,4 +1,5 @@
-// Visual effects: spark bursts and flash rings where hits land. Purely for
+// Visual effects: spark bursts and flash rings where hits land, and pop-up
+// words ("GUARD BREAK!"). Purely for
 // looks: nothing here changes the fight.
 (function (AR) {
   'use strict';
@@ -7,19 +8,22 @@
     hit: { color: '#fff3b0', count: 9, speed: 6, ring: 34 },
     heavy: { color: '#ffd23c', count: 14, speed: 9, ring: 50 },
     block: { color: '#7fd8ff', count: 6, speed: 4, ring: 26 },
+    break: { color: '#5ad8ff', count: 22, speed: 11, ring: 80 },
     ko: { color: '#ff8a5a', count: 30, speed: 13, ring: 110 },
   });
   const SPARK_LIFE = 16;
   const RING_LIFE = 12;
+  const LABEL_LIFE = 50;
 
   AR.EFFECT_STYLES = STYLES;
 
   AR.createEffects = function (rand = Math.random) {
     let sparks = [];
     let rings = [];
+    let labels = [];
 
     return {
-      get count() { return sparks.length + rings.length; },
+      get count() { return sparks.length + rings.length + labels.length; },
 
       burst(x, y, style = 'hit') {
         const s = STYLES[style];
@@ -31,14 +35,21 @@
         rings.push({ x, y, size: s.ring, life: RING_LIFE, color: s.color });
       },
 
+      // Words that pop up, float and fade (e.g. GUARD BREAK!).
+      label(x, y, text) {
+        labels.push({ x, y, text, life: LABEL_LIFE });
+      },
+
       update() {
+        for (const l of labels) { l.y -= 1; l.life--; }
+        labels = labels.filter((l) => l.life > 0);
         for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vx *= 0.86; p.vy *= 0.86; p.life--; }
         for (const r of rings) r.life--;
         sparks = sparks.filter((p) => p.life > 0);
         rings = rings.filter((r) => r.life > 0);
       },
 
-      clear() { sparks = []; rings = []; },
+      clear() { sparks = []; rings = []; labels = []; },
 
       draw(ctx) {
         ctx.lineCap = 'round';
@@ -59,6 +70,10 @@
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(p.x - p.vx * 2, p.y - p.vy * 2); // streak along its path
           ctx.stroke();
+        }
+        for (const l of labels) {
+          ctx.globalAlpha = Math.min(1, l.life / 15);
+          AR.draw.text(ctx, l.text, l.x, l.y, { size: 40, fill: '#5ad8ff' });
         }
         ctx.globalAlpha = 1;
       },
