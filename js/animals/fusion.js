@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Fusion: combine a base animal with an optional second animal.
 //   name     - 2nd animal's adjective + base name ("Flying Pig")
 //   stats    - 70% base + 30% second, then both traits adjust them
