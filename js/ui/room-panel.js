@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The online room panel (in index.html): shows the codes to copy and the box to
 // paste into. Only sets text (textContent / value), never HTML.
 // view: {
