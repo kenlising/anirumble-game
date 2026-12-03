@@ -15,10 +15,9 @@
     const play = {
       pauseItems: [{ id: 'resume', label: 'Back to the fight' }, { id: 'title', label: 'Leave room' }],
       pauseStops: false, // the friend is still playing
-      keys: me ? [null, 0] : [0, null],
+      keys: me ? [false, true] : [true, false],
       tags: me ? ['(FRIEND)', ''] : ['', '(FRIEND)'],
       note: 'Online match',
-      menuPlayers: (inputs) => inputs.slice(0, 1),
       frame(inputs) {
         session.tick();
         return feed.next(inputs[0].held);
