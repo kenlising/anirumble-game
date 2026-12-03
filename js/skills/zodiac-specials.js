@@ -1,7 +1,10 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// Special moves of the Chinese zodiac animals (the rules for specials are in
-// js/skills/specials.js). Added to AR.SPECIALS, so they work exactly like the
-// originals: in fusions, ultimates, the CPU and the move lists.
+// Special moves of the Chinese zodiac animals, each from its zodiac legend:
+// the Great Race that set the order of the years, the Jade Rabbit on the Moon,
+// the Dragon's flaming pearl, Sagittarius the archer (the Horse), the Monkey
+// King... (the rules for specials are in js/skills/specials.js). Added to
+// AR.SPECIALS, so they work exactly like the originals: in fusions, ultimates,
+// the CPU and the move lists.
 (function (AR) {
   'use strict';
 
@@ -13,7 +16,8 @@
   const ZODIAC = {
     // Rat
     gnaw: skill({
-      name: 'Gnaw', desc: 'Scurry in and nip three times. Wears guards down fast.', cooldown: 200, pose: 'lunge', reach: [0, 200],
+      name: 'Great Race Dash', desc: 'Dash ahead like the Rat that won the Great Race, nipping 3 times.', cooldown: 200,
+      pose: 'lunge', reach: [0, 200],
       update(f, a) {
         const nips = a.power > 1 ? 5 : 3;
         if (a.frame <= 10) f.vx = f.facing * 12; else plant(f);
@@ -26,7 +30,8 @@
 
     // Ox
     bullRush: skill({
-      name: 'Bull Rush', desc: 'Charge horns-first. Cannot be stopped.', cooldown: 300, pose: 'charge', reach: [80, 330],
+      name: 'Bull Rush', desc: 'Charge horns-first like Taurus the Bull. Cannot be stopped.', cooldown: 300, pose: 'charge',
+      reach: [80, 330],
       start(f, a) { a.armor = true; },
       update(f, a) {
         if (f.grounded) f.vx = f.facing * 11;
@@ -39,7 +44,8 @@
 
     // Tiger
     clawSwipe: skill({
-      name: 'Claw Swipe', desc: 'Three fast claw slashes. The last one launches.', cooldown: 220, pose: 'swipe', reach: [0, 160],
+      name: 'Brave Claws', desc: 'Three fearless claw slashes, the last one launches.', cooldown: 220, pose: 'swipe',
+      reach: [0, 160],
       update(f, a) {
         f.vx = a.frame < 24 ? f.facing * 3 : 0;
         const last = a.frame === 22;
@@ -54,7 +60,8 @@
 
     // Rabbit
     thumpKick: skill({
-      name: 'Thump Kick', desc: 'Hop and kick with both feet, sending the foe flying.', cooldown: 210, pose: 'kick', reach: [0, 170],
+      name: 'Moon Hop Kick', desc: 'Hop like the Jade Rabbit on the Moon and kick with both feet.', cooldown: 210, pose: 'kick',
+      reach: [0, 170],
       start(f) { if (f.grounded) { f.vy = -7; f.grounded = false; } },
       update(f, a) {
         f.vx = a.frame < 14 ? f.facing * 7 : f.vx;
@@ -69,7 +76,8 @@
 
     // Dragon
     fireball: skill({
-      name: 'Fireball', desc: 'Breathe a big fireball. Three in an ultimate.', cooldown: 120, pose: 'breath', reach: [220, 750],
+      name: 'Flaming Pearl', desc: "Breathe out the Dragon's flaming pearl. Three in an ultimate.", cooldown: 120,
+      pose: 'breath', reach: [220, 750],
       update(f, a, world) {
         plant(f);
         if (a.frame === 10 || (a.power > 1 && (a.frame === 18 || a.frame === 26))) {
@@ -81,25 +89,28 @@
       },
     }),
 
-    // Horse
-    buck: skill({
-      name: 'Buck', desc: 'Kick hard in front, then behind you. Hits both sides.', cooldown: 240, pose: 'buck', reach: [0, 150],
-      update(f, a) {
+    // Horse: Sagittarius, the centaur archer. One arrow; a volley of three in an ultimate.
+    archerArrow: skill({
+      name: "Archer's Arrow", desc: 'Fire an arrow from the bow of Sagittarius. A volley in an ultimate.',
+      cooldown: 160, pose: 'bow', reach: [180, 750],
+      update(f, a, world) {
         plant(f);
-        if (a.frame === 6) {
-          a.hitbox = hitbox(box(15, 105, 95, 75), melee({ damage: 10 * a.power, knockback: 10, hitstun: 24, launch: 7 }));
+        const volley = a.power > 1;
+        const shots = volley ? [[10, -1.2], [16, 0], [22, 1.2]] : [[12, 0]]; // [frame, rise]
+        for (const [frame, rise] of shots) {
+          if (a.frame !== frame) continue;
+          world.spawn({ owner: f, kind: 'arrow', x: f.x + f.facing * 55, y: f.y - 118, vx: f.facing * 16, vy: rise,
+            w: 40, h: 10, life: 70,
+            hit: { damage: 8 * a.power, knockback: 4, hitstun: 18, blockstun: 8, dir: f.facing } });
         }
-        if (a.frame === 16) {
-          a.hitbox = hitbox(box(-110, 105, 100, 75), melee({ damage: 7 * a.power, knockback: 10, hitstun: 24, launch: 7, dir: -f.facing }));
-        }
-        if (a.frame === 24) a.hitbox = null;
-        return a.frame >= 28;
+        return a.frame >= (volley ? 30 : 22);
       },
     }),
 
     // Goat
     headbutt: skill({
-      name: 'Headbutt', breaksBlock: true, desc: 'Lower your horns and ram the foe.', cooldown: 240, pose: 'charge', reach: [60, 220],
+      name: 'Summit Charge', breaksBlock: true, desc: 'Bound in horns-first like the climbing goat of Capricorn.',
+      cooldown: 240, pose: 'charge', reach: [60, 220],
       update(f, a) {
         if (a.frame <= 14) f.vx = f.facing * 10; else plant(f);
         if (a.frame === 4) {
@@ -112,7 +123,8 @@
 
     // Monkey
     bananaPeel: skill({
-      name: 'Banana Peel', desc: 'Toss a banana peel. Whoever steps on it slips over.', cooldown: 240, pose: 'throw', reach: [120, 420],
+      name: "Monkey King's Peel", desc: 'A Monkey King trick: a banana peel that trips whoever steps on it.',
+      cooldown: 240, pose: 'throw', reach: [120, 420],
       update(f, a, world) {
         plant(f);
         if (a.frame === 8) {
@@ -128,7 +140,8 @@
 
     // Dog
     bark: skill({
-      name: 'Bark', desc: 'A loud bark that blasts the foe back and stuns them.', cooldown: 230, pose: 'bark', reach: [0, 220],
+      name: 'Guard Dog Bark', desc: "The loyal guard dog's bark: blasts the foe back and stuns them.", cooldown: 230,
+      pose: 'bark', reach: [0, 220],
       update(f, a) {
         plant(f);
         if (a.frame === 8) {
