@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Touch input for phones and tablets: tracks each finger on the canvas and
 // turns it into the same held-buttons format as the keyboard. Several fingers
 // at once work (stick + button). Only positions are used; nothing is stored or sent.
