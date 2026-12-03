@@ -1,0 +1,170 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
+// Special moves of the Western zodiac animals, each from its star sign: the
+// fiery Ram of Aries, the Gemini twins, Libra (an air sign), the two fish of
+// Pisces... (the rules for specials are in js/skills/specials.js). Added to
+// AR.SPECIALS, so they work exactly like the originals: in fusions, ultimates,
+// the CPU and the move lists.
+(function (AR) {
+  'use strict';
+
+  const { skill, box, hitbox, melee, plant } = AR.specialKit;
+  const { GROUND_Y } = AR.config;
+  const BEAM_COLORS = ['#ff8fb1', '#ffd23c', '#8fd3ff'];
+  const STAMPEDE = [2, 12, 22]; // frames a sheep sets off in the Ram's ultimate
+
+  const WESTERN = {
+    // Ram (Aries): in an ultimate, a flock of sheep stampedes along the floor too.
+    hornUppercut: skill({
+      name: 'Aries Uppercut', desc: 'Leap up horns-first like Aries. Sheep stampede in an ultimate.', cooldown: 210,
+      pose: 'uppercut',
+      reach: [0, 140],
+      start(f, a) {
+        if (f.grounded) { f.vy = -13 * (a.power > 1 ? 1.15 : 1); f.grounded = false; }
+        f.vx = f.facing * 3;
+      },
+      update(f, a, world) {
+        if (a.frame === 2) {
+          a.hitbox = hitbox(box(0, 200, 80, 140), melee({ damage: 9 * a.power, knockback: 6, hitstun: 26, launch: 13 }));
+        }
+        if (a.power > 1 && STAMPEDE.includes(a.frame)) {
+          if (a.frame === STAMPEDE[0]) a.from = { x: f.x, facing: f.facing }; // the flock runs from where the leap began
+          const { x, facing } = a.from;
+          world.spawn({ owner: f, kind: 'sheep', x: x - facing * 40, y: GROUND_Y - 24, vx: facing * 10,
+            w: 56, h: 48, life: 140, groundOnly: true,
+            hit: { damage: 1.5 * a.power, knockback: 8, hitstun: 8, blockstun: 6, dir: facing } });
+        }
+        if (a.frame === 16) a.hitbox = null;
+        if ((f.grounded && a.frame > 4) || a.frame >= 50) { plant(f); return true; }
+        return false;
+      },
+    }),
+
+    // Parrot (Gemini): two blasts, one high and one low.
+    echoSquawk: skill({
+      name: 'Twin Squawk', desc: 'Squawk twice, like the Gemini twins: one blast high, one low.', cooldown: 170, pose: 'bark',
+      reach: [150, 600],
+      update(f, a, world) {
+        plant(f);
+        const shots = a.power > 1 ? [8, 14, 20, 26] : [8, 16];
+        const n = shots.indexOf(a.frame);
+        if (n >= 0) {
+          world.spawn({ owner: f, kind: 'squawk', x: f.x + f.facing * 50, y: f.y - (n % 2 ? 70 : 128), vx: f.facing * 11,
+            w: 34, h: 34, life: 80,
+            hit: { damage: 6 * a.power, knockback: 4, hitstun: 16, blockstun: 8, dir: f.facing } });
+        }
+        return a.frame >= shots[shots.length - 1] + 8;
+      },
+    }),
+
+    // Crab (Cancer)
+    clawClamp: skill({
+      name: 'Cancer Clamp', breaksBlock: true, desc: 'Grab the foe in the pincer of Cancer and squeeze.', cooldown: 250,
+      pose: 'lunge',
+      reach: [0, 160],
+      update(f, a) {
+        if (a.frame <= 8) f.vx = f.facing * 9; else plant(f);
+        if (a.frame === 6) {
+          a.hitbox = hitbox(box(10, 140, 90, 80), melee({ damage: 9 * a.power, knockback: 5, hitstun: 26, breaker: true }));
+        }
+        if (a.frame === 16) a.hitbox = null;
+        return a.frame >= 26;
+      },
+    }),
+
+    // Unicorn (Virgo)
+    hornBeam: skill({
+      name: 'Starlight Beam', desc: "Shine Virgo's brightest star from the horn in a long beam.", cooldown: 200, pose: 'breath',
+      reach: [120, 380],
+      update(f, a) {
+        plant(f);
+        if (a.frame === 10) {
+          a.hitbox = hitbox(box(30, 150, 340 * (a.power > 1 ? 1.3 : 1), 24),
+            melee({ damage: 9 * a.power, knockback: 7, hitstun: 22, blockstun: 12 }));
+        }
+        if (a.frame === 18) a.hitbox = null;
+        return a.frame >= 26;
+      },
+      draw(ctx, f, a) {
+        if (a.frame < 10 || a.frame >= 18) return;
+        const length = 340 * (a.power > 1 ? 1.3 : 1);
+        const x = f.facing > 0 ? f.x + 30 : f.x - 30 - length;
+        BEAM_COLORS.forEach((color, i) => {
+          ctx.fillStyle = color;
+          ctx.fillRect(x, f.y - 150 + i * 8, length, 8);
+        });
+      },
+    }),
+
+    // Flamingo (Libra)
+    wingGust: skill({
+      name: 'Air Sign Gust', desc: 'Libra is an air sign: flap up a gust that blows the foe away.', cooldown: 190, pose: 'flap',
+      reach: [100, 450],
+      update(f, a, world) {
+        plant(f);
+        if (a.frame === 10) {
+          const big = a.power > 1;
+          world.spawn({ owner: f, kind: 'gust', x: f.x + f.facing * 50, y: f.y - 80, vx: f.facing * 8,
+            w: 50, h: big ? 130 : 90, life: 70,
+            hit: { damage: (big ? 10 : 8) * a.power, knockback: 12, hitstun: 22, blockstun: 14, dir: f.facing } });
+        }
+        return a.frame >= 24;
+      },
+    }),
+
+    // Scorpion (Scorpio)
+    tailSting: skill({
+      name: 'Scorpio Sting', desc: 'Strike over your head with the sting of Scorpio. Poisons.', cooldown: 200, pose: 'sting',
+      reach: [60, 210],
+      update(f, a) {
+        plant(f);
+        if (a.frame === 10) {
+          a.hitbox = hitbox(box(40, 170, 130, 90), melee({ damage: 6 * a.power, knockback: 5, hitstun: 22,
+            onHit: (att, def) => AR.status.poison(def, 14 * a.power, 180) }));
+        }
+        if (a.frame === 18) a.hitbox = null;
+        return a.frame >= 28;
+      },
+    }),
+
+    // Dolphin (Aquarius): a wave that rolls along the floor.
+    tidalWave: skill({
+      name: "Water Bearer's Wave", desc: 'Pour a wave along the floor like Aquarius, the water bearer.', cooldown: 150,
+      pose: 'charge', reach: [100, 550],
+      update(f, a, world) {
+        plant(f);
+        if (a.frame === 10) {
+          const size = a.power > 1 ? 1.4 : 1;
+          world.spawn({ owner: f, kind: 'wave', x: f.x + f.facing * 50, y: GROUND_Y - 25 * size, vx: f.facing * 7,
+            w: 60 * size, h: 50 * size, life: 80,
+            hit: { damage: 9 * a.power, knockback: 6, hitstun: 24, blockstun: 12, launch: 8, dir: f.facing } });
+        }
+        return a.frame >= 24;
+      },
+    }),
+
+    // Fish (Pisces): the two fish of Pisces swim apart, tied together: one
+    // bubble drifts forward, the other swims backward, turns and follows it
+    // (two of each in an ultimate).
+    bubbleBurst: skill({
+      name: 'Twin Fish Bubbles', desc: 'Two bubbles swim apart like the fish of Pisces, then meet.', cooldown: 200,
+      pose: 'throw', reach: [100, 500],
+      update(f, a, world) {
+        plant(f);
+        if (a.frame === 8) {
+          const bubbles = a.power > 1 ? [[128, 4.5, 1], [80, 3.5, 1], [128, 4.5, -1], [80, 3.5, -1]] : [[128, 4.5, 1], [80, 3.5, -1]];
+          for (const [height, speed, way] of bubbles) {
+            // The backward fish slows, turns round and swims forward (ax pulls it forward).
+            const back = way < 0;
+            world.spawn({ owner: f, kind: 'bubble', x: f.x + f.facing * way * 45, y: f.y - height,
+              vx: f.facing * (back ? -2.5 : speed), ax: back ? f.facing * 0.12 : 0, maxSpeed: speed, vy: -0.2,
+              w: 36, h: 36, life: back ? 160 : 110,
+              hit: { damage: 5 * a.power, knockback: 5, hitstun: 20, blockstun: 10, dir: f.facing } });
+          }
+        }
+        return a.frame >= 22;
+      },
+    }),
+  };
+
+  AR.SPECIALS = Object.freeze({ ...AR.SPECIALS, ...WESTERN });
+})(window.AR = window.AR || {});
