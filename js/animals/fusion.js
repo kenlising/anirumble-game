@@ -28,7 +28,7 @@
   }
 
   function buildStats(base, extra, traits) {
-    const stats = { airJumps: 0 };
+    const stats = { airJumps: 0, meterGain: 1 };
     for (const k of BLENDED) stats[k] = extra ? base.stats[k] * 0.7 + extra.stats[k] * 0.3 : base.stats[k];
     if (!extra) { stats.hp *= PUREBRED_BONUS; stats.power *= PUREBRED_BONUS; }
     for (const t of traits) t.build?.(stats);
@@ -53,7 +53,7 @@
       kit: Object.freeze({
         skills: Object.freeze({ special1: base.special, special2: extra ? extra.special : null }),
         traits,
-        cooldownScale: extra ? 1 : 0.7,
+        cooldownScale: (extra ? 1 : 0.7) * traits.reduce((scale, t) => scale * (t.cooldown ?? 1), 1),
         ultimate: Object.freeze(extra
           ? { name: `${extra.ult[0]} ${base.ult[1]}`,
             steps: [{ skill: extra.special, power: 1.6 }, { skill: base.special, power: 1.6 }] }
