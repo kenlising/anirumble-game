@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Online lobby: create a room (host) or join one (guest) by swapping codes.
 //   host:  Create -> invite code to send -> paste the friend's reply -> Connect
 //   guest: Join -> paste the invite code -> reply code to send back -> wait
