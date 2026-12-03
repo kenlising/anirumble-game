@@ -1,6 +1,6 @@
 // The one place every hit is settled (punch, kick, special, projectile):
 //   1. scale by the attacker's power   2. let both fighters' traits adjust it
-//   3. apply it   4. run on-hit effects   5. fill both ultimate meters
+//   3. apply it (hit, block, or a broken block)   4. run on-hit effects   5. fill both ultimate meters
 (function (AR) {
   'use strict';
 
@@ -17,7 +17,7 @@
     const result = AR.combat.applyHit(def, hit);
     const dealt = hpBefore - def.hp;
 
-    if (result === 'hit') {
+    if (result === 'hit' || result === 'break') {
       hit.onHit?.(att, def, dealt);
       for (const t of att.traits) t.dealt?.(att, def, hit, dealt);
       for (const t of def.traits) t.taken?.(def, att, hit, dealt);
