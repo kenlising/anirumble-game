@@ -127,7 +127,6 @@
     }
 
     function drawDetails(ctx, f, x, n, { keys, touch, info }) {
-      const cpu = keys === null;
       STATS.forEach(([label, value, max], i) => {
         const y = 436 + i * 21;
         D.text(ctx, label, x + 24, y + 12, { size: 15, align: 'left' });
@@ -137,17 +136,16 @@
         const y = ROW_Y + i * ROW_GAP;
         if (info === i) { const r = rowBox(n, i); D.panel(ctx, r.x, r.y, r.w, r.h, 'rgba(90, 216, 255, 0.3)'); }
         D.text(ctx, row.kind, x + 24, y, { size: 12, align: 'left', fill: KIND_COLORS[row.kind] });
-        const key = row.slot && !cpu ? `${AR.controlLabel(keys, row.slot, touch)}  ` : '';
+        const key = row.slot && keys ? `${AR.controlLabel(row.slot, touch)}  ` : '';
         D.text(ctx, key + row.name, x + 110, y, { size: touch ? 17 : 15, align: 'left' });
       });
       const how = touch ? 'Tap a line to see what it does'
-        : cpu ? 'Click a line to see what it does' : `Click a line or press ${AR.keyLabel(keys, 'special1')} for details`;
+        : keys ? `Click a line or press ${AR.keyLabel('special1')} for details` : 'Click a line to see what it does';
       D.text(ctx, how, x + CARD_W / 2, 688, { size: 13, fill: DIM });
     }
 
     // The details of one ability, over the fighter picture.
     function drawInfo(ctx, row, x, { keys, touch }) {
-      const cpu = keys === null;
       const cx = x + CARD_W / 2;
       D.panel(ctx, x + 12, INFO.y, CARD_W - 24, INFO.h, '#1d0a10');
       D.text(ctx, row.kind, cx, INFO.y + 28, { size: 15, fill: KIND_COLORS[row.kind] });
@@ -155,7 +153,7 @@
       const lines = [...row.facts, AR.ABILITY_KINDS[row.kind]].flatMap((t) => D.wrap(t, 34));
       lines.slice(0, 7).forEach((line, i) => D.text(ctx, line, cx, INFO.y + 92 + i * 22, { size: 16 }));
       D.text(ctx, touch ? 'Tap again to close'
-        : cpu ? 'Click again to close' : `Click to close   ${AR.keyLabel(keys, 'special1')}: next`, cx, INFO.y + INFO.h - 12,
+        : keys ? `Click to close   ${AR.keyLabel('special1')}: next` : 'Click again to close', cx, INFO.y + INFO.h - 12,
         { size: 13, fill: DIM });
     }
 
@@ -164,10 +162,10 @@
     function owner(n, { cpuLevel, online }) {
       if (online) {
         const mine = n === online.me;
-        return { title: mine ? 'YOU' : 'FRIEND', keys: mine ? 0 : null, waiting: mine ? null : 'Choosing...' };
+        return { title: mine ? 'YOU' : 'FRIEND', keys: mine, waiting: mine ? null : 'Choosing...' };
       }
-      if (n === 1 && cpuLevel) return { title: `CPU (${cpuLevel})`, keys: null, waiting: 'Picks after you' };
-      return { title: `PLAYER ${n + 1}`, keys: n, waiting: null };
+      return n === 0 ? { title: 'YOU', keys: true, waiting: null }
+        : { title: cpuLevel ? `CPU (${cpuLevel})` : 'CPU', keys: false, waiting: 'Picks after you' };
     }
 
     function drawCard(ctx, p, n, blink, opts) {
@@ -203,7 +201,7 @@
       D.text(ctx, label, r.x + r.w / 2, r.y + r.h / 2 + 8, { size: 22, fill: enabled ? undefined : DIM });
     }
 
-    function drawGuide(ctx, countdown, p1, { cpuLevel, online, touch }) {
+    function drawGuide(ctx, countdown, p1, { online, touch }) {
       const g = GUIDE;
       D.panel(ctx, g.x, g.y, g.w, g.h);
       if (countdown !== null) {
@@ -218,14 +216,13 @@
         drawButton(ctx, back, 'BACK', true);
         return;
       }
-      (cpuLevel || online ? [0] : [0, 1]).forEach((n) => D.text(ctx,
-        `${online ? 'You' : `P${n + 1}`}: ${n ? 'arrows' : 'W A S D'} select   ${AR.keyLabel(n, 'light')} confirm   ${AR.keyLabel(n, 'heavy')} back   ${AR.keyLabel(n, 'special1')} info`,
-        W / 2, g.y + 168 + n * 24, { size: 15, fill: PLAYER_COLORS[online ? online.me : n] }));
+      D.text(ctx, `W A S D or arrows select   ${AR.keyLabel('light')} confirm   ${AR.keyLabel('heavy')} back   `
+        + `${AR.keyLabel('special1')} info`, W / 2, g.y + 168, { size: 15, fill: PLAYER_COLORS[online ? online.me : 0] });
     }
 
     return {
       tick() { frame++; showcase.tick(); },
-      // cpuLevel: the CPU difficulty name when player 2 is the CPU, else null.
+      // cpuLevel: the CPU difficulty name (player 2 is the CPU when not online).
       // online: { me } in an online room (cards say YOU / FRIEND), else null.
       // touch: touch controls are showing (touch buttons and hints instead of keys).
       // info: per player, the ability row whose details are open (or null).
