@@ -104,7 +104,7 @@
           const r = tabBox(side, g);
           const on = g === at[side];
           D.panel(ctx, r.x, r.y, r.w, r.h, on ? 'rgba(90, 216, 255, 0.35)' : 'rgba(43, 15, 21, 0.72)');
-          D.text(ctx, group.name, r.x + r.w / 2, r.y + 23, { size: 13, fill: on ? undefined : DIM });
+          D.text(ctx, group.short, r.x + r.w / 2, r.y + 23, { size: 13, fill: on ? undefined : DIM });
         });
       }
     }
