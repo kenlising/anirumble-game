@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Draws a fighter: ground shadow, ultimate aura, its animal body, skill
 // extras (the frog's tongue), poison bubbles, a player tag (P1, CPU...), a guard
 // bar while their block is being worn down, and (debug) boxes.
