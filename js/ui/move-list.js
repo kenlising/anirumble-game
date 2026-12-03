@@ -12,16 +12,15 @@
 
   AR.MOVE_LIST_KIND_COLORS = KIND_COLORS;
 
-  // box: { x, y, w, h }. keys: whose controls to show (0 or 1), or null for
-  // none (the CPU, or the friend online). tag: shown after the name, e.g. "(CPU)".
+  // box: { x, y, w, h }. keys: show this device's keys (false for the CPU, or
+  // the friend online). tag: shown after the name, e.g. "(CPU)".
   AR.drawMoveList = function (ctx, f, box, { keys, tag = '', touch = false, color }) {
     const left = { align: 'left' };
-    const cpu = keys === null;
-    const key = (action) => AR.controlLabel(keys, action, touch);
+    const key = (action) => AR.controlLabel(action, touch);
     D.panel(ctx, box.x, box.y, box.w, box.h, 'rgba(29, 10, 16, 0.94)');
     let y = box.y + 34;
     D.text(ctx, `${f.name}${tag ? `  ${tag}` : ''}`, box.x + PAD, y, { ...left, size: 22, fill: color });
-    if (!cpu) {
+    if (keys) {
       y += 26;
       const basics = touch ? 'Stick: move, push up to jump.  Hold BLOCK.'
         : `${key('light')} punch   ${key('heavy')} kick   ${key('down')} block   ${key('up')} jump`;
@@ -30,7 +29,7 @@
     for (const row of AR.describeFighter(f)) {
       y += 30;
       D.text(ctx, row.kind, box.x + PAD, y, { ...left, size: 12, fill: KIND_COLORS[row.kind] });
-      const keyText = row.slot && !cpu ? `${key(row.slot)}  ` : '';
+      const keyText = row.slot && keys ? `${key(row.slot)}  ` : '';
       D.text(ctx, keyText + row.name, box.x + PAD + 82, y, { ...left, size: 17 });
       // Recharge times are left out: the fight screen already shows them counting down.
       const facts = row.facts.filter((t) => !t.startsWith('Recharges'));
