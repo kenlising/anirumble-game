@@ -54,8 +54,7 @@
       },
       draw(ctx) {
         director.env.arena.draw(ctx);
-        ctx.fillStyle = 'rgba(43, 15, 21, 0.45)';
-        ctx.fillRect(0, 0, W, H);
+        D.cover(ctx, 'rgba(43, 15, 21, 0.45)');
 
         const pair = SHOWCASE[Math.floor(frame / SWAP_FRAMES) % SHOWCASE.length];
         pair.forEach((pick, n) => {
