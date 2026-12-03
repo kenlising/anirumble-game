@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // An online room between two players, on top of the direct connection:
 //   - checks both games are the same version (hello)
 //   - measures the connection's delay (ping / pong), for the lockstep delay
