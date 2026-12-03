@@ -37,7 +37,7 @@
     }),
     animal({
       id: 'turtle', name: 'Turtle', adjective: 'Armored', blurb: 'Slowest fighter, hard shell, unstoppable spin.',
-      stats: { hp: 100, power: 0.85, speed: 3.6, jump: 15 },
+      stats: { hp: 95, power: 0.85, speed: 3.6, jump: 15 },
       colors: { body: '#a9c46a', belly: '#ece0a6', accent: '#7a5230', detail: '#c99a5e' },
       parts: ['turtleTail', 'shell'], signature: ['shell'],
       special: 'shellSpin', trait: 'hardShell', ult: ['Fortress', 'Cyclone'],
@@ -51,7 +51,7 @@
     }),
     animal({
       id: 'shark', name: 'Shark', adjective: 'Jawed', blurb: 'Strong bite, solid all-rounder.',
-      stats: { hp: 90, power: 0.95, speed: 5, jump: 17 },
+      stats: { hp: 85, power: 0.95, speed: 5, jump: 17 },
       colors: { body: '#7d93ab', belly: '#eef3f7', accent: '#56687e', detail: '#ffffff' },
       parts: ['sharkTail', 'dorsalFin', 'teeth'], signature: ['dorsalFin'],
       special: 'frenzyBite', trait: 'bloodthirst', ult: ['Blood', 'Frenzy'],
@@ -69,6 +69,13 @@
       colors: { body: '#9a7b5f', belly: '#dcc6a8', accent: '#4d3a2a', detail: '#2b0f15' },
       parts: ['quills', 'nose'], signature: ['quills'],
       special: 'quillBurst', trait: 'spikes', ult: ['Needle', 'Storm'],
+    }),
+    animal({
+      id: 'elephant', name: 'Elephant', adjective: 'Trunked', blurb: 'Huge and strong. Sprays water that shoves foes away.',
+      stats: { hp: 120, power: 1.05, speed: 3.7, jump: 14 },
+      colors: { body: '#9aa3b0', belly: '#c3cad3', accent: '#f2b8c6', detail: '#fffaf0' },
+      parts: ['elephantTail', 'elephantEars', 'trunk', 'tusks'], signature: ['trunk', 'elephantEars'],
+      special: 'waterSpray', trait: 'tidal', ult: ['Monsoon', 'Flood'],
     }),
   ]);
 
