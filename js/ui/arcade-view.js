@@ -73,6 +73,7 @@
           W / 2, 210, { size: 44, fill: run.lost ? '#ff6b5a' : rival.boss ? GOLD : '#5ad8ff' });
         D.text(ctx, 'VS', W / 2, 300, { size: 72 });
         D.text(ctx, `Time ${AR.formatTime(run.frames)}   Continues ${run.continues}`, W / 2, 360, { size: 20, fill: DIM });
+        D.text(ctx, `at the ${AR.stageById(rival.stageId).name}`, W / 2, 395, { size: 22, fill: DIM });
         drawFighter(ctx, run.pick, 250, 1, PLAYER_COLORS[0], 'YOU');
         drawFighter(ctx, rival, W - 250, -1, rival.boss ? GOLD : PLAYER_COLORS[1],
           `${rival.boss ? 'BOSS' : 'CPU'} (${AR.CPU_LEVELS[rival.level].name})`);
