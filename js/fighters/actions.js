@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Starting actions: ultimate, specials, punch/kick (checked in that order).
 (function (AR) {
   'use strict';
