@@ -3,6 +3,7 @@
 // players' buttons arrive depends on the mode:
 //   vs CPU - player 1 on this device (keyboard / touch), player 2 is the CPU (js/ai/cpu-play.js)
 //   arcade - the same, against the next rival of an Arcade run (js/arcade/arcade-play.js)
+//   training - player 1 against a practice dummy (js/training/training-play.js)
 //   online - the friend's buttons come over the connection (js/net/online-play.js)
 // After the match: punch = rematch (handled by the match), kick = back to the
 // select screen; Arcade moves on to its ladder instead. A win on this device
@@ -21,30 +22,35 @@
   AR.PAUSE_MOVE_LISTS = MOVE_LISTS;
 
   // Which mode runs this fight: online, Arcade, or a single fight vs the CPU.
-  function createMode(director, match, picks, { online, arcade }) {
+  function createMode(director, match, picks, { online, arcade, training }) {
     if (online) return AR.createOnlinePlay(director, match, picks, online);
     if (arcade) return AR.createArcadePlay(director, match, picks, arcade);
+    if (training) return AR.createTrainingPlay(director, match, picks);
     return AR.createCpuPlay(director, match, picks);
   }
 
-  // args: { picks, online (a room, see js/net/online-play.js), arcade (a run, js/arcade/ladder.js) }
-  AR.SCENES.fight = function (director, { picks, online = null, arcade = null }) {
+  // args: { picks, online (a room, see js/net/online-play.js), arcade (a run, js/arcade/ladder.js),
+  //   training (true: practise on a dummy) }
+  AR.SCENES.fight = function (director, { picks, online = null, arcade = null, training = false }) {
     const { env } = director;
     const fighters = picks.map((p) => AR.buildFighter(p));
     const match = AR.createMatch({ fighters, events: env.events });
-    const mode = createMode(director, match, picks, { online, arcade });
+    const mode = createMode(director, match, picks, { online, arcade, training });
     // The stage: the Arcade rival's, or the title screen's choice (Random picks one).
     env.arena.use(arcade ? arcade.rival.stageId : AR.pickStage(env.settings?.stage ?? 'random'));
     let paused = null; // the pause menu while open
     let reported = false; // this match's result has been recorded
     let newInDex = false; // this match's win discovered a fusion for the Fusion Dex
+    let newSkins = [];    // colour skins this win unlocked
 
     // Once per match: a win on this device goes into the Fusion Dex.
     function report() {
-      if (match.phase !== 'over') { reported = false; newInDex = false; return; }
+      if (match.phase !== 'over') { reported = false; newInDex = false; newSkins = []; return; }
       if (reported) return;
       reported = true;
-      if (match.winner === mode.me) newInDex = AR.progressFor(env).recordWin(picks[mode.me]);
+      if (match.winner !== mode.me) return;
+      const progress = AR.progressFor(env);
+      ({ result: newInDex, earned: newSkins } = AR.skinsEarnedBy(progress, picks[mode.me].base, () => progress.recordWin(picks[mode.me])));
     }
 
     function pause() {
@@ -57,7 +63,11 @@
       if (!id) return;
       director.emit(id === 'resume' || id === 'back' ? 'menuBack' : 'menuPick');
       if (id === 'resume' || id === 'back') paused = null;
-      else if (id === 'select') mode.toSelect();
+      else if (mode.choose?.(id)) { // a mode's own option (Training): show its new setting
+        const row = paused.row;
+        paused = AR.createListMenu(mode.pauseItems);
+        paused.row = row;
+      } else if (id === 'select') mode.toSelect();
       else mode.leave();
     }
 
@@ -120,8 +130,13 @@
         ctx.restore();
         env.hud.draw(ctx, match, { keys: mode.keys, note: mode.note, touch: Boolean(env.touch?.active),
           overHint: mode.overHint?.(match.winner) });
+        if (mode.info) D.text(ctx, mode.info(), W / 2, 124, { size: 18, fill: '#5ad8ff' });
         if (newInDex && match.phase === 'over') {
           D.text(ctx, 'NEW in your Fusion Dex!', W / 2, H / 2 + 60, { size: 30, fill: '#ffd23c' });
+        }
+        if (newSkins.length && match.phase === 'over') {
+          D.text(ctx, `NEW COLOUR for the ${AR.animalById(picks[mode.me].base).name}: ${newSkins.join(', ')}!`,
+            W / 2, H / 2 + 100, { size: 26, fill: '#ffd23c' });
         }
         if (mode.waiting()) D.text(ctx, 'Waiting for your friend...', W / 2, H - 110, { size: 26, fill: '#5ad8ff' });
         if (paused) drawPause(ctx);
