@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Picks the CPU's animals on the select screen: once player 1 is ready, the
 // cursor spins like a roulette, then stops on a body animal and a fusion.
 // (It can land on "?", which then picks at random, just as for a player.)
