@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Fixed-timestep game loop: logic always advances in exact 1/60 s steps,
 // so moves take the same number of frames on fast and slow devices.
 (function (AR) {
