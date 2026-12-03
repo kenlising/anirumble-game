@@ -3,13 +3,13 @@
 //   base  - choosing the body animal
 //   extra - choosing the animal to fuse in (the same animal again = Purebred)
 //   ready - locked in
-// Animals are shown one group at a time (js/animals/groups.js): `group` is the
-// tab showing, `cursor` the tile within it. Selecting (moving the cursor) only
-// previews; confirming locks the choice in.
-// Keyboard: directions select, punch confirms, kick goes back, special 2 shows
-// the next group. Touch: tap a tile to select it, tap it again (or CONFIRM) to
-// confirm; tap a tab to show that group.
-// Each group's last tile is "?": confirming it picks an animal from that group at random.
+// The animals are one long list in sections, one per group (js/animals/groups.js):
+// `group` is the section the cursor is in, `cursor` the tile within it.
+// Selecting (moving the cursor) only previews; confirming locks the choice in.
+// Keyboard: directions select (up and down carry on into the next or previous
+// section), punch confirms, kick goes back. Touch: tap a tile to select it, tap
+// it again (or CONFIRM) to confirm.
+// Each section's last tile is "?": confirming it picks an animal from that section at random.
 (function (AR) {
   'use strict';
 
@@ -27,7 +27,7 @@
   AR.createPicker = function ({ start = null, rand = Math.random } = {}) {
     const g0 = AR.groupOf(start);
     const p = { step: 'base', group: g0, cursor: Math.max(0, groups()[g0].animals.indexOf(start)), base: null, extra: null };
-    let lastTapped = -1; // touch: the tile tapped last (a second tap on it confirms)
+    let lastTapped = null; // touch: the tile tapped last, as 'group:index' (a second tap on it confirms)
 
     const tiles = () => AR.groupTiles(p.group);
     const randomAnimal = () => {
@@ -36,20 +36,32 @@
     };
     const chosen = () => (AR.isRandomTile(p.group, p.cursor) ? randomAnimal() : idAt(p.group, p.cursor));
 
-    function move(dx, dy) {
-      const rows = Math.ceil(tiles() / COLS);
-      const col = ((p.cursor % COLS) + dx + COLS) % COLS;
-      const row = (Math.floor(p.cursor / COLS) + dy + rows) % rows;
+    const count = groups().length;
+    const wrap = (g) => ((g % count) + count) % count;
+    const rowsOf = (g) => Math.ceil(AR.groupTiles(g) / COLS);
+
+    // Left / right: along the list, wrapping from the very end to the start.
+    function step(dx) {
+      p.cursor += dx;
+      if (p.cursor >= tiles()) { p.group = wrap(p.group + 1); p.cursor = 0; }
+      if (p.cursor < 0) { p.group = wrap(p.group - 1); p.cursor = tiles() - 1; }
+    }
+
+    // Up / down: a row at a time, keeping the column, into the next section at its edge.
+    function climb(dy) {
+      const col = p.cursor % COLS;
+      let row = Math.floor(p.cursor / COLS) + dy;
+      if (row >= rowsOf(p.group)) { p.group = wrap(p.group + 1); row = 0; }
+      if (row < 0) { p.group = wrap(p.group - 1); row = rowsOf(p.group) - 1; }
       p.cursor = Math.min(row * COLS + col, tiles() - 1);
     }
 
-    // Show another group (tab). The cursor stays on the same spot where it can.
+    // Jump to a section (keeping the same spot where it can).
     p.showGroup = function (g) {
       if (p.step === 'ready') return;
-      const n = groups().length;
-      p.group = ((g % n) + n) % n;
+      p.group = wrap(g);
       p.cursor = Math.min(p.cursor, tiles() - 1);
-      lastTapped = -1;
+      lastTapped = null;
     };
 
     // Point the cursor at an animal, switching group if this one doesn't have it.
@@ -59,7 +71,7 @@
     }
 
     function confirm() {
-      lastTapped = -1;
+      lastTapped = null;
       if (p.step === 'base') {
         p.base = chosen();
         p.step = 'extra';
@@ -72,13 +84,12 @@
 
     // Returns 'back' when the player backs out of the screen entirely.
     p.handle = function (pressed) {
-      if (Object.values(pressed).some(Boolean)) lastTapped = -1;
+      if (Object.values(pressed).some(Boolean)) lastTapped = null;
       if (p.step !== 'ready') {
-        if (pressed.left) move(-1, 0);
-        if (pressed.right) move(1, 0);
-        if (pressed.up) move(0, -1);
-        if (pressed.down) move(0, 1);
-        if (pressed.special2) p.showGroup(p.group + 1);
+        if (pressed.left) step(-1);
+        if (pressed.right) step(1);
+        if (pressed.up) climb(-1);
+        if (pressed.down) climb(1);
       }
       if (pressed.light) confirm();
       else if (pressed.heavy) {
@@ -95,13 +106,17 @@
 
     p.confirm = confirm;
 
-    // Touch: the first tap on a tile selects it, a second tap confirms it.
-    // (A tile that is only highlighted, like the starting one, needs two taps.)
-    p.tapTile = function (i) {
-      if (p.step === 'ready' || i < 0 || i >= tiles()) return;
-      if (lastTapped === i) return confirm();
+    // Touch: the first tap on a tile (index i of section g) selects it, a
+    // second tap confirms it. (A tile that is only highlighted, like the
+    // starting one, needs two taps.)
+    p.tapTile = function (i, g = p.group) {
+      if (p.step === 'ready' || !Number.isInteger(g) || g < 0 || g >= count) return;
+      if (!Number.isInteger(i) || i < 0 || i >= AR.groupTiles(g)) return;
+      const key = `${g}:${i}`;
+      if (lastTapped === key) return confirm();
+      p.group = g;
       p.cursor = i;
-      lastTapped = i;
+      lastTapped = key;
     };
 
     // The animal (or 'random') under the cursor.
