@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Fight screen: runs a match between the two picked fighters. How the two
 // players' buttons arrive depends on the mode:
 //   local  - both on this device (keyboard / touch), or player 2 is the CPU
