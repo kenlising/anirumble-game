@@ -52,8 +52,11 @@
     swipe: (f) => ({ lean: 0.1, hand: Math.floor(f.action.frame / 8) % 2 ? [48, -80] : [46, -130] }),
     kick: () => ({ tuck: true, kick: [72, -62], lean: -0.15 }),
     breath: () => ({ lean: 0.15, hand: [8, -84] }),
-    buck: (f) => (f.action.frame < 14 ? { lean: 0.35, kick: [-70, -52] } : { lean: -0.1, kick: [72, -60] }),
+    bow: () => ({ lean: -0.05, hand: [56, -118] }),
     bark: () => ({ lean: -0.08, hand: [12, -80] }),
+    uppercut: () => ({ lean: -0.3, hand: [34, -160], tuck: true }),
+    flap: (f) => ({ lean: -0.05, hand: Math.floor(f.action.frame / 5) % 2 ? [20, -150] : [40, -110] }),
+    sting: () => ({ lean: 0.25, hand: [36, -96] }),
   });
   AR.SKILL_POSES = SKILL_POSES;
 
