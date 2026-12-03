@@ -21,19 +21,21 @@
   AR.drawTouchControls = function (ctx, touch, { showBack = false } = {}) {
     const L = AR.TOUCH_LAYOUT;
     const held = touch.held();
-    if (showBack) circle(ctx, L.back, L.back.r, IDLE);
-    if (showBack) D.text(ctx, L.back.label, L.back.x, L.back.y + 5, { size: 14 });
-    if (!touch.pad) return; // menus are tapped directly
+    if (!touch.pad) return; // menus are tapped directly and draw their own buttons
+    if (showBack) {
+      circle(ctx, L.back, L.back.r, IDLE);
+      D.text(ctx, L.back.label, L.back.x, L.back.y + 5, { size: 15 });
+    }
 
     const push = touch.stickPush();
     circle(ctx, L.stick, L.stick.r, IDLE);
     const reach = push ? Math.min(1, L.stick.r / Math.max(1, Math.hypot(push.dx, push.dy))) : 0;
     const knob = { x: L.stick.x + (push ? push.dx * reach : 0), y: L.stick.y + (push ? push.dy * reach : 0) };
-    circle(ctx, knob, 44, push ? PRESSED : IDLE);
+    circle(ctx, knob, 48, push ? PRESSED : IDLE);
 
     for (const b of L.buttons) {
       circle(ctx, b, b.r, held[b.id] ? PRESSED : IDLE);
-      D.text(ctx, b.label, b.x, b.y + 6, { size: b.r > 40 ? 17 : 14 });
+      D.text(ctx, b.label, b.x, b.y + 7, { size: b.r > 50 ? 20 : 17 });
     }
   };
 })(window.AR = window.AR || {});
