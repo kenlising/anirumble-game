@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Turns an animal (or a fusion of two) into a ready-to-fight fighter.
 (function (AR) {
   'use strict';
