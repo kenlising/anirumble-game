@@ -1,0 +1,32 @@
+// The one place every hit is settled (punch, kick, special, projectile):
+//   1. scale by the attacker's power   2. let both fighters' traits adjust it
+//   3. apply it   4. run on-hit effects   5. fill both ultimate meters
+(function (AR) {
+  'use strict';
+
+  const gainMeter = (f, amount) => {
+    f.meter = Math.min(AR.config.METER_MAX, f.meter + amount);
+  };
+
+  AR.resolveHit = function (att, def, baseHit) {
+    const hit = { ...baseHit, dir: baseHit.dir ?? att.facing, damage: baseHit.damage * att.stats.power };
+    for (const t of att.traits) t.outgoing?.(hit);
+    for (const t of def.traits) t.incoming?.(hit);
+
+    const hpBefore = def.hp;
+    const result = AR.combat.applyHit(def, hit);
+    const dealt = hpBefore - def.hp;
+
+    if (result === 'hit') {
+      hit.onHit?.(att, def, dealt);
+      for (const t of att.traits) t.dealt?.(att, def, hit, dealt);
+      for (const t of def.traits) t.taken?.(def, att, hit, dealt);
+      gainMeter(att, dealt * 1.2);
+      gainMeter(def, dealt * 0.8);
+    } else if (result === 'block') {
+      gainMeter(att, hit.damage * 0.3);
+      gainMeter(def, hit.damage * 0.3);
+    }
+    return result;
+  };
+})(window.AR = window.AR || {});
