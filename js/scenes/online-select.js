@@ -26,7 +26,7 @@
     let countdown = null;
     let frame = 0;
 
-    const state = (p) => ({ cursor: p.cursor, step: p.step, base: p.base, extra: p.extra });
+    const state = (p) => ({ group: p.group, cursor: p.cursor, step: p.step, base: p.base, extra: p.extra });
 
     // Tell the friend about our picker whenever it changes.
     function share() {
@@ -39,12 +39,12 @@
 
     function act(action) {
       const before = STEPS.indexOf(mine.step);
-      const cursor = mine.cursor;
+      const { cursor, group } = mine;
       const result = action();
       const after = STEPS.indexOf(mine.step);
       if (after > before) director.emit('menuPick');
       else if (after < before || result === 'back') director.emit('menuBack');
-      else if (mine.cursor !== cursor) director.emit('menuMove');
+      else if (mine.cursor !== cursor || mine.group !== group) director.emit('menuMove');
       if (result === 'back') leave();
       return result;
     }
@@ -80,7 +80,7 @@
         if (session.status === 'closed') return director.go('online', { reason: session.reason });
 
         for (const m of session.take((msg) => msg.t === 'sel' || msg.t === 'go')) {
-          if (m.t === 'sel') Object.assign(friend, { cursor: m.cursor, step: m.step, base: m.base, extra: m.extra });
+          if (m.t === 'sel') Object.assign(friend, state(m));
           else if (me === 1 && m.s === fight + 1) return startFight(m.s, m.delay, m.picks);
         }
         if (inputs[0].pressed.special1) info.next(me);
@@ -96,14 +96,16 @@
           online: { me }, info: info.open, touch: Boolean(director.env.touch?.active),
         });
       },
-      // Touch: tiles and the CONFIRM / BACK buttons work for this player;
+      // Touch: tabs, tiles and the CONFIRM / BACK buttons work for this player;
       // ability lines on either card open their details.
       tap(x, y) {
         if (info.tap(x, y)) return;
         const button = AR.selectButtonAt(x, y);
         if (button === 'confirm') return act(mine.confirm);
         if (button === 'back') return this.escape();
-        const i = AR.selectTileAt(x, y);
+        const tab = AR.selectTabAt(x, y);
+        if (tab >= 0) return act(() => mine.showGroup(tab));
+        const i = AR.selectTileAt(x, y, mine.group);
         if (i >= 0) act(() => mine.tapTile(i));
       },
       // Esc / BACK: undo the last pick, or leave the room.
