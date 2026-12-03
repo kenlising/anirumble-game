@@ -13,12 +13,13 @@
   const COOLING = '#9c8a80';
   const HELP = 'A/D or arrows move  W jump  S block  F punch  G kick  R/T specials  H ultimate';
 
-  function announcement(m) {
+  // overHint: what to press after the match (Arcade has its own), or null.
+  function announcement(m, overHint) {
     const name = (i) => m.fighters[i].name;
     if (m.phase === 'intro') return m.phaseFrames < 55 ? [`ROUND ${m.round}`] : ['FIGHT!'];
     if (m.phase === 'roundEnd') return [m.endReason === 'KO' ? 'K.O.!' : 'TIME!'];
     if (m.phase === 'over') {
-      return [m.winner === -1 ? 'DRAW!' : `${name(m.winner)} WINS!`, 'Punch: play again     Kick: change animals'];
+      return [m.winner === -1 ? 'DRAW!' : `${name(m.winner)} WINS!`, overHint || 'Punch: play again     Kick: change animals'];
     }
     return [];
   }
@@ -68,7 +69,8 @@
       // keys: per side, whether to show this device's keys beside the skills.
       // note: a line under the help ("vs CPU (Hard)"), or null.
       // touch: touch controls are showing (keyboard help is hidden).
-      draw(ctx, m, { keys = [true, false], note = null, touch = false } = {}) {
+      // overHint: replaces "Punch: play again..." after the match, or null.
+      draw(ctx, m, { keys = [true, false], note = null, touch = false, overHint = null } = {}) {
         drawSide(ctx, m, 0, { keys, touch });
         drawSide(ctx, m, 1, { keys, touch });
 
@@ -81,7 +83,7 @@
           AR.draw.text(ctx, `${banner.text}!`, W / 2, H / 2 - 40, { size: 84, fill: METER_COLOR });
         }
 
-        const [big, small] = announcement(m);
+        const [big, small] = announcement(m, overHint);
         if (big) AR.draw.text(ctx, big, W / 2, H / 2 - 50, { size: 110 });
         if (small) AR.draw.text(ctx, small, W / 2, H / 2 + 5, { size: 30 });
 
