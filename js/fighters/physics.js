@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Gravity, floor, walls, and keeping two fighters from overlapping.
 // Works on any "body": { x, y, vx, vy, w, h, grounded } where (x, y) is the feet.
 (function (AR) {
