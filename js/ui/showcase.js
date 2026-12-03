@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Draws animals as menu pictures (not as fighters in a battle): at any spot,
 // any size, idling in place. Keeps one display fighter per fusion so they
 // are not rebuilt every frame.
