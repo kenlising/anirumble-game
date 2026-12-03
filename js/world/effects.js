@@ -1,7 +1,7 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Visual effects: spark bursts and flash rings where hits land, and pop-up
-// words ("GUARD BREAK!"). Purely for
-// looks: nothing here changes the fight.
+// words ("GUARD BREAK!", "FIRST HIT!"). Purely for looks: nothing here
+// changes the fight.
 (function (AR) {
   'use strict';
 
@@ -36,9 +36,9 @@
         rings.push({ x, y, size: s.ring, life: RING_LIFE, color: s.color });
       },
 
-      // Words that pop up, float and fade (e.g. GUARD BREAK!).
-      label(x, y, text) {
-        labels.push({ x, y, text, life: LABEL_LIFE });
+      // Words that pop up, float and fade (e.g. GUARD BREAK!, FIRST HIT!).
+      label(x, y, text, { color = '#5ad8ff', size = 40 } = {}) {
+        labels.push({ x, y, text, color, size, life: LABEL_LIFE });
       },
 
       update() {
@@ -74,7 +74,7 @@
         }
         for (const l of labels) {
           ctx.globalAlpha = Math.min(1, l.life / 15);
-          AR.draw.text(ctx, l.text, l.x, l.y, { size: 40, fill: '#5ad8ff' });
+          AR.draw.text(ctx, l.text, l.x, l.y, { size: l.size, fill: l.color });
         }
         ctx.globalAlpha = 1;
       },
