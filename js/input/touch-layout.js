@@ -1,6 +1,8 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Where the on-screen touch controls sit, in game coordinates (1280x720).
 // Shared by the touch input (what a finger is on) and the touch view (drawing).
+// On wider or taller screens (js/core/view.js) they move with the screen's
+// edges: the stick stays in the bottom-left corner, the buttons bottom-right.
 (function (AR) {
   'use strict';
 
@@ -20,13 +22,30 @@
     back: Object.freeze({ id: 'back', label: 'BACK', x: 640, y: 676, r: 34 }),
   });
 
+  // The layout for a view: every control keeps its distance from the bottom
+  // edge, and from the left edge (stick) or right edge (buttons).
+  let fitted = null;
+  AR.touchLayout = function (v = AR.view) {
+    const key = `${v.x},${v.y}`;
+    if (fitted?.key === key) return fitted.layout;
+    const L = AR.TOUCH_LAYOUT;
+    const move = (c, dx) => Object.freeze({ ...c, x: c.x + dx, y: c.y + v.y });
+    const layout = Object.freeze({
+      stick: move(L.stick, -v.x),
+      buttons: Object.freeze(L.buttons.map((b) => move(b, v.x))),
+      back: move(L.back, 0),
+    });
+    fitted = { key, layout };
+    return layout;
+  };
+
   const within = (c, x, y, slack) => Math.hypot(x - c.x, y - c.y) <= c.r * slack;
 
   // What a touch at (x, y) lands on: 'stick', a button id, 'back' or null.
   // Without the fight pad (menus) nothing is a control: the screen handles
   // every tap itself (including its own BACK button).
   AR.touchTarget = function (x, y, { pad = true } = {}) {
-    const L = AR.TOUCH_LAYOUT;
+    const L = AR.touchLayout();
     if (!pad) return null;
     if (within(L.stick, x, y, 1.5)) return 'stick';
     const button = L.buttons.find((b) => within(b, x, y, HIT_SLACK));
