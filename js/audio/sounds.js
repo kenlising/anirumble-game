@@ -7,6 +7,12 @@
   AR.SOUNDS = Object.freeze({
     swing: (s, e) => s.noise({ dur: e.heavy ? 0.09 : 0.06, vol: 0.07, freq: e.heavy ? 1600 : 2600 }),
     hit(s, e) {
+      if (e.result === 'break') { // glass-like shatter
+        s.noise({ dur: 0.3, vol: 0.3, freq: 5000 });
+        s.tone({ freq: 1200, to: 150, dur: 0.35, type: 'square', vol: 0.12 });
+        if (e.ko) s.tone({ freq: 320, to: 40, dur: 0.7, type: 'sawtooth', vol: 0.2, delay: 0.05 });
+        return;
+      }
       if (e.result === 'block') {
         s.tone({ freq: 900, to: 600, dur: 0.07, type: 'triangle', vol: 0.15 });
         s.noise({ dur: 0.04, vol: 0.1, freq: 4000 });
