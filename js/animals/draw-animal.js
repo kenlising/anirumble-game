@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // One shared skeleton for every animal: legs, body, belly, head, eye, arm.
 // The fighter's state picks a pose; the animal's parts are layered on top.
 (function (AR) {
