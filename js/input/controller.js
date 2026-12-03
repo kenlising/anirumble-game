@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // One input format for every source (keyboard, CPU, touch):
 //   held.X    - button X is down right now
 //   pressed.X - button X went down this step (for jumps, attacks)
