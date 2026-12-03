@@ -5,6 +5,18 @@
 
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
+
+  // Fill the screen, whatever its shape, and again whenever it changes
+  // (turning the phone, browser bars sliding away, full screen).
+  const fit = () => AR.fitCanvas(canvas, window.innerWidth, window.innerHeight);
+  fit();
+  window.addEventListener('resize', fit);
+  window.visualViewport?.addEventListener('resize', fit);
+  document.addEventListener('fullscreenchange', fit);
+  // Phones: a tap on the game (or on "turn sideways") goes full screen.
+  const fullscreen = (e) => { if (e.pointerType === 'touch') AR.enterFullscreen(document); };
+  canvas.addEventListener('pointerdown', fullscreen);
+  document.getElementById('rotate').addEventListener('pointerdown', fullscreen);
   const keyboard = AR.createKeyboard(window, AR.allBoundKeys());
   const touch = AR.createTouch(canvas, {
     onBack: () => director.escape(),
@@ -62,6 +74,7 @@
   function render() {
     sound.play(events.drain());
     saved.save(settings); // only writes when a setting changed
+    ctx.setTransform(1, 0, 0, 1, AR.view.x, AR.view.y); // game (0, 0) sits inside the wider view
     director.draw(ctx);
     if (touch.active) AR.drawTouchControls(ctx, touch, { showBack: director.canEscape() });
   }
