@@ -6,12 +6,12 @@
   'use strict';
 
   const gainMeter = (f, amount) => {
-    f.meter = Math.min(AR.config.METER_MAX, f.meter + amount);
+    f.meter = Math.min(AR.config.METER_MAX, f.meter + amount * (f.stats.meterGain ?? 1));
   };
 
   AR.resolveHit = function (att, def, baseHit) {
     const hit = { ...baseHit, dir: baseHit.dir ?? att.facing, damage: baseHit.damage * att.stats.power };
-    for (const t of att.traits) t.outgoing?.(hit);
+    for (const t of att.traits) t.outgoing?.(hit, att);
     for (const t of def.traits) t.incoming?.(hit);
 
     const hpBefore = def.hp;
