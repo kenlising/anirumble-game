@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The animal roster: pure data. Stats are compared to an average fighter:
 // hp 100, power 1, speed 5, jump 18.
 //   adjective - its name as the 2nd animal of a fusion: Chicken -> "Flying" Pig
