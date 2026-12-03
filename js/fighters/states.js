@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The fighter state machine: one rule per state. Each runs once per frame
 // with (fighter, input, world).
 (function (AR) {
