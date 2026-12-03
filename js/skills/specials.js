@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Special moves. Each animal brings one; a hybrid can use both (R/T keys).
 // A special runs as the fighter's 'special' state:
 //   start(f, a, world)   - once, when it begins
