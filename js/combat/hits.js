@@ -28,7 +28,7 @@
 
   // A hit that gets through: damage, then flinch (or knockout).
   function land(def, hit) {
-    def.hp = Math.max(0, def.hp - hit.damage);
+    def.hp = Math.max(def.keepAlive ? 1 : 0, def.hp - hit.damage); // keepAlive: the Training dummy and player
     def.flash = 6;
     // Armour (ultimates, Shell Spin): takes the damage but doesn't flinch.
     if (def.hp > 0 && def.state === 'special' && def.action.armor) return 'hit';
