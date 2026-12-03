@@ -1,6 +1,7 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Title screen options: game mode (vs CPU, Arcade, online, or the Fusion Dex
-// to browse), CPU difficulty (vs CPU only) and sound on/off. Changes `settings`
+// to browse), CPU difficulty (vs CPU only), the stage (vs CPU and online:
+// Arcade picks its own) and sound on/off. Changes `settings`
 // in place (it lives in director.env, so every screen sees it).
 // Up/down picks a row, left/right changes it, punch starts.
 (function (AR) {
@@ -13,15 +14,19 @@
     Object.freeze({ id: 'dex', name: 'FUSION DEX' }),
   ]);
 
-  AR.defaultSettings = () => ({ mode: 'cpu', level: 'normal', sound: true });
+  AR.defaultSettings = () => ({ mode: 'cpu', level: 'normal', stage: 'random', sound: true });
+
+  // Which rows each mode shows.
+  const ROWS = { cpu: ['mode', 'level', 'stage', 'sound'], online: ['mode', 'stage', 'sound'] };
 
   const cycle = (list, value, dir) => list[(list.indexOf(value) + dir + list.length) % list.length];
 
   AR.createOptionsMenu = function (settings) {
     const menu = { row: 0 };
 
-    // Difficulty only matters (and only shows) against the CPU.
-    menu.rows = () => (settings.mode === 'cpu' ? ['mode', 'level', 'sound'] : ['mode', 'sound']);
+    // Difficulty only matters (and only shows) against the CPU; the stage only
+    // where the player chooses it.
+    menu.rows = () => ROWS[settings.mode] || ['mode', 'sound'];
 
     // Returns 'start' when the player wants to begin.
     menu.handle = function (pressed) {
@@ -32,6 +37,7 @@
       const dir = (pressed.right ? 1 : 0) - (pressed.left ? 1 : 0);
       if (dir && rows[menu.row] === 'mode') settings.mode = cycle(AR.MODES.map((m) => m.id), settings.mode, dir);
       if (dir && rows[menu.row] === 'level') settings.level = cycle(AR.CPU_LEVEL_IDS, settings.level, dir);
+      if (dir && rows[menu.row] === 'stage') settings.stage = cycle(AR.STAGE_CHOICES, settings.stage ?? 'random', dir);
       if (dir && rows[menu.row] === 'sound') settings.sound = !settings.sound;
       // Rows can disappear (difficulty only vs the CPU): stay on the same setting.
       menu.row = Math.max(0, menu.rows().indexOf(rows[menu.row]));
