@@ -1,0 +1,50 @@
+// Passive traits. Each animal brings one; a hybrid has both parents' traits.
+// A trait is a set of optional hooks:
+//   build(stats)                 - adjust stats when the fighter is made
+//   update(f, input)             - every frame
+//   incoming(hit)                - change a hit about to land on you
+//   dealt(att, def, hit, dmg)    - after you land a hit
+//   taken(def, att, hit, dmg)    - after you get hit
+(function (AR) {
+  'use strict';
+
+  const trait = (t) => Object.freeze(t);
+
+  AR.TRAITS = Object.freeze({
+    thickHide: trait({
+      name: 'Thick Hide', desc: '+15% max health.',
+      build: (s) => { s.hp *= 1.15; },
+    }),
+    wings: trait({
+      name: 'Wings', desc: 'Double jump. Hold jump to glide.',
+      build: (s) => { s.airJumps += 1; },
+      update(f, input) {
+        if (!f.grounded && f.state === 'air' && input.held.up && f.vy > 2) f.vy = 2;
+      },
+    }),
+    kingsRoar: trait({
+      name: "King's Roar", desc: '+10% damage.',
+      build: (s) => { s.power *= 1.1; },
+    }),
+    hardShell: trait({
+      name: 'Hard Shell', desc: 'Takes 15% less damage.',
+      incoming: (hit) => { hit.damage *= 0.85; },
+    }),
+    venom: trait({
+      name: 'Venom', desc: 'Close-up hits poison the target.',
+      dealt: (att, def, hit) => { if (hit.melee) AR.status.poison(def, 6, 120); },
+    }),
+    bloodthirst: trait({
+      name: 'Bloodthirst', desc: 'Heals 15% of damage dealt.',
+      dealt: (att, def, hit, dealt) => AR.status.heal(att, dealt * 0.15),
+    }),
+    springLegs: trait({
+      name: 'Spring Legs', desc: '20% higher jumps, 5% more speed.',
+      build: (s) => { s.jump *= 1.2; s.speed *= 1.05; },
+    }),
+    spikes: trait({
+      name: 'Spikes', desc: 'Close-up attackers take 3 damage.',
+      taken: (def, att, hit) => { if (hit.melee) AR.status.hurt(att, 3); },
+    }),
+  });
+})(window.AR = window.AR || {});
