@@ -2,8 +2,9 @@
 // turns it into the same held-buttons format as the keyboard. Several fingers
 // at once work (stick + button). Only positions are used; nothing is stored or sent.
 // The controls appear once the screen is touched (or straight away on touch devices).
-// In fights the full pad shows (t.pad = true); in menus, touches that miss BACK
-// are collected as taps for the screen to handle (tap an animal to pick it).
+// In fights the full pad shows (t.pad = true); in menus, every touch is
+// collected as a tap for the screen to handle (tap an animal to select it).
+// Mouse clicks also count as menu taps, without showing the touch controls.
 (function (AR) {
   'use strict';
 
@@ -25,7 +26,11 @@
     const where = (e) => AR.toGameCoords(e.clientX, e.clientY, canvas.getBoundingClientRect());
 
     function down(e) {
-      if (e.pointerType === 'mouse' && !t.active) return; // desktop players use the keyboard
+      if (e.pointerType === 'mouse' && !t.active) {
+        // Desktop players fight with the keyboard, but can click menus.
+        if (!t.pad) taps.push(where(e));
+        return;
+      }
       t.active = true;
       e.preventDefault();
       const p = where(e);
