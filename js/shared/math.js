@@ -10,5 +10,7 @@
     overlaps: (a, b) =>
       a.x < b.x + b.w && b.x < a.x + a.w &&
       a.y < b.y + b.h && b.y < a.y + a.h,
+    // Is the point (x, y) inside the box {x, y, w, h}? (Taps and clicks.)
+    inside: (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h,
   });
 })(window.AR = window.AR || {});
