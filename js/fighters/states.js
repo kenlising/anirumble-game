@@ -1,0 +1,72 @@
+// The fighter state machine: one rule per state. Each runs once per frame
+// with (fighter, input, world).
+(function (AR) {
+  'use strict';
+
+  const MAX_SKILL_FRAMES = 240; // safety net: no special can run forever
+
+  const axis = (held) => (held.right ? 1 : 0) - (held.left ? 1 : 0);
+  const settle = (f) => (f.grounded ? 'idle' : 'air');
+
+  function jump(f, power) {
+    f.vy = -f.stats.jump * power;
+    f.grounded = false;
+    f.state = 'air';
+  }
+
+  function onGround(f, input, world) {
+    if (AR.actions.tryStart(f, input, world)) { if (f.state === 'attack') f.vx = 0; return; }
+    if (input.held.down) { f.vx = 0; f.state = 'block'; return; }
+    const dir = axis(input.held);
+    f.vx = dir * f.stats.speed;
+    if (input.pressed.up) return jump(f, 1);
+    f.state = dir ? 'walk' : 'idle';
+  }
+
+  function inAir(f, input, world) {
+    if (AR.actions.tryStart(f, input, world)) return; // air actions keep their momentum
+    const s = f.stats;
+    f.vx = AR.math.clamp(f.vx + axis(input.held) * s.airControl, -s.speed, s.speed);
+    if (input.pressed.up && f.airJumpsLeft > 0) {
+      f.airJumpsLeft--;
+      jump(f, 0.85);
+    }
+  }
+
+  function block(f, input, world) {
+    f.vx = 0;
+    if (AR.actions.tryStart(f, input, world)) return;
+    if (!input.held.down) f.state = 'idle';
+  }
+
+  function attack(f) {
+    if (f.grounded) f.vx *= 0.7;
+    if (++f.attack.frame >= AR.moveLength(f.attack.move)) {
+      f.attack = null;
+      f.state = settle(f);
+    }
+  }
+
+  function special(f, input, world) {
+    const a = f.action;
+    a.frame++;
+    if (a.skill.update(f, a, world) || a.frame > MAX_SKILL_FRAMES) AR.actions.finish(f, world);
+  }
+
+  function stunned(f) {
+    if (f.grounded) f.vx *= 0.85;
+    if (--f.stun <= 0) f.state = settle(f);
+  }
+
+  function knockedOut(f) {
+    if (f.grounded) f.vx *= 0.9;
+  }
+
+  AR.FIGHTER_STATES = Object.freeze({
+    idle: onGround, walk: onGround, air: inAir, block, attack, special,
+    hitstun: stunned, blockstun: stunned, ko: knockedOut,
+  });
+
+  // States in which a fighter automatically turns to face the opponent.
+  AR.FACING_STATES = new Set(['idle', 'walk', 'block']);
+})(window.AR = window.AR || {});
