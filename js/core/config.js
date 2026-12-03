@@ -1,6 +1,10 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Game-wide settings. Every file reads these instead of hard-coding numbers.
 (function (AR) {
   'use strict';
+
+  // Shown on the title screen. (The full terms are in LICENSE.)
+  AR.COPYRIGHT = '© 2026 kenlising. All rights reserved.';
 
   AR.config = Object.freeze({
     WIDTH: 1280,
