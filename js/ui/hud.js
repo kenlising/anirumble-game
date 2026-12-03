@@ -1,6 +1,6 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Heads-up display: health and ultimate meters, skills with cooldowns, timer,
-// round markers, announcer, ultimate banner and help line.
+// round markers, announcer, ultimate banner, combo counters and help line.
 (function (AR) {
   'use strict';
 
@@ -12,12 +12,14 @@
   const READY = '#ffe9a8';
   const COOLING = '#9c8a80';
   const HELP = 'A/D or arrows move  W jump  S block  F punch  G kick  R/T specials  H ultimate';
+  const COMBO_Y = 250;
+  const COMBO_COLOR = '#ffd23c';
 
   // overHint: what to press after the match (Arcade has its own), or null.
   function announcement(m, overHint) {
     const name = (i) => m.fighters[i].name;
     if (m.phase === 'intro') return m.phaseFrames < 55 ? [`ROUND ${m.round}`] : ['FIGHT!'];
-    if (m.phase === 'roundEnd') return [m.endReason === 'KO' ? 'K.O.!' : 'TIME!'];
+    if (m.phase === 'roundEnd') return [m.endReason === 'KO' ? 'K.O.!' : 'TIME!', m.perfect ? 'PERFECT!' : null];
     if (m.phase === 'over') {
       return [m.winner === -1 ? 'DRAW!' : `${name(m.winner)} WINS!`, overHint || 'Punch: play again     Kick: change animals'];
     }
@@ -38,6 +40,20 @@
       lines.push({ text: keyed('ultimate', `${f.ultimate.name}${ready ? '  READY!' : ''}`), ready });
     }
     return lines;
+  }
+
+  // "5 HITS" and the damage under fighter i's skills while their combo runs,
+  // fading once it ends. Grows a little with every hit.
+  function drawCombo(ctx, m, i) {
+    const c = m.battle.combos?.shown(i);
+    if (!c) return;
+    const right = i === 1;
+    const edge = right ? W - 40 : 40;
+    const align = right ? 'right' : 'left';
+    ctx.globalAlpha = c.fade;
+    AR.draw.text(ctx, `${c.hits} HITS`, edge, COMBO_Y, { size: Math.min(56, 34 + c.hits * 3), align, fill: COMBO_COLOR });
+    AR.draw.text(ctx, `${Math.round(c.damage)} damage`, edge, COMBO_Y + 30, { size: 20, align });
+    ctx.globalAlpha = 1;
   }
 
   AR.createHud = function () {
@@ -73,6 +89,8 @@
       draw(ctx, m, { keys = [true, false], note = null, touch = false, overHint = null } = {}) {
         drawSide(ctx, m, 0, { keys, touch });
         drawSide(ctx, m, 1, { keys, touch });
+        drawCombo(ctx, m, 0);
+        drawCombo(ctx, m, 1);
 
         AR.draw.circle(ctx, W / 2, 50, 44, AR.draw.OUTLINE);
         AR.draw.text(ctx, String(Math.ceil(m.timer / 60)), W / 2, 66, { size: 44 });
@@ -85,7 +103,8 @@
 
         const [big, small] = announcement(m, overHint);
         if (big) AR.draw.text(ctx, big, W / 2, H / 2 - 50, { size: 110 });
-        if (small) AR.draw.text(ctx, small, W / 2, H / 2 + 5, { size: 30 });
+        if (small === 'PERFECT!') AR.draw.text(ctx, small, W / 2, H / 2 + 30, { size: 64, fill: COMBO_COLOR });
+        else if (small) AR.draw.text(ctx, small, W / 2, H / 2 + 5, { size: 30 });
 
         const help = touch ? [] : [HELP, note].filter(Boolean);
         help.forEach((line, i) => AR.draw.text(ctx, line, W / 2, H - 46 + i * 28, { size: 18 }));
