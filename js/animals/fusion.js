@@ -14,14 +14,16 @@
   const BLENDED = ['hp', 'power', 'speed', 'jump'];
   const PUREBRED_BONUS = 1.15; // health and power
 
-  function buildLook(base, extra) {
-    const own = base.parts.map((name) => ({ name, colors: base.colors }));
+  // skin: a colour skin id (js/animals/skins.js); it recolours both animals' parts.
+  function buildLook(base, extra, skin) {
+    const baseColors = AR.skinColors(base.colors, skin);
+    const own = base.parts.map((name) => ({ name, colors: baseColors }));
     const borrowed = extra
-      ? extra.signature.filter((n) => !base.parts.includes(n)).map((name) => ({ name, colors: extra.colors }))
+      ? extra.signature.filter((n) => !base.parts.includes(n)).map((name) => ({ name, colors: AR.skinColors(extra.colors, skin) }))
       : [];
     const parts = [...own, ...borrowed].map((p) => ({ ...p, part: AR.PARTS[p.name] }));
     return Object.freeze({
-      colors: base.colors,
+      colors: baseColors,
       layers: Object.fromEntries(LAYERS.map((l) => [l, parts.filter((p) => p.part.layer === l)])),
       ownEyes: parts.some((p) => AR.EYE_PARTS.has(p.name)),
     });
@@ -36,7 +38,7 @@
     return Object.freeze(stats);
   }
 
-  AR.fuse = function (baseId, extraId = null) {
+  AR.fuse = function (baseId, extraId = null, skin = 'classic') {
     const base = AR.animalById(baseId);
     const second = extraId ? AR.animalById(extraId) : null;
     if (!base || (extraId && !second)) throw new Error(`Unknown animal: ${base ? extraId : baseId}`);
@@ -49,7 +51,7 @@
       extra: extra ? extra.id : null,
       pure: !extra,
       stats: buildStats(base, extra, traits),
-      look: buildLook(base, extra),
+      look: buildLook(base, extra, skin),
       kit: Object.freeze({
         skills: Object.freeze({ special1: base.special, special2: extra ? extra.special : null }),
         traits,
