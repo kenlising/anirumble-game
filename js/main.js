@@ -13,7 +13,9 @@
     AR.createController(AR.combineSources(AR.keyboardSource(keyboard, AR.BINDINGS.p1), touch.held)),
     AR.createController(AR.keyboardSource(keyboard, AR.BINDINGS.p2)),
   ];
-  const settings = AR.defaultSettings(); // mode, CPU difficulty and sound, set on the title screen
+  // Mode, CPU difficulty and sound: set on the title screen, remembered on this device.
+  const saved = AR.createSavedSettings(AR.browserStorage());
+  const settings = saved.load();
   const events = AR.createEvents();
   const sound = AR.createSoundPlayer({ settings });
   const director = AR.createDirector({
@@ -24,6 +26,7 @@
       events,                         // what happened, for sound
       rand: Math.random,              // CPU choices (tests pass a seeded one)
       touch,
+      room: AR.createRoomPanel(document), // the online room's code boxes
       showBoxes: false,
     },
   });
@@ -32,14 +35,15 @@
   // ` (the key left of 1) shows hitboxes (red) and hurtboxes (blue).
   window.addEventListener('keydown', (e) => {
     sound.unlock(); // browsers only allow sound after the player presses something
-    if (e.repeat) return;
+    if (e.repeat || AR.isTyping(e)) return;
     if (e.code === 'Escape') director.escape();
     if (e.code === 'KeyM') { settings.sound = !settings.sound; events.emit('menuMove'); }
     if (e.code === 'Backquote') director.env.showBoxes = !director.env.showBoxes;
   });
   window.addEventListener('pointerdown', sound.unlock);
 
-  // Switching apps or tabs: let go of every finger and pause the fight.
+  // Switching apps or tabs: let go of every finger and pause the fight
+  // (online, this only opens the menu: the friend is still playing).
   function away() {
     touch.release();
     director.pause();
@@ -57,6 +61,7 @@
 
   function render() {
     sound.play(events.drain());
+    saved.save(settings); // only writes when a setting changed
     director.draw(ctx);
     if (touch.active) AR.drawTouchControls(ctx, touch, { showBack: director.canEscape() });
   }
