@@ -24,22 +24,29 @@
     let countdown = null;
     const info = AR.createAbilityInfo(pickers, director.emit); // ability details on the cards
     let frame = 0;
+    let scroll = AR.selectFollow(0, pickers[0].group, pickers[0].cursor); // the animal list: player 1's cursor in view
 
     // Runs a picker action and reports what changed, for sound:
     // a pick (step forward), an undo (step back) or a cursor move.
+    // When player 1's cursor moves, the list scrolls to keep it in view.
     function watch(p, action) {
       const [step, cursor, group] = [STEPS.indexOf(p.step), p.cursor, p.group];
       const result = action();
       const now = STEPS.indexOf(p.step);
+      const moved = p.cursor !== cursor || p.group !== group;
+      if (moved && p === pickers[0]) scroll = AR.selectFollow(scroll, p.group, p.cursor);
       if (now > step) director.emit('menuPick');
       else if (now < step || result === 'back') director.emit('menuBack');
-      else if (p.cursor !== cursor || p.group !== group) director.emit('menuMove');
+      else if (moved) director.emit('menuMove');
       return result;
     }
 
     return {
       pickers,
       info: info.open,
+      get listScroll() { return scroll; }, // how far the animal list is scrolled
+      // Drag or mouse wheel: scroll the animal list.
+      scroll(dy) { scroll = AR.clampSelectScroll(scroll + dy); },
       update(inputs) {
         frame++;
         view.tick();
@@ -64,6 +71,7 @@
           touch: Boolean(director.env.touch?.active),
           arcade,
           info: info.open,
+          scroll,
         });
       },
       // Touch or mouse (player 1): tap a tile to select it, tap it again or
@@ -74,10 +82,8 @@
         const button = AR.selectButtonAt(x, y);
         if (button === 'confirm') return watch(pickers[0], pickers[0].confirm);
         if (button === 'back') return this.escape();
-        const tab = AR.selectTabAt(x, y);
-        if (tab >= 0) return watch(pickers[0], () => pickers[0].showGroup(tab));
-        const i = AR.selectTileAt(x, y, pickers[0].group);
-        if (i >= 0) watch(pickers[0], () => pickers[0].tapTile(i));
+        const tile = AR.selectTileAt(x, y, scroll);
+        if (tile) watch(pickers[0], () => pickers[0].tapTile(tile.index, tile.group));
       },
       // Esc / BACK: undo player 1's last pick, or leave when there is none.
       escape() {
