@@ -18,6 +18,8 @@
   const hitbox = (b, hit) => ({ box: b, hit, connected: false });
   const melee = (hit) => ({ knockback: 6, hitstun: 20, blockstun: 12, melee: true, ...hit });
   const plant = (f) => { if (f.grounded) f.vx = 0; };
+  // Shared with js/skills/zodiac-specials.js.
+  AR.specialKit = Object.freeze({ skill, box, hitbox, melee, plant });
   // Quill directions (cos, sin of angles from -0.45 to 0.45 radians), written
   // out so every browser computes exactly the same thing (needed for online play).
   const QUILL_FAN = Object.freeze({
