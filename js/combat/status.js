@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Effects that change health outside a normal hit: poison, healing, thorns.
 // Poison and thorns never finish a fighter off (they stop at 1 health).
 (function (AR) {
