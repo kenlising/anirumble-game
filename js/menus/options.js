@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Title screen options: game mode (vs CPU, 2 players here, or online), CPU difficulty and sound on/off. Changes `settings`
 // in place (it lives in director.env, so every screen sees it).
 // Up/down picks a row, left/right changes it, punch starts.
