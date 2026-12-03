@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The move list shown beside the pause menu: a fighter's basic controls, then
 // each ability (SPECIAL / ULTIMATE / TRAIT) with its key and what it does.
 (function (AR) {
