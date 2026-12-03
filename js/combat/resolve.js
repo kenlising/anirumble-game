@@ -11,8 +11,8 @@
 
   AR.resolveHit = function (att, def, baseHit) {
     const hit = { ...baseHit, dir: baseHit.dir ?? att.facing, damage: baseHit.damage * att.stats.power };
-    for (const t of att.traits) t.outgoing?.(hit, att);
-    for (const t of def.traits) t.incoming?.(hit);
+    for (const t of att.traits) t.outgoing?.(hit, att, def);
+    for (const t of def.traits) t.incoming?.(hit, def, att);
 
     const hpBefore = def.hp;
     const result = AR.combat.applyHit(def, hit);
@@ -27,6 +27,7 @@
     } else if (result === 'block') {
       gainMeter(att, hit.damage * 0.3);
       gainMeter(def, hit.damage * 0.3);
+      for (const t of def.traits) t.blocked?.(def, att, hit);
     }
     return result;
   };
