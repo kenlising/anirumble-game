@@ -1,6 +1,7 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Title screen: the logo, two showcase fusions that change every few seconds,
-// the mode/difficulty menu and "press punch to start".
+// the mode/difficulty/stage menu and "press punch to start". The background
+// shows the chosen stage (or the last one seen, for Random).
 (function (AR) {
   'use strict';
 
@@ -8,8 +9,8 @@
   const D = AR.draw;
   const SWAP_FRAMES = 180;
   const SELECTED = '#5ad8ff';
-  const ROW_Y = 330;   // first menu row
-  const ROW_GAP = 45;
+  const ROW_Y = 322;   // first menu row
+  const ROW_GAP = 42;
   const SHOWCASE = [
     [{ base: 'pig', extra: 'chicken' }, { base: 'lion', extra: 'shark' }],
     [{ base: 'turtle', extra: 'porcupine' }, { base: 'frog', extra: 'snake' }],
@@ -24,6 +25,7 @@
     if (row === 'mode' && settings.mode === 'dex') return `FUSION DEX (${progress.found()}/${progress.total()})`;
     if (row === 'mode') return AR.MODES.find((m) => m.id === settings.mode).name;
     if (row === 'sound') return `Sound: ${settings.sound ? 'On' : 'Off'}`;
+    if (row === 'stage') return `Stage: ${AR.stageChoiceName(settings.stage ?? 'random')}`;
     return `CPU: ${AR.CPU_LEVELS[settings.level].name}`;
   }
 
@@ -33,6 +35,8 @@
     const menu = AR.createOptionsMenu(settings);
     const progress = AR.progressFor(director.env);
     let frame = 0;
+    const preview = () => { if (settings.stage && settings.stage !== 'random') director.env.arena.use(settings.stage); };
+    preview();
     const start = () => {
       director.emit('menuPick');
       director.go(STARTS[settings.mode]);
@@ -46,6 +50,7 @@
         const onRow = Math.abs(x - W / 2) < 300 && Math.abs(y - (ROW_Y - 12 + row * ROW_GAP)) < 24;
         if (!onRow || row < 0 || row >= menu.rows().length) return start();
         menu.tapRow(row);
+        preview();
         director.emit('menuMove');
       },
       update(inputs) {
@@ -56,6 +61,7 @@
           if (menu.handle(pressed) === 'start') return start();
           if (`${menu.row} ${JSON.stringify(settings)}` !== before) director.emit('menuMove');
         }
+        preview();
       },
       draw(ctx) {
         director.env.arena.draw(ctx);
@@ -78,10 +84,10 @@
         });
         const touch = director.env.touch?.active;
         const hint = touch ? 'Tap a setting to change it' : 'W/S or arrows: choose     A/D or arrows: change';
-        D.text(ctx, hint, W / 2, 470, { size: touch ? 22 : 16, fill: '#f6d9a0' });
+        D.text(ctx, hint, W / 2, 492, { size: touch ? 22 : 16, fill: '#f6d9a0' });
         if (frame % 60 < 42) {
           const prompt = touch ? 'Tap anywhere to start' : `Press ${AR.keyLabel('light')} to start`;
-          D.text(ctx, prompt, W / 2, 530, { size: 34 });
+          D.text(ctx, prompt, W / 2, 548, { size: 34 });
         }
         D.text(ctx, 'Free to play. No ads, no accounts, nothing collected.', W / 2, H - 34, { size: 15, fill: '#f6d9a0' });
         D.text(ctx, AR.COPYRIGHT, W / 2, H - 12, { size: 13, fill: '#c9b8a8' });
