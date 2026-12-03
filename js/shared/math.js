@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Small math helpers shared by every system.
 (function (AR) {
   'use strict';
