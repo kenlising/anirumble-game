@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // A simple vertical menu (the pause menu): up/down moves, punch chooses, kick
 // backs out. Touch: tap a row to choose it.
 (function (AR) {
