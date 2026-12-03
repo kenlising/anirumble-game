@@ -1,0 +1,50 @@
+/* The game is drawn at 1280x720 and CSS scales it to fit any screen (16:9, letterboxed). */
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #1a1220;
+  overflow: hidden;
+  overscroll-behavior: none;          /* no pull-to-refresh mid-fight */
+  user-select: none;                  /* no text highlighting from long presses */
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;        /* no iPhone long-press menu */
+  -webkit-tap-highlight-color: transparent;
+}
+
+#stage {
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100dvh;
+}
+
+#game {
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  display: block;
+  touch-action: none; /* stop phones scrolling/zooming while playing */
+}
+
+/* Phones held upright: the game would be tiny, so ask to turn sideways. */
+#rotate {
+  display: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #stage {
+    display: none;
+  }
+
+  #rotate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 100dvh;
+    margin: 0;
+    padding: 0 2rem;
+    color: #ffe9a8;
+    font: 1.6rem "Arial Black", Impact, sans-serif;
+    text-align: center;
+  }
+}
