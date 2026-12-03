@@ -1,5 +1,6 @@
 // Draws a fighter: ground shadow, ultimate aura, its animal body, skill
-// extras (the frog's tongue), poison bubbles, a player tag (P1, CPU...) and (debug) boxes.
+// extras (the frog's tongue), poison bubbles, a player tag (P1, CPU...), a guard
+// bar while their block is being worn down, and (debug) boxes.
 (function (AR) {
   'use strict';
 
@@ -31,6 +32,12 @@
     }
   }
 
+  // Shrinks as blocked hits wear the guard down; red when about to break.
+  function drawGuard(ctx, f) {
+    const left = 1 - f.guard / AR.GUARD.MAX;
+    AR.draw.bar(ctx, f.x - 40, f.y - f.h - 30, 80, 8, left, { fill: left < 0.35 ? '#ff5a3c' : '#7fd8ff' });
+  }
+
   // tag: { text, color } shown above the head, short so close fighters' tags don't collide.
   AR.drawFighter = function (ctx, f, showBoxes = false, tag = null) {
     const acting = f.state === 'special' ? f.action : null;
@@ -39,6 +46,7 @@
     AR.drawAnimal(ctx, f);
     if (acting && acting.skill.draw) acting.skill.draw(ctx, f, acting);
     if (f.poison) drawPoison(ctx, f);
+    if (f.guard > 0 && f.state !== 'ko') drawGuard(ctx, f);
     if (tag && f.state !== 'ko') AR.draw.text(ctx, tag.text, f.x, f.y - f.h - 40, { size: 22, fill: tag.color });
     if (showBoxes) drawBoxes(ctx, f);
   };
