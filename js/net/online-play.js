@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The online mode of the fight screen (see js/scenes/fight.js): this player
 // uses player 1's keys (or touch) on their own device; the friend's buttons
 // come over the connection, frame by frame (lockstep, js/net/online-feed.js).
