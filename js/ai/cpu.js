@@ -61,6 +61,10 @@
       const grabs = ready.filter((s) => AR.SPECIALS[self.skills[s]].breaksBlock);
       if (seen.blocking && grabs.length && rand() < L.special) return { move: 0, tap: grabs[0] };
       if (ready.length && rand() < L.special) return { move: 0, tap: ready[Math.floor(rand() * ready.length)] };
+      // A ready ranged special (egg, venom...) but the foe is too close for it: step back into range.
+      const backOff = ['special1', 'special2'].some((s) => self.skills[s] && self.cooldowns[s] <= 0
+        && dist >= CLOSE && dist < AR.SPECIALS[self.skills[s]].reach[0]);
+      if (backOff && rand() < L.special) return { move: -toward };
 
       if (dist < CLOSE) {
         if (rand() < L.attack) return { move: 0, tap: rand() < 0.6 ? 'light' : 'heavy' };
