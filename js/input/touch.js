@@ -9,16 +9,14 @@
 (function (AR) {
   'use strict';
 
-  const { WIDTH: W, HEIGHT: H } = AR.config;
-
-  // Screen pixels -> game coordinates (the canvas is scaled by CSS).
-  AR.toGameCoords = (clientX, clientY, rect) => ({
-    x: ((clientX - rect.left) * W) / rect.width,
-    y: ((clientY - rect.top) * H) / rect.height,
+  // Screen pixels -> game coordinates. The canvas shows the whole view
+  // (js/core/view.js), scaled by CSS.
+  AR.toGameCoords = (clientX, clientY, rect, v = AR.view) => ({
+    x: ((clientX - rect.left) * v.w) / rect.width - v.x,
+    y: ((clientY - rect.top) * v.h) / rect.height - v.y,
   });
 
   AR.createTouch = function (canvas, { onBack = () => {}, startActive = false } = {}) {
-    const stick = AR.TOUCH_LAYOUT.stick;
     const fingers = new Map(); // pointerId -> { control, x, y }
     const tapped = new Set();  // buttons touched since the last step: quick taps still count
     const taps = [];           // menu taps not yet handled, in game coordinates
@@ -69,6 +67,7 @@
     // How far the thumb pushes the stick, or null when it is not touched.
     t.stickPush = () => {
       const finger = [...fingers.values()].find((f) => f.control === 'stick');
+      const { stick } = AR.touchLayout();
       return finger ? { dx: finger.x - stick.x, dy: finger.y - stick.y } : null;
     };
 
