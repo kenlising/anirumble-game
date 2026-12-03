@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // What each game event sounds like (recipes for the synth), and the sound
 // player. The browser only allows sound after the player presses something,
 // so audio starts on the first key press or touch (unlock).
