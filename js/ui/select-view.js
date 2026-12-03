@@ -1,6 +1,6 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// Draws the select screen: the animal grid (with the "?" random tile) and a
-// "how fusion works" guide in the middle, and a card per player showing their
+// Draws the select screen: a tab per animal group, the shown group's grid (with
+// its "?" random tile), a "how fusion works" guide in the middle, and a card per player showing their
 // step, fighter, stats and abilities, each labelled SPECIAL / ULTIMATE / TRAIT.
 // Tapping (or clicking) an ability, or pressing the special 1 key, opens a
 // panel describing it. On touch screens it adds big CONFIRM and BACK buttons.
@@ -10,12 +10,19 @@
   const { WIDTH: W, PLAYER_COLORS } = AR.config;
   const D = AR.draw;
   const COLS = AR.PICKER_COLS;
-  const TILE = 128;
-  const GAP = 10;
+  const TILE = 96;
+  const GAP = 8;
   const GRID_X = (W - (COLS * TILE + (COLS - 1) * GAP)) / 2;
-  const GRID_Y = 62;
-  const GRID_BOTTOM = GRID_Y + Math.ceil(AR.PICKER_TILES / COLS) * (TILE + GAP) - GAP;
+  const GRID_Y = 104;
+  const GRID_BOTTOM = GRID_Y + Math.ceil(AR.MAX_PICKER_TILES / COLS) * (TILE + GAP) - GAP;
   const GUIDE = { x: 410, y: GRID_BOTTOM + 12, w: 460, h: 700 - GRID_BOTTOM - 12 };
+  // One tab per animal group, in a row above the grid.
+  const TABS = { x: 410, y: 58, w: 460, h: 36, gap: 8 };
+  const tabBox = (g) => {
+    const n = AR.ANIMAL_GROUPS.length;
+    const w = (TABS.w - (n - 1) * TABS.gap) / n;
+    return { x: TABS.x + g * (w + TABS.gap), y: TABS.y, w, h: TABS.h };
+  };
   const CARD_W = 360;
   const CARD_X = [30, W - 30 - CARD_W];
   const PLAYER_TINTS = ['rgba(255, 107, 90, 0.35)', 'rgba(90, 180, 255, 0.35)'];
@@ -46,20 +53,23 @@
   const CONFIRM_LABELS = { base: 'CONFIRM BODY', extra: 'CONFIRM FUSION', ready: 'READY' };
 
   // Big touch buttons under the guide text.
-  const BUTTON_Y = 628;
+  const BUTTON_Y = 634;
   AR.SELECT_BUTTONS = Object.freeze({
-    confirm: Object.freeze({ x: 425, y: BUTTON_Y, w: 210, h: 62 }),
-    back: Object.freeze({ x: 645, y: BUTTON_Y, w: 210, h: 62 }),
+    confirm: Object.freeze({ x: 425, y: BUTTON_Y, w: 210, h: 60 }),
+    back: Object.freeze({ x: 645, y: BUTTON_Y, w: 210, h: 60 }),
   });
 
   const tileAt = (i) => [GRID_X + (i % COLS) * (TILE + GAP), GRID_Y + Math.floor(i / COLS) * (TILE + GAP)];
   const inside = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
-  // The tile at game position (x, y), or -1 (for tapping on touch screens).
-  AR.selectTileAt = (x, y) => Array.from({ length: AR.PICKER_TILES }, (_, i) => i).find((i) => {
+  // The tile of group g at game position (x, y), or -1 (for tapping on touch screens).
+  AR.selectTileAt = (x, y, g = 0) => Array.from({ length: AR.groupTiles(g) }, (_, i) => i).find((i) => {
     const [tx, ty] = tileAt(i);
     return inside(x, y, { x: tx, y: ty, w: TILE, h: TILE });
   }) ?? -1;
+
+  // The group whose tab is at (x, y), or -1.
+  AR.selectTabAt = (x, y) => AR.ANIMAL_GROUPS.findIndex((_, g) => inside(x, y, tabBox(g)));
 
   // The touch button ('confirm' or 'back') at (x, y), or null.
   AR.selectButtonAt = (x, y) =>
@@ -84,32 +94,44 @@
     const spinning = () => AR.ROSTER[Math.floor(frame / 6) % AR.ROSTER.length].id;
     const shown = (id) => (id === 'random' ? spinning() : id);
 
-    function drawTile(ctx, i, pickers) {
+    function drawTile(ctx, g, i, pickers) {
       const [x, y] = tileAt(i);
       D.panel(ctx, x, y, TILE, TILE);
-      if (i === AR.RANDOM_TILE) {
-        D.text(ctx, '?', x + TILE / 2, y + 88, { size: 80, fill: '#5ad8ff' });
-        D.text(ctx, 'Random', x + TILE / 2, y + TILE - 16, { size: 16 });
+      if (AR.isRandomTile(g, i)) {
+        D.text(ctx, '?', x + TILE / 2, y + 66, { size: 60, fill: '#5ad8ff' });
+        D.text(ctx, 'Random', x + TILE / 2, y + TILE - 10, { size: 14 });
         return;
       }
-      const a = AR.ROSTER[i];
+      const group = AR.ANIMAL_GROUPS[g];
+      const a = AR.animalById(group.animals[i]);
       pickers.forEach((p, n) => {
         if (p.base === a.id) D.panel(ctx, x, y, TILE, TILE, PLAYER_TINTS[n]); // chosen as a body
       });
-      showcase.draw(ctx, { base: a.id }, x + TILE / 2, y + TILE - 36, { scale: 0.5 });
-      D.text(ctx, a.name, x + TILE / 2, y + TILE - 16, { size: 16 });
+      showcase.draw(ctx, { base: a.id }, x + TILE / 2, y + TILE - 26, { scale: 0.38 });
+      D.text(ctx, group.labels[a.id] || a.name, x + TILE / 2, y + TILE - 10, { size: 14 });
     }
 
-    function drawGrid(ctx, pickers) {
-      for (let i = 0; i < AR.PICKER_TILES; i++) drawTile(ctx, i, pickers);
+    function drawTabs(ctx, shownGroup, { touch }) {
+      AR.ANIMAL_GROUPS.forEach((group, g) => {
+        const r = tabBox(g);
+        const on = g === shownGroup;
+        D.panel(ctx, r.x, r.y, r.w, r.h, on ? 'rgba(90, 216, 255, 0.35)' : 'rgba(43, 15, 21, 0.72)');
+        const hint = on || touch ? '' : ` [${AR.keyLabel('special2')}]`;
+        D.text(ctx, group.name + hint, r.x + r.w / 2, r.y + 25, { size: 16, fill: on ? undefined : DIM });
+      });
+    }
+
+    // Shows group g; only the cursors of pickers looking at that group appear.
+    function drawGrid(ctx, g, pickers) {
+      for (let i = 0; i < AR.groupTiles(g); i++) drawTile(ctx, g, i, pickers);
       pickers.forEach((p, n) => {
-        if (p.step === 'ready') return;
+        if (p.step === 'ready' || p.group !== g) return;
         const [x, y] = tileAt(p.cursor);
-        const inset = n * 7; // both cursors stay visible on the same tile
-        ctx.lineWidth = 6;
+        const inset = n * 6; // both cursors stay visible on the same tile
+        ctx.lineWidth = 5;
         ctx.strokeStyle = PLAYER_COLORS[n];
         ctx.strokeRect(x + inset, y + inset, TILE - inset * 2, TILE - inset * 2);
-        D.text(ctx, `${n + 1}P`, n ? x + TILE - 18 : x + 18, y + 24, { size: 17, fill: PLAYER_COLORS[n] });
+        D.text(ctx, `${n + 1}P`, n ? x + TILE - 16 : x + 16, y + 20, { size: 15, fill: PLAYER_COLORS[n] });
       });
     }
 
@@ -196,6 +218,19 @@
       }
     }
 
+    // Arcade: no CPU pick on this screen, the rivals come later.
+    const ARCADE_LINES = ['6 CPU rivals in a row,', 'each one tougher.', '',
+      'The last one is a BOSS:', 'more health, harder hits.', '', 'Lose? Continue as often', 'as you like.'];
+    function drawArcadeCard(ctx) {
+      const x = CARD_X[1];
+      const cx = x + CARD_W / 2;
+      D.panel(ctx, x, 20, CARD_W, 680);
+      D.text(ctx, 'ARCADE', cx, 52, { size: 22, fill: PLAYER_COLORS[1] });
+      D.text(ctx, 'Your rivals', cx, 116, { size: 28, fill: PLAYER_COLORS[1] });
+      D.text(ctx, '?', cx, 330, { size: 170, fill: DIM });
+      ARCADE_LINES.forEach((line, i) => D.text(ctx, line, cx, 430 + i * 30, { size: 19 }));
+    }
+
     function drawButton(ctx, r, label, enabled) {
       D.panel(ctx, r.x, r.y, r.w, r.h, enabled ? 'rgba(90, 216, 255, 0.35)' : 'rgba(43, 15, 21, 0.72)');
       D.text(ctx, label, r.x + r.w / 2, r.y + r.h / 2 + 8, { size: 22, fill: enabled ? undefined : DIM });
@@ -208,16 +243,19 @@
         D.text(ctx, 'GET READY!', W / 2, g.y + g.h / 2 + 20, { size: 56 });
         return;
       }
-      D.text(ctx, 'HOW FUSION WORKS', W / 2, g.y + 30, { size: 20, fill: '#5ad8ff' });
-      HOW_FUSION_WORKS.forEach((line, i) => D.text(ctx, line, W / 2, g.y + 56 + i * 24, { size: 16 }));
+      D.text(ctx, 'HOW FUSION WORKS', W / 2, g.y + 22, { size: 18, fill: '#5ad8ff' });
+      HOW_FUSION_WORKS.forEach((line, i) => D.text(ctx, line, W / 2, g.y + 42 + i * 19, { size: 15 }));
       if (touch) {
         const { confirm, back } = AR.SELECT_BUTTONS;
         drawButton(ctx, confirm, CONFIRM_LABELS[p1.step], p1.step !== 'ready');
         drawButton(ctx, back, 'BACK', true);
         return;
       }
-      D.text(ctx, `W A S D or arrows select   ${AR.keyLabel('light')} confirm   ${AR.keyLabel('heavy')} back   `
-        + `${AR.keyLabel('special1')} info`, W / 2, g.y + 168, { size: 15, fill: PLAYER_COLORS[online ? online.me : 0] });
+      const fill = PLAYER_COLORS[online ? online.me : 0];
+      D.text(ctx, `W A S D or arrows select   ${AR.keyLabel('light')} confirm   ${AR.keyLabel('heavy')} back`,
+        W / 2, g.y + 136, { size: 15, fill });
+      D.text(ctx, `${AR.keyLabel('special2')} next group   ${AR.keyLabel('special1')} ability info`,
+        W / 2, g.y + 158, { size: 15, fill });
     }
 
     return {
@@ -226,11 +264,15 @@
       // online: { me } in an online room (cards say YOU / FRIEND), else null.
       // touch: touch controls are showing (touch buttons and hints instead of keys).
       // info: per player, the ability row whose details are open (or null).
-      draw(ctx, pickers, countdown, blinkFrame, { cpuLevel = null, online = null, touch = false, info = [null, null] } = {}) {
+      // arcade: Arcade mode (only the player picks here).
+      draw(ctx, pickers, countdown, blinkFrame,
+        { cpuLevel = null, online = null, touch = false, info = [null, null], arcade = false } = {}) {
         const opts = { cpuLevel, online, touch, info };
-        D.text(ctx, 'CHOOSE YOUR ANIMALS', W / 2, 48, { size: 28 });
-        drawGrid(ctx, pickers);
-        pickers.forEach((p, n) => drawCard(ctx, p, n, blinkFrame % 40 < 28, opts));
+        const shownGroup = pickers[online ? online.me : 0].group; // the grid follows this player's tab
+        D.text(ctx, 'CHOOSE YOUR ANIMALS', W / 2, 44, { size: 26 });
+        drawTabs(ctx, shownGroup, opts);
+        drawGrid(ctx, shownGroup, arcade ? pickers.slice(0, 1) : pickers);
+        pickers.forEach((p, n) => (arcade && n === 1 ? drawArcadeCard(ctx) : drawCard(ctx, p, n, blinkFrame % 40 < 28, opts)));
         drawGuide(ctx, countdown, pickers[online ? online.me : 0], opts); // the touch buttons act for this player
       },
     };
