@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Where the on-screen touch controls sit, in game coordinates (1280x720).
 // Shared by the touch input (what a finger is on) and the touch view (drawing).
 (function (AR) {
