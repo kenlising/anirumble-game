@@ -1,5 +1,6 @@
 // Picks the CPU's animals on the select screen: once player 1 is ready, the
 // cursor spins like a roulette, then stops on a body animal and a fusion.
+// (It can land on "?", which then picks at random, just as for a player.)
 (function (AR) {
   'use strict';
 
@@ -12,8 +13,8 @@
       update(go) {
         if (!go || picker.step === 'ready') return;
         frames++;
-        if (frames % HOP_EVERY === 0) picker.cursor = Math.floor(rand() * AR.ROSTER.length);
-        if (frames % SPIN_FRAMES === 0) picker.handle({ light: true });
+        if (frames % HOP_EVERY === 0) picker.cursor = Math.floor(rand() * AR.PICKER_TILES);
+        if (frames % SPIN_FRAMES === 0) picker.confirm();
       },
     };
   };
