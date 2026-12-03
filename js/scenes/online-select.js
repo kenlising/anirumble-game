@@ -1,0 +1,118 @@
+// Online select screen: each player picks on their own device, with their own
+// controls (player 1's keys, or touch); the friend's choices arrive over the
+// connection and show on their card. When both are ready, the host starts the
+// fight and tells the guest which fight, with which animals and what delay.
+// args: session (the room), picks (last fight's choices), fight (fights so far).
+(function (AR) {
+  'use strict';
+
+  const COUNTDOWN = 45;
+  const STEPS = ['base', 'extra', 'ready'];
+  const DEFAULT_STARTS = ['pig', 'lion'];
+  const GUESS_RTT = 120; // ms, until the connection delay has been measured
+
+  AR.SCENES.onlineSelect = function (director, { session, picks = null, fight = 0 }) {
+    const me = session.me;
+    const pickers = [0, 1].map((n) => AR.createPicker({
+      start: picks ? picks[n].base : DEFAULT_STARTS[n],
+      rand: director.env.rand,
+    }));
+    const mine = pickers[me];
+    const friend = pickers[1 - me];
+    const view = AR.createSelectView();
+    const info = AR.createAbilityInfo(pickers, director.emit); // ability details on the cards
+    let sent = '';
+    let countdown = null;
+    let frame = 0;
+
+    const state = (p) => ({ cursor: p.cursor, step: p.step, base: p.base, extra: p.extra });
+
+    // Tell the friend about our picker whenever it changes.
+    function share() {
+      const now = JSON.stringify(state(mine));
+      if (now !== sent) {
+        sent = now;
+        session.send('sel', state(mine));
+      }
+    }
+
+    function act(action) {
+      const before = STEPS.indexOf(mine.step);
+      const cursor = mine.cursor;
+      const result = action();
+      const after = STEPS.indexOf(mine.step);
+      if (after > before) director.emit('menuPick');
+      else if (after < before || result === 'back') director.emit('menuBack');
+      else if (mine.cursor !== cursor) director.emit('menuMove');
+      if (result === 'back') leave();
+      return result;
+    }
+
+    function leave(reason = '') {
+      session.leave();
+      director.go('online', { reason });
+    }
+
+    function startFight(number, delay, chosen) {
+      director.go('fight', { picks: chosen, online: { session, fight: number, delay } });
+    }
+
+    // The host starts the fight once both are ready (after a short countdown).
+    function hostStart() {
+      const real = (id) => AR.ROSTER.some((x) => x.id === id);
+      const ready = pickers.every((p) => p.step === 'ready' && real(p.base) && (p.extra === null || real(p.extra)));
+      countdown = !ready ? null : countdown === null ? COUNTDOWN : countdown - 1;
+      if (countdown !== 0) return;
+      const chosen = pickers.map((p) => ({ base: p.base, extra: p.extra }));
+      const delay = AR.lockstepDelay(session.rtt ?? GUESS_RTT);
+      session.send('go', { s: fight + 1, delay, picks: chosen });
+      startFight(fight + 1, delay, chosen);
+    }
+
+    return {
+      pickers,
+      info: info.open,
+      update(inputs) {
+        frame++;
+        view.tick();
+        session.tick();
+        if (session.status === 'closed') return director.go('online', { reason: session.reason });
+
+        for (const m of session.take((msg) => msg.t === 'sel' || msg.t === 'go')) {
+          if (m.t === 'sel') Object.assign(friend, { cursor: m.cursor, step: m.step, base: m.base, extra: m.extra });
+          else if (me === 1 && m.s === fight + 1) return startFight(m.s, m.delay, m.picks);
+        }
+        if (inputs[0].pressed.special1) info.next(me);
+        if (act(() => mine.handle(inputs[0].pressed)) === 'back') return;
+        info.refresh();
+        share();
+        if (me === 0) hostStart();
+        else countdown = pickers.every((p) => p.step === 'ready') ? 1 : null; // shows GET READY
+      },
+      draw(ctx) {
+        director.env.arena.draw(ctx);
+        view.draw(ctx, pickers, countdown, frame, {
+          online: { me }, info: info.open, touch: Boolean(director.env.touch?.active),
+        });
+      },
+      // Touch: tiles and the CONFIRM / BACK buttons work for this player;
+      // ability lines on either card open their details.
+      tap(x, y) {
+        if (info.tap(x, y)) return;
+        const button = AR.selectButtonAt(x, y);
+        if (button === 'confirm') return act(mine.confirm);
+        if (button === 'back') return this.escape();
+        const i = AR.selectTileAt(x, y);
+        if (i >= 0) act(() => mine.tapTile(i));
+      },
+      // Esc / BACK: undo the last pick, or leave the room.
+      escape() {
+        if (mine.step === 'base') {
+          director.emit('menuBack');
+          return leave('You left the room.');
+        }
+        act(() => mine.handle({ heavy: true }));
+      },
+    };
+  };
+})(window.AR = window.AR || {});
