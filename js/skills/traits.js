@@ -39,7 +39,7 @@
       dealt: (att, def, hit, dealt) => AR.status.heal(att, dealt * 0.15),
     }),
     springLegs: trait({
-      name: 'Spring Legs', desc: '20% higher jumps, 5% more speed.',
+      name: 'Spring Legs', desc: '20% higher jumps, 5% faster.',
       build: (s) => { s.jump *= 1.2; s.speed *= 1.05; },
     }),
     spikes: trait({
