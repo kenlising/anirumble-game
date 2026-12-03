@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Select screen: both players pick a body animal, then an animal to fuse in.
 // Against the CPU, the CPU picks at random once player 1 is ready.
 // When both are ready, a short "GET READY!" and the fight starts.
