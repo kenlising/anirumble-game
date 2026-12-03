@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Tracks which keys are down. Only key codes are kept, nothing is stored or sent.
 (function (AR) {
   'use strict';
