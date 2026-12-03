@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Feeds an online fight: turns this player's buttons and the other player's
 // (from the network) into both players' inputs, one frame at a time (lockstep).
 // Every second both games compare a fingerprint of the fight; if they ever
