@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Entry point: wires the canvas, keyboard, touch and sound to the screens (title, select, fight).
 (function (AR) {
   'use strict';
