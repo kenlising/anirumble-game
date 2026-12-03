@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // A fighter is plain data; js/fighters/states.js holds the rules that move it.
 (function (AR) {
   'use strict';
