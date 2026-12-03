@@ -17,7 +17,11 @@
     [{ base: 'snake', extra: 'turtle' }, { base: 'porcupine', extra: 'pig' }],
   ];
 
-  function rowText(row, settings) {
+  // The screen each mode starts on.
+  const STARTS = { cpu: 'select', arcade: 'select', online: 'online', dex: 'dex' };
+
+  function rowText(row, settings, progress) {
+    if (row === 'mode' && settings.mode === 'dex') return `FUSION DEX (${progress.found()}/${progress.total()})`;
     if (row === 'mode') return AR.MODES.find((m) => m.id === settings.mode).name;
     if (row === 'sound') return `Sound: ${settings.sound ? 'On' : 'Off'}`;
     return `CPU: ${AR.CPU_LEVELS[settings.level].name}`;
@@ -27,10 +31,11 @@
     const { settings } = director.env;
     const showcase = AR.createShowcase();
     const menu = AR.createOptionsMenu(settings);
+    const progress = AR.progressFor(director.env);
     let frame = 0;
     const start = () => {
       director.emit('menuPick');
-      director.go(settings.mode === 'online' ? 'online' : 'select');
+      director.go(STARTS[settings.mode]);
     };
 
     return {
@@ -68,7 +73,7 @@
 
         menu.rows().forEach((row, i) => {
           const on = i === menu.row;
-          const text = on ? `<  ${rowText(row, settings)}  >` : rowText(row, settings);
+          const text = on ? `<  ${rowText(row, settings, progress)}  >` : rowText(row, settings, progress);
           D.text(ctx, text, W / 2, ROW_Y + i * ROW_GAP, { size: 30, fill: on ? SELECTED : undefined });
         });
         const touch = director.env.touch?.active;
