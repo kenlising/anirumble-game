@@ -10,6 +10,7 @@
     jump: 18,        // jump launch speed
     airJumps: 0,     // extra jumps in mid-air (the Wings trait adds one)
     airControl: 0.6, // how much you can steer while airborne
+    meterGain: 1,    // how fast the ultimate meter fills (the Stamina trait raises it)
   });
 
   const NO_KIT = Object.freeze({
