@@ -1,0 +1,154 @@
+// Library of body parts. Every animal is the shared skeleton (draw-animal.js)
+// plus some of these parts. Each part has:
+//   layer - 'back' (behind body), 'mid' (on body, behind head) or 'face' (on head)
+//   draw(ctx, R, c, f) - R: skeleton anchor points, c: colours of the animal the
+//                        part came from, f: the fighter (for animation)
+// Coordinates: facing right, feet at (0, 0), up is negative y.
+(function (AR) {
+  'use strict';
+
+  const D = AR.draw;
+  const TAU = Math.PI * 2;
+
+  // Draw inside the body outline only (stripes, spots).
+  function onBody(ctx, R, paint) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(R.body.x, R.body.y, R.body.rx - 2, R.body.ry - 2, 0, 0, TAU);
+    ctx.clip();
+    paint();
+    ctx.restore();
+  }
+
+  const part = (layer, draw) => Object.freeze({ layer, draw });
+
+  AR.PARTS = Object.freeze({
+    // --- Pig ---
+    curlyTail: part('back', (ctx, R, c) =>
+      D.stroke(ctx, c.accent, 5, (p) => p.arc(-40, -62, 9, 0, TAU * 0.8))),
+    pigEars: part('mid', (ctx, { head: H }, c) => {
+      D.poly(ctx, [[H.x - 16, H.y - 20], [H.x - 26, H.y - 44], [H.x - 2, H.y - 28]], c.accent);
+      D.poly(ctx, [[H.x + 2, H.y - 26], [H.x + 8, H.y - 50], [H.x + 20, H.y - 22]], c.accent);
+    }),
+    snout: part('face', (ctx, { head: H }, c) => {
+      D.ellipse(ctx, H.x + H.r - 2, H.y + 10, 13, 10, c.accent);
+      D.circle(ctx, H.x + H.r - 6, H.y + 10, 2.5, D.OUTLINE);
+      D.circle(ctx, H.x + H.r + 2, H.y + 10, 2.5, D.OUTLINE);
+    }),
+
+    // --- Chicken ---
+    tailFeathers: part('back', (ctx, R, c) => {
+      for (const rot of [-0.9, -0.5, -0.1]) D.ellipse(ctx, -40, -88, 9, 24, c.body, rot);
+    }),
+    comb: part('mid', (ctx, { head: H }, c) => {
+      for (const [dx, dy, r] of [[-10, -28, 9], [2, -34, 10], [14, -28, 8]]) D.ellipse(ctx, H.x + dx, H.y + dy, r, r, c.detail);
+    }),
+    wings: part('back', (ctx, R, c, f) => {
+      // Sticks out behind the shoulders; flaps while airborne.
+      const flap = f.grounded ? -0.9 : -0.9 + Math.sin(f.age * 0.6) * 0.6;
+      ctx.save();
+      ctx.translate(-20, -100);
+      ctx.rotate(flap);
+      D.ellipse(ctx, 0, -30, 17, 36, c.belly);
+      D.line(ctx, 0, -6, 0, -50, c.body, 2);
+      ctx.restore();
+    }),
+    beak: part('face', (ctx, { head: H }, c) =>
+      D.poly(ctx, [[H.x + 24, H.y - 4], [H.x + 46, H.y + 4], [H.x + 24, H.y + 12]], c.accent)),
+    wattle: part('face', (ctx, { head: H }, c) => D.ellipse(ctx, H.x + 25, H.y + 19, 5, 8, c.detail)),
+
+    // --- Lion ---
+    lionTail: part('back', (ctx, R, c) => {
+      D.stroke(ctx, c.body, 6, (p) => { p.moveTo(-28, -50); p.quadraticCurveTo(-66, -40, -62, -86); });
+      D.ellipse(ctx, -62, -90, 9, 11, c.accent);
+    }),
+    mane: part('mid', (ctx, { head: H }, c) => D.poly(ctx, Array.from({ length: 24 }, (_, i) => {
+      const r = i % 2 ? 40 : 50;
+      const a = (i / 24) * TAU;
+      return [H.x - 4 + Math.cos(a) * r, H.y + Math.sin(a) * r];
+    }), c.accent)),
+    catEars: part('mid', (ctx, { head: H }, c) => {
+      D.ellipse(ctx, H.x - 16, H.y - 24, 10, 10, c.body);
+      D.ellipse(ctx, H.x + 10, H.y - 28, 10, 10, c.body);
+    }),
+
+    // --- Turtle ---
+    turtleTail: part('back', (ctx, R, c) => D.poly(ctx, [[-28, -46], [-50, -40], [-28, -34]], c.body)),
+    shell: part('mid', (ctx, R, c) => {
+      D.ellipse(ctx, -16, -78, 32, 46, c.accent);
+      ctx.strokeStyle = c.detail;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(-16, -78, 19, 30, 0, 0, TAU);
+      ctx.moveTo(-16, -108); ctx.lineTo(-16, -48);
+      ctx.moveTo(-35, -78); ctx.lineTo(3, -78);
+      ctx.stroke();
+    }),
+
+    // --- Snake ---
+    stripes: part('mid', (ctx, R, c) => onBody(ctx, R, () => {
+      ctx.fillStyle = c.accent;
+      for (let y = -110; y < -20; y += 22) {
+        ctx.beginPath();
+        ctx.moveTo(-40, y); ctx.lineTo(40, y - 16); ctx.lineTo(40, y - 8); ctx.lineTo(-40, y + 8);
+        ctx.fill();
+      }
+    })),
+    fangs: part('face', (ctx, { head: H }) => {
+      D.poly(ctx, [[H.x + 12, H.y + 12], [H.x + 16, H.y + 24], [H.x + 20, H.y + 12]], '#fff');
+      D.poly(ctx, [[H.x + 22, H.y + 11], [H.x + 25, H.y + 21], [H.x + 28, H.y + 10]], '#fff');
+    }),
+    tongue: part('face', (ctx, { head: H }, c, f) => {
+      if (f.age % 90 > 25) return; // flicks now and then
+      ctx.strokeStyle = c.detail;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(H.x + 28, H.y + 8); ctx.lineTo(H.x + 46, H.y + 8);
+      ctx.lineTo(H.x + 54, H.y + 2); ctx.moveTo(H.x + 46, H.y + 8); ctx.lineTo(H.x + 54, H.y + 14);
+      ctx.stroke();
+    }),
+
+    // --- Shark ---
+    sharkTail: part('back', (ctx, R, c) => D.poly(ctx, [[-28, -52], [-66, -86], [-54, -52], [-66, -20]], c.accent)),
+    dorsalFin: part('back', (ctx, R, c) => D.poly(ctx, [[-26, -96], [-44, -150], [0, -110]], c.accent)),
+    teeth: part('face', (ctx, { head: H }) => D.poly(ctx, [
+      [H.x + 2, H.y + 10], [H.x + 7, H.y + 19], [H.x + 12, H.y + 11], [H.x + 17, H.y + 20],
+      [H.x + 22, H.y + 11], [H.x + 27, H.y + 18], [H.x + 30, H.y + 8],
+    ], '#fff')),
+
+    // --- Frog ---
+    frogSpots: part('mid', (ctx, R, c) => onBody(ctx, R, () => {
+      for (const [x, y, r] of [[-18, -96, 7], [6, -52, 6], [-22, -58, 5], [12, -94, 5]]) D.circle(ctx, x, y, r, c.accent);
+    })),
+    bigEyes: part('face', (ctx, { head: H }, c, f) => {
+      for (const dx of [-8, 16]) {
+        D.ellipse(ctx, H.x + dx, H.y - 24, 13, 13, c.body);
+        D.circle(ctx, H.x + dx + 1, H.y - 25, 8, '#fff');
+        if (f.state === 'ko') D.text(ctx, 'x', H.x + dx + 1, H.y - 18, { size: 16 });
+        else D.circle(ctx, H.x + dx + 4, H.y - 25, 4, D.OUTLINE);
+      }
+    }),
+    wideMouth: part('face', (ctx, { head: H }) => {
+      ctx.strokeStyle = D.OUTLINE;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(H.x - 6, H.y + 8);
+      ctx.quadraticCurveTo(H.x + 12, H.y + 18, H.x + 29, H.y + 6);
+      ctx.stroke();
+    }),
+
+    // --- Porcupine ---
+    quills: part('back', (ctx, R, c) => {
+      for (let i = 0; i < 11; i++) {
+        const a = Math.PI * (0.55 + i * 0.075); // fan out over the back
+        const [cx, cy] = [-4, -92];
+        const base = (r, da) => [cx + Math.cos(a + da) * r, cy - Math.sin(a + da) * r];
+        D.poly(ctx, [base(34, -0.1), base(72, 0), base(34, 0.1)], i % 2 ? c.accent : c.belly);
+      }
+    }),
+    nose: part('face', (ctx, { head: H }, c) => D.ellipse(ctx, H.x + 29, H.y + 4, 7, 6, c.detail)),
+  });
+
+  // Parts that draw their own eyes (the skeleton then skips the default eye).
+  AR.EYE_PARTS = new Set(['bigEyes']);
+})(window.AR = window.AR || {});
