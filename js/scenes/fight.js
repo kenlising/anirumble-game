@@ -65,8 +65,7 @@
     }
 
     function drawPause(ctx) {
-      ctx.fillStyle = 'rgba(26, 18, 32, 0.6)';
-      ctx.fillRect(0, 0, W, H);
+      D.cover(ctx, 'rgba(26, 18, 32, 0.6)');
       fighters.forEach((f, n) => AR.drawMoveList(ctx, f, MOVE_LISTS[n], {
         keys: mode.keys[n], tag: mode.tags[n], touch: Boolean(env.touch?.active), color: AR.config.PLAYER_COLORS[n],
       }));
@@ -81,8 +80,7 @@
 
     // A full-screen message (online problems), e.g. "Your friend left".
     function drawProblem(ctx, text) {
-      ctx.fillStyle = 'rgba(26, 18, 32, 0.75)';
-      ctx.fillRect(0, 0, W, H);
+      D.cover(ctx, 'rgba(26, 18, 32, 0.75)');
       D.text(ctx, text, W / 2, H / 2 - 10, { size: 36 });
       D.text(ctx, 'Press any button to go back', W / 2, H / 2 + 45, { size: 22, fill: '#f6d9a0' });
     }
