@@ -7,7 +7,6 @@
 (function (AR) {
   'use strict';
 
-  const { WIDTH: W, HEIGHT: H } = AR.config;
   const SLOW_FRAMES = 60 * 20; // still not connected after 20 s: explain why it might fail
 
   const HELP = {
@@ -123,8 +122,7 @@
       },
       draw(ctx) {
         env.arena.draw(ctx);
-        ctx.fillStyle = 'rgba(43, 15, 21, 0.6)';
-        ctx.fillRect(0, 0, W, H);
+        AR.draw.cover(ctx, 'rgba(43, 15, 21, 0.6)');
       },
       // Esc / BACK: back to the first choice, or to the title from there.
       escape() {
