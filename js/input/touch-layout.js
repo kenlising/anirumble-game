@@ -34,11 +34,10 @@
     return within(L.back, x, y, HIT_SLACK) ? 'back' : null;
   };
 
-  // The name of a control as the player sees it: 'R' on a keyboard, 'SP 1' on
-  // touch. Touch controls are player 1's only.
-  AR.controlLabel = function (player, action, touch = false) {
-    const button = touch && player === 0 && AR.TOUCH_LAYOUT.buttons.find((b) => b.id === action);
-    return button ? button.label : AR.keyLabel(player, action);
+  // The name of a control as the player sees it: 'R' on a keyboard, 'SP 1' on touch.
+  AR.controlLabel = function (action, touch = false) {
+    const button = touch && AR.TOUCH_LAYOUT.buttons.find((b) => b.id === action);
+    return button ? button.label : AR.keyLabel(action);
   };
 
   // Directions from how far the thumb is pushed from the stick's centre.
