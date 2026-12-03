@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Passive traits. Each animal brings one; a hybrid has both parents' traits.
 // A trait is a set of optional hooks:
 //   build(stats)                 - adjust stats when the fighter is made
