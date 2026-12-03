@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The one place every hit is settled (punch, kick, special, projectile):
 //   1. scale by the attacker's power   2. let both fighters' traits adjust it
 //   3. apply it (hit, block, or a broken block)   4. run on-hit effects   5. fill both ultimate meters
