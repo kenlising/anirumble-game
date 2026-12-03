@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Drawing helpers shared by the arena, fighters and UI.
 (function (AR) {
   'use strict';
