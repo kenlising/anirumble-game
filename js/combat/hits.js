@@ -4,6 +4,11 @@
 (function (AR) {
   'use strict';
 
+  // Blocked specials and projectiles still "chip" a little health (never the last point).
+  const CHIP = 0.25;
+  AR.CHIP = CHIP;
+  const isSpecial = (hit) => !hit.name; // punches and kicks have a name (light/heavy)
+
   const isActive = (atk) =>
     atk.frame >= atk.move.startup && atk.frame < atk.move.startup + atk.move.active;
 
@@ -68,6 +73,7 @@
       if (hit.breaker) return land(def, { ...hit, launch: AR.GUARD.BREAK_LAUNCH }) && 'break';
       // Too many blocked hits in a row: the guard breaks, leaving them open.
       if (AR.guard.wear(def, hit)) return land(def, { ...hit, knockback: 2, hitstun: AR.GUARD.BREAK_STUN }) && 'break';
+      if (isSpecial(hit)) def.hp = Math.max(1, def.hp - hit.damage * CHIP);
       def.state = 'blockstun';
       def.stun = hit.blockstun;
       def.vx = hit.dir * hit.knockback * 0.6;
