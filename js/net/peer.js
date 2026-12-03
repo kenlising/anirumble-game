@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The direct connection between two players' browsers (WebRTC data channel).
 // The ONLY file in the game that opens a connection. How it works:
 //   host:  createInvite() -> invite code ... acceptReply(reply code)
