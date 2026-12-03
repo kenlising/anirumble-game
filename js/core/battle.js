@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // A battle moves two fighters and their projectiles one frame at a time and
 // settles hits. It doesn't read input: the match decides what each fighter gets.
 // It reports what happens through `events` (for sound) and shows hit sparks.
