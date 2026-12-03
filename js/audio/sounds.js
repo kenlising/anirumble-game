@@ -34,7 +34,12 @@
       s.tone({ freq: 660, dur: 0.1, type: 'square', vol: 0.12 });
       s.tone({ freq: 990, dur: 0.25, type: 'square', vol: 0.12, delay: 0.1 });
     },
-    roundEnd: (s) => s.tone({ freq: 520, to: 260, dur: 0.4, type: 'triangle', vol: 0.15 }),
+    roundEnd(s, e) {
+      s.tone({ freq: 520, to: 260, dur: 0.4, type: 'triangle', vol: 0.15 });
+      if (e.perfect) [784, 988, 1175, 1568].forEach((freq, i) => s.tone({ freq, dur: 0.14, type: 'square', vol: 0.08, delay: 0.45 + i * 0.09 }));
+    },
+    // Each hit of a combo a little higher.
+    combo: (s, e) => s.tone({ freq: 380 + Math.min(e.hits, 12) * 70, dur: 0.08, type: 'square', vol: 0.07 }),
     matchOver(s) {
       [523, 659, 784, 1047].forEach((freq, i) => s.tone({ freq, dur: 0.18, type: 'triangle', vol: 0.13, delay: i * 0.12 }));
     },
