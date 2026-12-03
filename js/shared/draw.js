@@ -96,6 +96,14 @@
       return lines;
     },
 
+    // A see-through colour over the whole visible screen (js/core/view.js),
+    // e.g. to darken the game behind a menu.
+    cover(ctx, fill) {
+      const v = AR.view;
+      ctx.fillStyle = fill;
+      ctx.fillRect(-v.x, -v.y, v.w, v.h);
+    },
+
     // Chunky outlined text, the game's lettering style.
     text(ctx, str, x, y, { size = 24, fill = '#ffe9a8', stroke = OUTLINE, align = 'center' } = {}) {
       ctx.font = `900 ${size}px ${FONT}`;
