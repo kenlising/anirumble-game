@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Switches between screens (scenes): title, select, fight.
 // Each scene file adds a factory to AR.SCENES: (director, args) -> scene, where
 // a scene has update(inputs), draw(ctx) and optionally escape(), tap(x, y)
