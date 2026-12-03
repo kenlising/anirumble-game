@@ -1,7 +1,8 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // A battle moves two fighters and their projectiles one frame at a time and
 // settles hits. It doesn't read input: the match decides what each fighter gets.
-// It reports what happens through `events` (for sound) and shows hit sparks.
+// It reports what happens through `events` (for sound) and shows hit sparks,
+// combos (js/combat/combo.js), the round's first hit and a flash on a knockout.
 (function (AR) {
   'use strict';
 
@@ -10,6 +11,10 @@
   const KO_SHAKE = 14;
   const BREAK_FREEZE = 12; // a longer freeze when a block is broken
   const BREAK_SHAKE = 8;
+  const HEAVY_SHAKE = 4;   // a little shake for hits of 10+ damage
+  const KO_FLASH = 10;     // frames of white flash on a knockout
+  const COMBO_SOUND_FROM = 3; // combos this long make a rising sound
+  const FIRST_HIT_COLOR = '#ffd23c';
 
   // Centre of where two boxes overlap: where the hit visibly lands.
   function contact(a, b) {
@@ -23,7 +28,8 @@
   AR.createBattle = function ({ fighters, events = AR.createEvents(), effects = AR.createEffects() }) {
     const [a, b] = fighters;
     const tags = AR.config.PLAYER_COLORS.map((color, i) => ({ text: `P${i + 1}`, color }));
-    const battle = { fighters, tags, events, effects, hitstop: 0, slowmo: 0, projectiles: [], banner: null, shake: 0 };
+    const battle = { fighters, tags, events, effects, hitstop: 0, slowmo: 0, projectiles: [], banner: null, shake: 0,
+      combos: AR.createComboTracker(), flash: 0, firstHit: false };
 
     // What a fighter's skills are allowed to do to the world.
     const worldFor = (self, opponent) => Object.freeze({
@@ -43,22 +49,39 @@
 
     const freeze = (frames) => { battle.hitstop = Math.max(battle.hitstop, frames); };
 
+    // Above the player tags, kept clear of the screen edges.
+    const labelAt = (f, text, opts) => effects.label(AR.math.clamp(f.x, 200, AR.config.WIDTH - 200), f.y - f.h - 75, text, opts);
+
+    // A landed hit (not a block): count the combo and the round's first hit.
+    // before: the defender as it was just before the hit ({ stunned, hp }).
+    function scored(def, before) {
+      const i = def === b ? 0 : 1;
+      const hits = battle.combos.hit(i, before.stunned, before.hp - def.hp);
+      if (hits >= COMBO_SOUND_FROM) events.emit('combo', { hits });
+      if (!battle.firstHit) {
+        battle.firstHit = true;
+        if (def.state !== 'ko') labelAt(def, 'FIRST HIT!', { color: FIRST_HIT_COLOR, size: 34 });
+      }
+    }
+
     // Sparks and a sound for every hit or block; a knockout or a broken block
     // gets the big version.
-    function landed(result, hit, def, at) {
+    function landed(result, hit, def, at, before) {
       if (!result) return;
       const heavy = hit.damage >= 10;
+      if (result !== 'block') scored(def, before);
       if (def.state === 'ko') {
         effects.burst(at.x, at.y, 'ko');
         battle.shake = Math.max(battle.shake, KO_SHAKE);
         battle.slowmo = KO_SLOWMO;
+        battle.flash = KO_FLASH;
       } else if (result === 'break') {
         effects.burst(at.x, at.y, 'break');
-        // Above the player tags, kept clear of the screen edges.
-        effects.label(AR.math.clamp(def.x, 200, AR.config.WIDTH - 200), def.y - def.h - 75, 'GUARD BREAK!');
+        labelAt(def, 'GUARD BREAK!');
         battle.shake = Math.max(battle.shake, BREAK_SHAKE);
       } else {
         effects.burst(at.x, at.y, result === 'block' ? 'block' : heavy ? 'heavy' : 'hit');
+        if (heavy && result === 'hit') battle.shake = Math.max(battle.shake, HEAVY_SHAKE);
       }
       events.emit('hit', { result, heavy, ko: def.state === 'ko' });
     }
@@ -70,9 +93,10 @@
       const hurt = AR.combat.hurtbox(def);
       if (!overlaps(box, hurt)) return;
       hb.connected = true; // one hitbox can only connect once
+      const before = { stunned: def.state === 'hitstun', hp: def.hp };
       const result = AR.resolveHit(att, def, hb.hit);
       if (result) freeze({ hit: hb.hit.hitstop || 6, block: 4, break: BREAK_FREEZE }[result]);
-      landed(result, hb.hit, def, contact(box, hurt));
+      landed(result, hb.hit, def, contact(box, hurt), before);
     }
 
     function updateProjectiles() {
@@ -82,9 +106,10 @@
         if (p.dead || target.state === 'ko' || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
         if (p.groundOnly && !target.grounded) continue; // runs underneath anyone in the air
         p.dead = true;
+        const before = { stunned: target.state === 'hitstun', hp: target.hp };
         const result = AR.resolveHit(p.owner, target, p.hit);
         if (result) freeze(result === 'break' ? BREAK_FREEZE : 3);
-        landed(result, p.hit, target, p);
+        landed(result, p.hit, target, p, before);
       }
       battle.projectiles = battle.projectiles.filter((p) => !p.dead);
     }
@@ -98,12 +123,15 @@
     }
 
     battle.reset = function () {
-      Object.assign(battle, { hitstop: 0, slowmo: 0, projectiles: [], banner: null, shake: 0 });
+      Object.assign(battle, { hitstop: 0, slowmo: 0, projectiles: [], banner: null, shake: 0, flash: 0, firstHit: false });
+      battle.combos.reset();
       effects.clear();
     };
 
     battle.update = function (inputs) {
       effects.update(); // sparks keep moving during hit freezes
+      battle.combos.update(fighters);
+      if (battle.flash > 0) battle.flash--;
       if (battle.banner && --battle.banner.frames <= 0) battle.banner = null;
       battle.shake = battle.shake > 0.5 ? battle.shake * 0.88 : 0;
       // Hitstop: freeze for a few frames on impact so hits feel heavy.
@@ -124,6 +152,7 @@
       fighters.forEach((f, i) => AR.drawFighter(ctx, f, showBoxes, battle.tags[i]));
       for (const p of battle.projectiles) AR.drawProjectile(ctx, p);
       effects.draw(ctx);
+      if (battle.flash > 0) AR.draw.cover(ctx, `rgba(255, 255, 255, ${(0.5 * battle.flash) / KO_FLASH})`);
     };
 
     return battle;
