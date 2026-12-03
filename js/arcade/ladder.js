@@ -2,7 +2,8 @@
 // Arcade mode's ladder: six CPU rivals in a row, each harder than the last,
 // ending with a boss (a tougher, stronger fusion). Losing costs a "continue"
 // and the same fight starts again: there is no limit, the results just show
-// how many were used, and the total fight time.
+// how many were used, and the total fight time. Each rival is fought on a
+// stage of its own; the boss always at the Zodiac Temple.
 (function (AR) {
   'use strict';
 
@@ -23,10 +24,12 @@
   AR.createArcadeRun = function ({ pick, rand = Math.random }) {
     const bodies = shuffled(AR.ROSTER.map((a) => a.id), rand).slice(0, AR.ARCADE_LEVELS.length);
     const last = AR.ARCADE_LEVELS.length - 1;
-    const rivals = bodies.map((base, i) => {
+    const drafts = bodies.map((base, i) => {
       const other = AR.ROSTER[Math.floor(rand() * AR.ROSTER.length)].id;
-      return Object.freeze({ base, extra: other === base ? null : other, level: AR.ARCADE_LEVELS[i], boss: i === last });
+      return { base, extra: other === base ? null : other, level: AR.ARCADE_LEVELS[i], boss: i === last };
     });
+    const places = shuffled(AR.STAGE_IDS.filter((id) => id !== AR.BOSS_STAGE), rand);
+    const rivals = drafts.map((r, i) => Object.freeze({ ...r, stageId: r.boss ? AR.BOSS_STAGE : places[i % places.length] }));
 
     const run = {
       pick: { base: pick.base, extra: pick.extra ?? null },
