@@ -26,9 +26,10 @@
   }
 
   // Lines listing a fighter's specials and ultimate, dimmed while unavailable.
-  // The CPU has no keys, so its lines show names only.
-  function skillLines(f, i, showKeys, touch) {
-    const keyed = (slot, text) => (showKeys ? `${AR.controlLabel(i, slot, touch)}  ${text}` : text);
+  // keys: which player's controls to show (0 or 1), or null for none (the CPU,
+  // or the other player online).
+  function skillLines(f, keys, touch) {
+    const keyed = (slot, text) => (keys !== null ? `${AR.controlLabel(keys, slot, touch)}  ${text}` : text);
     const lines = ['special1', 'special2'].filter((s) => f.skills[s]).map((slot) => {
       const cd = f.cooldowns[slot];
       const name = AR.SPECIALS[f.skills[slot]].name;
@@ -44,7 +45,7 @@
   AR.createHud = function () {
     const trail = [1, 1]; // lagging health shown in red behind the real health
 
-    function drawSide(ctx, m, i, { cpuLevel, touch }) {
+    function drawSide(ctx, m, i, { controls, touch }) {
       const f = m.fighters[i];
       const ratio = f.hp / f.maxHp;
       trail[i] = ratio > trail[i] ? ratio : Math.max(ratio, trail[i] - 0.006);
@@ -55,7 +56,7 @@
       AR.draw.bar(ctx, right ? edge - BAR_W : edge, 32, BAR_W, 30, ratio, { fill: HEALTH_COLOR, trail: trail[i], fromRight: right });
       AR.draw.bar(ctx, right ? edge - METER_W : edge, 74, METER_W, 10, f.meter / METER_MAX, { fill: METER_COLOR, fromRight: right });
       AR.draw.text(ctx, f.name, edge, 118, { size: 24, align });
-      skillLines(f, i, !(right && cpuLevel), touch).forEach((line, n) => {
+      skillLines(f, controls[i], touch).forEach((line, n) => {
         AR.draw.text(ctx, line.text, edge, 142 + n * (touch ? 26 : 22), { size: touch ? 20 : 15, align, fill: line.ready ? READY : COOLING });
       });
 
@@ -67,11 +68,12 @@
     }
 
     return {
-      // cpuLevel: the CPU difficulty name when player 2 is the CPU, else null.
+      // controls: per side, whose keys to show (0 = player 1's, 1 = player 2's, null = none).
+      // note: a line under the help ("vs CPU (Hard)"), or null.
       // touch: touch controls are showing (keyboard help is hidden).
-      draw(ctx, m, { cpuLevel = null, touch = false } = {}) {
-        drawSide(ctx, m, 0, { cpuLevel, touch });
-        drawSide(ctx, m, 1, { cpuLevel, touch });
+      draw(ctx, m, { controls = [0, 1], note = null, touch = false } = {}) {
+        drawSide(ctx, m, 0, { controls, touch });
+        drawSide(ctx, m, 1, { controls, touch });
 
         AR.draw.circle(ctx, W / 2, 50, 44, AR.draw.OUTLINE);
         AR.draw.text(ctx, String(Math.ceil(m.timer / 60)), W / 2, 66, { size: 44 });
@@ -86,7 +88,8 @@
         if (big) AR.draw.text(ctx, big, W / 2, H / 2 - 50, { size: 110 });
         if (small) AR.draw.text(ctx, small, W / 2, H / 2 + 5, { size: 30 });
 
-        const help = touch ? [] : cpuLevel ? [HELP[0], `vs CPU (${cpuLevel})`] : HELP;
+        const shown = HELP.filter((_, n) => controls.includes(n));
+        const help = touch ? [] : note ? [...shown, note].slice(-2) : shown;
         help.forEach((line, i) => AR.draw.text(ctx, line, W / 2, H - 46 + i * 28, { size: 18 }));
       },
     };
