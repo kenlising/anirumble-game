@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // A tiny synthesizer: every sound in the game is made from beeps (tones) and
 // hiss (noise) with the browser's Web Audio, so there are no sound files to
 // download and nothing is fetched from anywhere.
