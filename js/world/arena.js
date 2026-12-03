@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The barnyard arena. Painted once onto a hidden canvas, then copied each frame
 // (much faster than redrawing every hill and fence post 60 times a second).
 (function (AR) {
