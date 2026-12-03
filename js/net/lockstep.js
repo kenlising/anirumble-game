@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Lockstep for online fights: both games run the same fight from the same
 // buttons. Each game sends its player's buttons `delay` frames ahead; a frame
 // is played only once both players' buttons for it have arrived, so both games
