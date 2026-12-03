@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // A queue of things that just happened ("hit", "jump", "ko", "menuPick"...).
 // Game code emits them; sound reads them once per frame. This keeps sound code
 // out of the game rules: the rules only say what happened, not how it sounds.
