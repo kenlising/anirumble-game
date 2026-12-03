@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Library of body parts. Every animal is the shared skeleton (draw-animal.js)
 // plus some of these parts. Each part has:
 //   layer - 'back' (behind body), 'mid' (on body, behind head) or 'face' (on head)
