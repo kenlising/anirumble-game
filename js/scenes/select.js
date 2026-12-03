@@ -1,6 +1,6 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// Select screen: both players pick a body animal, then an animal to fuse in.
-// Against the CPU, the CPU picks at random once player 1 is ready.
+// Select screen (vs CPU): the player picks a body animal, then an animal to
+// fuse in. The CPU picks at random once the player is ready.
 // When both are ready, a short "GET READY!" and the fight starts.
 // Each card can show the details of one ability (special 1 key, or tap/click it).
 // args.picks (optional): last match's choices, so cursors start on them.
@@ -13,13 +13,11 @@
 
   AR.SCENES.select = function (director, { picks } = {}) {
     const { settings } = director.env;
-    const vsCpu = settings.mode === 'cpu';
     const pickers = [0, 1].map((n) => AR.createPicker({
       start: picks ? picks[n].base : DEFAULT_STARTS[n],
       rand: director.env.rand, // for the "?" tile
     }));
-    const cpuPicker = vsCpu ? AR.createCpuPicker(pickers[1], director.env.rand) : null;
-    const humans = vsCpu ? 1 : 2;
+    const cpuPicker = AR.createCpuPicker(pickers[1], director.env.rand);
     const view = AR.createSelectView();
     let countdown = null;
     const info = AR.createAbilityInfo(pickers, director.emit); // ability details on the cards
@@ -43,11 +41,10 @@
       update(inputs) {
         frame++;
         view.tick();
-        for (let n = 0; n < humans; n++) {
-          if (inputs[n].pressed.special1) info.next(n);
-          if (watch(pickers[n], () => pickers[n].handle(inputs[n].pressed)) === 'back') return director.go('title');
-        }
-        if (cpuPicker) watch(pickers[1], () => cpuPicker.update(pickers[0].step === 'ready'));
+        const { pressed } = inputs[0];
+        if (pressed.special1) info.next(0);
+        if (watch(pickers[0], () => pickers[0].handle(pressed)) === 'back') return director.go('title');
+        watch(pickers[1], () => cpuPicker.update(pickers[0].step === 'ready'));
         info.refresh(); // a different fighter on a card: its old details no longer apply
         const ready = pickers.every((p) => p.step === 'ready');
         countdown = !ready ? null : countdown === null ? COUNTDOWN : countdown - 1;
@@ -56,7 +53,7 @@
       draw(ctx) {
         director.env.arena.draw(ctx);
         view.draw(ctx, pickers, countdown, frame, {
-          cpuLevel: vsCpu ? AR.CPU_LEVELS[settings.level].name : null,
+          cpuLevel: AR.CPU_LEVELS[settings.level].name,
           touch: Boolean(director.env.touch?.active),
           info: info.open,
         });
