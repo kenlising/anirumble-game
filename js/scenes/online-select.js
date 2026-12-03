@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Online select screen: each player picks on their own device, with their own
 // controls (player 1's keys, or touch); the friend's choices arrive over the
 // connection and show on their card. When both are ready, the host starts the
