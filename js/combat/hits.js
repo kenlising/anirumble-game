@@ -20,6 +20,33 @@
     return null;
   }
 
+  // A hit that gets through: damage, then flinch (or knockout).
+  function land(def, hit) {
+    def.hp = Math.max(0, def.hp - hit.damage);
+    def.flash = 6;
+    // Armour (ultimates, Shell Spin): takes the damage but doesn't flinch.
+    if (def.hp > 0 && def.state === 'special' && def.action.armor) return 'hit';
+
+    def.attack = null;
+    def.action = null;
+    def.actionQueue = [];
+    def.vx = hit.dir * hit.knockback;
+    if (def.hp === 0) {
+      def.state = 'ko';
+      def.vx = hit.dir * 8;
+      def.vy = -10;
+      def.grounded = false;
+      return 'hit';
+    }
+    def.state = 'hitstun';
+    def.stun = hit.hitstun;
+    if (hit.launch || !def.grounded) {
+      def.vy = -(hit.launch || 6);
+      def.grounded = false;
+    }
+    return 'hit';
+  }
+
   AR.combat = Object.freeze({
     worldBox,
     currentHitbox,
@@ -31,40 +58,20 @@
       return hb ? worldBox(f, hb.box) : null;
     },
 
-    // hit: { damage, knockback, hitstun, blockstun, dir, launch? }. Returns 'hit', 'block' or null.
+    // hit: { damage, knockback, hitstun, blockstun, dir, launch?, breaker? }.
+    // Returns 'hit', 'block', 'break' (the block was broken) or null.
     applyHit(def, hit) {
       if (def.state === 'ko') return null;
       const guarding = def.state === 'block' || def.state === 'blockstun';
-      if (guarding && def.facing === -hit.dir) {
-        def.state = 'blockstun';
-        def.stun = hit.blockstun;
-        def.vx = hit.dir * hit.knockback * 0.6;
-        return 'block';
-      }
-
-      def.hp = Math.max(0, def.hp - hit.damage);
-      def.flash = 6;
-      // Armour (ultimates, Shell Spin): takes the damage but doesn't flinch.
-      if (def.hp > 0 && def.state === 'special' && def.action.armor) return 'hit';
-
-      def.attack = null;
-      def.action = null;
-      def.actionQueue = [];
-      def.vx = hit.dir * hit.knockback;
-      if (def.hp === 0) {
-        def.state = 'ko';
-        def.vx = hit.dir * 8;
-        def.vy = -10;
-        def.grounded = false;
-        return 'hit';
-      }
-      def.state = 'hitstun';
-      def.stun = hit.hitstun;
-      if (hit.launch || !def.grounded) {
-        def.vy = -(hit.launch || 6);
-        def.grounded = false;
-      }
-      return 'hit';
+      if (!guarding || def.facing !== -hit.dir) return land(def, hit);
+      // A grab tears the blocker out of their guard and throws them up.
+      if (hit.breaker) return land(def, { ...hit, launch: AR.GUARD.BREAK_LAUNCH }) && 'break';
+      // Too many blocked hits in a row: the guard breaks, leaving them open.
+      if (AR.guard.wear(def, hit)) return land(def, { ...hit, knockback: 2, hitstun: AR.GUARD.BREAK_STUN }) && 'break';
+      def.state = 'blockstun';
+      def.stun = hit.blockstun;
+      def.vx = hit.dir * hit.knockback * 0.6;
+      return 'block';
     },
   });
 })(window.AR = window.AR || {});
