@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Title screen: the logo, two showcase fusions that change every few seconds,
 // the mode/difficulty menu and "press punch to start".
 (function (AR) {
@@ -78,7 +79,8 @@
           const prompt = touch ? 'Tap anywhere to start' : `Press ${AR.keyLabel(0, 'light')} or ${AR.keyLabel(1, 'light')} to start`;
           D.text(ctx, prompt, W / 2, 530, { size: 34 });
         }
-        D.text(ctx, 'Free to play. No ads, no accounts, nothing collected.', W / 2, H - 30, { size: 15, fill: '#f6d9a0' });
+        D.text(ctx, 'Free to play. No ads, no accounts, nothing collected.', W / 2, H - 34, { size: 15, fill: '#f6d9a0' });
+        D.text(ctx, AR.COPYRIGHT, W / 2, H - 12, { size: 13, fill: '#c9b8a8' });
       },
     };
   };
