@@ -4,10 +4,11 @@
 //   build(stats)                 - adjust stats when the fighter is made
 //   cooldown                     - a number: specials recharge in this share of the time
 //   update(f, input)             - every frame
-//   outgoing(hit, att)           - change a hit you are about to land
-//   incoming(hit)                - change a hit about to land on you
+//   outgoing(hit, att, def)      - change a hit you (att) are about to land on def
+//   incoming(hit, def, att)      - change a hit about to land on you (def) from att
 //   dealt(att, def, hit, dmg)    - after you land a hit
 //   taken(def, att, hit, dmg)    - after you get hit
+//   blocked(def, att, hit)       - after you block a hit
 (function (AR) {
   'use strict';
 
@@ -48,6 +49,10 @@
     spikes: trait({
       name: 'Spikes', desc: 'Close-up attackers take 2 damage.',
       taken: (def, att, hit) => { if (hit.melee) AR.status.hurt(att, 2); },
+    }),
+    tidal: trait({ // Elephant
+      name: 'Tidal', desc: 'Your specials push the foe 50% farther.',
+      outgoing: (hit) => { if (!hit.name) hit.knockback *= 1.5; }, // specials have no name
     }),
   });
 })(window.AR = window.AR || {});
