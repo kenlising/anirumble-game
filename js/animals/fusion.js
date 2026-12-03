@@ -5,12 +5,13 @@
 //   skills   - base special on slot 1, second animal's special on slot 2
 //   ultimate - both specials chained, powered up, named from both animals
 // A pure animal (no fusion, or fused with itself) gets the Purebred bonus
-// instead: +10% health and power, 30% shorter cooldowns, a stronger ultimate.
+// instead: +15% health and power, 30% shorter cooldowns, a stronger ultimate.
 (function (AR) {
   'use strict';
 
   const LAYERS = ['back', 'mid', 'face'];
   const BLENDED = ['hp', 'power', 'speed', 'jump'];
+  const PUREBRED_BONUS = 1.15; // health and power
 
   function buildLook(base, extra) {
     const own = base.parts.map((name) => ({ name, colors: base.colors }));
@@ -28,7 +29,7 @@
   function buildStats(base, extra, traits) {
     const stats = { airJumps: 0 };
     for (const k of BLENDED) stats[k] = extra ? base.stats[k] * 0.7 + extra.stats[k] * 0.3 : base.stats[k];
-    if (!extra) { stats.hp *= 1.1; stats.power *= 1.1; }
+    if (!extra) { stats.hp *= PUREBRED_BONUS; stats.power *= PUREBRED_BONUS; }
     for (const t of traits) t.build?.(stats);
     stats.hp = Math.round(stats.hp);
     return Object.freeze(stats);
