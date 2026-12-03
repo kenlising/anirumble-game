@@ -10,9 +10,11 @@
   AR.SCENES.arcade = function (director, { run }) {
     const view = AR.createArcadeView();
     let newStar = false;
+    let newSkins = []; // colour skins this clear unlocked (Golden)
     if (run.cleared && !run.recorded) {
       run.recorded = true; // only once, even if this screen is shown again
-      newStar = AR.progressFor(director.env).recordClear(run.pick);
+      const progress = AR.progressFor(director.env);
+      ({ result: newStar, earned: newSkins } = AR.skinsEarnedBy(progress, run.pick.base, () => progress.recordClear(run.pick)));
     }
 
     function fight() {
@@ -40,7 +42,7 @@
         if (run.rival) director.env.arena.use(run.rival.stageId); // a preview of the next fight's stage
         director.env.arena.draw(ctx);
         AR.draw.cover(ctx, 'rgba(43, 15, 21, 0.55)');
-        view.draw(ctx, run, { newStar, touch: Boolean(director.env.touch?.active) });
+        view.draw(ctx, run, { newStar, newSkins, touch: Boolean(director.env.touch?.active) });
       },
       // Touch or mouse: the two big buttons. On the results, a tap anywhere is OK.
       tap(x, y) {
