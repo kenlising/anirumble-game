@@ -67,6 +67,8 @@
   function update() {
     touch.pad = director.usesPad();
     for (const { x, y } of touch.takeTaps()) director.tap(x, y);
+    const scrolled = touch.takeScroll();
+    if (scrolled) director.scroll(scrolled);
     director.update(controllers.map((c) => c.poll()));
     keyboard.endStep();
     touch.endStep();
