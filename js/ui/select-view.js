@@ -58,6 +58,8 @@
   AR.SELECT_MAX_ROWS = MAX_ROWS;
   AR.selectRowBox = rowBox; // where row i of player n's card is (for tapping)
   const CONFIRM_LABELS = { base: 'CONFIRM BODY', extra: 'CONFIRM FUSION', ready: 'READY' };
+  const SKIN_Y = 148; // the colour line, under the step title
+  AR.selectSkinBox = (n) => ({ x: CARD_X[n] + 30, y: SKIN_Y - 22, w: CARD_W - 60, h: 30 });
 
   // Big touch buttons under the guide text.
   const BUTTON_Y = 634;
@@ -228,13 +230,13 @@
 
     // Who a card belongs to: its title, whose keys it shows (null: none) and
     // what it says while that player is still choosing.
-    function owner(n, { cpuLevel, online }) {
+    function owner(n, { cpuLevel, online, dummy }) {
       if (online) {
         const mine = n === online.me;
         return { title: mine ? 'YOU' : 'FRIEND', keys: mine, waiting: mine ? null : 'Choosing...' };
       }
-      return n === 0 ? { title: 'YOU', keys: true, waiting: null }
-        : { title: cpuLevel ? `CPU (${cpuLevel})` : 'CPU', keys: false, waiting: 'Picks after you' };
+      if (n === 0) return { title: 'YOU', keys: true, waiting: null };
+      return { title: dummy ? 'DUMMY' : cpuLevel ? `CPU (${cpuLevel})` : 'CPU', keys: false, waiting: 'Picks after you' };
     }
 
     function drawCard(ctx, p, n, blink, opts) {
@@ -250,8 +252,9 @@
       if (p.step !== 'ready' || blink) D.text(ctx, big, cx, 116, { size: 28, fill: PLAYER_COLORS[n] });
 
       const pick = p.preview();
-      const f = showcase.draw(ctx, { base: shown(pick.base), extra: pick.extra && shown(pick.extra) }, cx, 330,
+      const f = showcase.draw(ctx, { base: shown(pick.base), extra: pick.extra && shown(pick.extra), skin: opts.skins[n] }, cx, 330,
         { facing: n ? -1 : 1 });
+      if (n === 0 && opts.skinLine && info[n] === null) drawSkinLine(ctx, cx, opts.skinLine, { touch, keys: who.keys });
       const mystery = pick.base === 'random' || pick.extra === 'random';
       D.text(ctx, mystery ? '???' : f.name, cx, 372, { size: 30 });
       drawRecipe(ctx, x, pick, p.step);
@@ -263,6 +266,13 @@
         const row = info[n] === null ? null : AR.describeFighter(f)[info[n]];
         if (row) drawInfo(ctx, row, x, { keys: who.keys, touch });
       }
+    }
+
+    // "< Colour: Golden  3/4 (T) >": the body's colour skin and how many are unlocked.
+    function drawSkinLine(ctx, cx, { name, have, total }, { touch, keys }) {
+      const key = have > 1 && keys && !touch ? `  (${AR.keyLabel('special2')})` : '';
+      const text = `Colour: ${name}  ${have}/${total}${key}`;
+      D.text(ctx, have > 1 ? `<  ${text}  >` : text, cx, SKIN_Y, { size: 16, fill: have > 1 ? '#ffd23c' : DIM });
     }
 
     // Arcade: no CPU pick on this screen, the rivals come later.
@@ -301,7 +311,7 @@
       const fill = PLAYER_COLORS[online ? online.me : 0];
       D.text(ctx, `W A S D or arrows select   ${AR.keyLabel('light')} confirm   ${AR.keyLabel('heavy')} back`,
         W / 2, g.y + 136, { size: 15, fill });
-      D.text(ctx, `${AR.keyLabel('special1')} ability info   Mouse wheel scrolls`, W / 2, g.y + 158, { size: 15, fill });
+      D.text(ctx, `${AR.keyLabel('special1')} ability info   ${AR.keyLabel('special2')} colour   Mouse wheel scrolls`, W / 2, g.y + 158, { size: 15, fill });
     }
 
     return {
@@ -310,11 +320,15 @@
       // online: { me } in an online room (cards say YOU / FRIEND), else null.
       // touch: touch controls are showing (touch buttons and hints instead of keys).
       // info: per player, the ability row whose details are open (or null).
+      // dummy: Training mode (player 2 is the practice dummy).
+      // skins: per player, the colour skin to show. skinLine: player 1's colour
+      // line ({ name, have, total }), or null to hide it.
       // arcade: Arcade mode (only the player picks here).
       // scroll: how far the animal list is scrolled down (game pixels).
       draw(ctx, pickers, countdown, blinkFrame,
-        { cpuLevel = null, online = null, touch = false, info = [null, null], arcade = false, scroll = 0 } = {}) {
-        const opts = { cpuLevel, online, touch, info };
+        { cpuLevel = null, online = null, dummy = false, touch = false, info = [null, null], arcade = false, scroll = 0,
+          skins = ['classic', 'classic'], skinLine = null } = {}) {
+        const opts = { cpuLevel, online, dummy, touch, info, skins, skinLine };
         D.text(ctx, 'CHOOSE YOUR ANIMALS', W / 2, 44, { size: 26 });
         drawList(ctx, arcade ? pickers.slice(0, 1) : pickers, AR.clampSelectScroll(scroll));
         pickers.forEach((p, n) => (arcade && n === 1 ? drawArcadeCard(ctx) : drawCard(ctx, p, n, blinkFrame % 40 < 28, opts)));
