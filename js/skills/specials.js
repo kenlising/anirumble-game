@@ -172,5 +172,20 @@
         return a.frame >= 22;
       },
     }),
+
+    // Elephant: a stream of droplets.
+    waterSpray: skill({
+      name: 'Water Spray', desc: 'Spray a stream of water from the trunk.', cooldown: 220, pose: 'breath', reach: [80, 400],
+      update(f, a, world) {
+        plant(f);
+        const last = a.power > 1 ? 32 : 20;
+        if (a.frame >= 8 && a.frame <= last && a.frame % 4 === 0) {
+          world.spawn({ owner: f, kind: 'water', x: f.x + f.facing * 55, y: f.y - 118, vx: f.facing * 10, vy: -2,
+            gravity: 0.15, w: 22, h: 22, life: 50,
+            hit: { damage: 2.5 * a.power, knockback: 3, hitstun: 12, blockstun: 6, wear: 2, dir: f.facing } });
+        }
+        return a.frame >= last + 6;
+      },
+    }),
   });
 })(window.AR = window.AR || {});
