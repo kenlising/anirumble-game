@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Projectiles: eggs, venom, quills and ground shockwaves.
 // (x, y) is the centre. They vanish when they hit, land, leave the arena or expire.
 (function (AR) {
