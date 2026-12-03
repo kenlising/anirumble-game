@@ -3,8 +3,10 @@
 // squeezed into text that can be pasted into any chat app.
 //   AR1i.xxxx - invite code (from the host)
 //   AR1r.xxxx - reply code (from the guest)
-// The details are compressed (when the browser can) and written in letters,
-// digits, "-" and "_" only. They include this device's connection address (IP).
+// Usually only the parts of the details that change are sent (js/net/sdp-pack.js,
+// about 120 characters); otherwise all of them, compressed when the browser can.
+// Written in letters, digits, "-" and "_" only. They include this device's
+// connection address (IP).
 (function (AR) {
   'use strict';
 
@@ -26,8 +28,10 @@
   AR.codes = Object.freeze({
     // kind: 'invite' or 'reply'. details: the connection description (text).
     async make(kind, details) {
+      // 'm' = only the parts that change, 'z' = all, compressed, 'p' = all, plain (older browsers).
+      const packed = AR.sdpPack.pack(details);
+      if (packed) return `${PREFIX[kind]}m.${toText(packed)}`;
       const raw = new TextEncoder().encode(details);
-      // 'z' = compressed, 'p' = plain (older browsers).
       return canCompress()
         ? `${PREFIX[kind]}z.${toText(await pipe(raw, window.CompressionStream))}`
         : `${PREFIX[kind]}p.${toText(raw)}`;
@@ -39,14 +43,15 @@
       const code = String(pasted || '').replace(/\s+/g, '');
       const other = kind === 'invite' ? 'reply' : 'invite';
       if (code.startsWith(PREFIX[other])) throw new Error(`That is a ${other} code. Paste the ${kind} code here.`);
-      const match = code.match(/^AR1[ir]([zp])\.([A-Za-z0-9_-]+)$/);
+      const match = code.match(/^AR1[ir]([mzp])\.([A-Za-z0-9_-]+)$/);
       if (!code.startsWith(PREFIX[kind]) || !match || code.length > MAX_CODE) {
         throw new Error(`That doesn't look like an AniRumble ${kind} code. Copy the whole code and try again.`);
       }
       let details;
       try {
         const bytes = fromText(match[2]);
-        details = new TextDecoder().decode(match[1] === 'z' ? await pipe(bytes, window.DecompressionStream) : bytes);
+        details = match[1] === 'm' ? AR.sdpPack.unpack(bytes)
+          : new TextDecoder().decode(match[1] === 'z' ? await pipe(bytes, window.DecompressionStream) : bytes);
       } catch {
         throw new Error('That code is damaged (part of it may be missing). Copy the whole code again.');
       }
