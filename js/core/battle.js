@@ -1,0 +1,121 @@
+// A battle moves two fighters and their projectiles one frame at a time and
+// settles hits. It doesn't read input: the match decides what each fighter gets.
+// It reports what happens through `events` (for sound) and shows hit sparks.
+(function (AR) {
+  'use strict';
+
+  const { overlaps } = AR.math;
+  const KO_SLOWMO = 50; // frames of half-speed after a knockout
+  const KO_SHAKE = 14;
+
+  // Centre of where two boxes overlap: where the hit visibly lands.
+  function contact(a, b) {
+    const x1 = Math.max(a.x, b.x);
+    const x2 = Math.min(a.x + a.w, b.x + b.w);
+    const y1 = Math.max(a.y, b.y);
+    const y2 = Math.min(a.y + a.h, b.y + b.h);
+    return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+  }
+
+  AR.createBattle = function ({ fighters, events = AR.createEvents(), effects = AR.createEffects() }) {
+    const [a, b] = fighters;
+    const tags = AR.config.PLAYER_COLORS.map((color, i) => ({ text: `P${i + 1}`, color }));
+    const battle = { fighters, tags, events, effects, hitstop: 0, slowmo: 0, projectiles: [], banner: null, shake: 0 };
+
+    // What a fighter's skills are allowed to do to the world.
+    const worldFor = (self, opponent) => Object.freeze({
+      opponent,
+      spawn: (p) => {
+        battle.projectiles.push(AR.createProjectile(p));
+        events.emit('throw', { kind: p.kind });
+      },
+      shake: (amount) => { battle.shake = Math.max(battle.shake, amount); },
+      announce: (text) => {
+        battle.banner = { text, owner: self, frames: 90 };
+        battle.hitstop = AR.config.ULT_FREEZE; // dramatic pause
+        events.emit('ultimate', { name: text });
+      },
+    });
+    const worlds = [worldFor(a, b), worldFor(b, a)];
+
+    const freeze = (frames) => { battle.hitstop = Math.max(battle.hitstop, frames); };
+
+    // Sparks and a sound for every hit or block; a knockout gets the big version.
+    function landed(result, hit, def, at) {
+      if (!result) return;
+      const heavy = hit.damage >= 10;
+      if (def.state === 'ko') {
+        effects.burst(at.x, at.y, 'ko');
+        battle.shake = Math.max(battle.shake, KO_SHAKE);
+        battle.slowmo = KO_SLOWMO;
+      } else {
+        effects.burst(at.x, at.y, result === 'block' ? 'block' : heavy ? 'heavy' : 'hit');
+      }
+      events.emit('hit', { result, heavy, ko: def.state === 'ko' });
+    }
+
+    function checkHit(att, def) {
+      const hb = AR.combat.currentHitbox(att);
+      if (!hb || hb.connected) return;
+      const box = AR.combat.worldBox(att, hb.box);
+      const hurt = AR.combat.hurtbox(def);
+      if (!overlaps(box, hurt)) return;
+      hb.connected = true; // one hitbox can only connect once
+      const result = AR.resolveHit(att, def, hb.hit);
+      if (result) freeze(result === 'hit' ? hb.hit.hitstop || 6 : 4);
+      landed(result, hb.hit, def, contact(box, hurt));
+    }
+
+    function updateProjectiles() {
+      for (const p of battle.projectiles) {
+        AR.updateProjectile(p);
+        const target = p.owner === a ? b : a;
+        if (p.dead || target.state === 'ko' || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
+        p.dead = true;
+        const result = AR.resolveHit(p.owner, target, p.hit);
+        if (result) freeze(3);
+        landed(result, p.hit, target, p);
+      }
+      battle.projectiles = battle.projectiles.filter((p) => !p.dead);
+    }
+
+    // Report state changes that make a sound: jumping, swinging, specials.
+    function reportChanges(f, before) {
+      if (f.state === before) return;
+      if (f.state === 'air' && f.vy < 0) events.emit('jump');
+      else if (f.state === 'attack') events.emit('swing', { heavy: f.attack.move === AR.MOVES.heavy });
+      else if (f.state === 'special' && !f.action.armor) events.emit('special', { skill: f.action.skill.name });
+    }
+
+    battle.reset = function () {
+      Object.assign(battle, { hitstop: 0, slowmo: 0, projectiles: [], banner: null, shake: 0 });
+      effects.clear();
+    };
+
+    battle.update = function (inputs) {
+      effects.update(); // sparks keep moving during hit freezes
+      if (battle.banner && --battle.banner.frames <= 0) battle.banner = null;
+      battle.shake = battle.shake > 0.5 ? battle.shake * 0.88 : 0;
+      // Hitstop: freeze for a few frames on impact so hits feel heavy.
+      if (battle.hitstop > 0) { battle.hitstop--; return; }
+      // After a knockout, play out in slow motion (every other frame).
+      if (battle.slowmo > 0 && battle.slowmo-- % 2) return;
+      const before = fighters.map((f) => f.state);
+      AR.updateFighter(a, inputs[0], worlds[0]);
+      AR.updateFighter(b, inputs[1], worlds[1]);
+      fighters.forEach((f, i) => reportChanges(f, before[i]));
+      AR.physics.separate(a, b);
+      checkHit(a, b);
+      checkHit(b, a); // both checked, so two attacks can trade
+      updateProjectiles();
+    };
+
+    battle.draw = function (ctx, showBoxes) {
+      fighters.forEach((f, i) => AR.drawFighter(ctx, f, showBoxes, battle.tags[i]));
+      for (const p of battle.projectiles) AR.drawProjectile(ctx, p);
+      effects.draw(ctx);
+    };
+
+    return battle;
+  };
+})(window.AR = window.AR || {});
