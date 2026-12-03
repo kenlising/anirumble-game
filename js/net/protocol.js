@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // What two online players' games may say to each other, and the strict check
 // every incoming message goes through. Only these messages exist:
 //   hello  { v }                          - which version of the game (both must match)
