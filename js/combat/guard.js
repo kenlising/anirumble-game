@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The guard meter: blocking can't last forever.
 // Every blocked hit wears the guard down. 7 blocked punches or 5 blocked kicks
 // in a row (or a mix) break it, leaving the blocker stunned and open.
