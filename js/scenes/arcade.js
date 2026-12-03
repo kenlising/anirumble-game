@@ -37,6 +37,7 @@
         if (pressed.heavy) return quit();
       },
       draw(ctx) {
+        if (run.rival) director.env.arena.use(run.rival.stageId); // a preview of the next fight's stage
         director.env.arena.draw(ctx);
         AR.draw.cover(ctx, 'rgba(43, 15, 21, 0.55)');
         view.draw(ctx, run, { newStar, touch: Boolean(director.env.touch?.active) });
