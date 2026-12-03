@@ -16,8 +16,8 @@
   AR.GUARD = Object.freeze({ MAX, WEAR, BREAK_STUN: 50, BREAK_LAUNCH: 13 });
 
   AR.guard = Object.freeze({
-    // How much a blocked hit wears the guard.
-    wearOf: (hit) => WEAR[hit.name] ?? OTHER_WEAR,
+    // How much a blocked hit wears the guard. Multi-hit moves set a smaller `wear` per hit.
+    wearOf: (hit) => hit.wear ?? WEAR[hit.name] ?? OTHER_WEAR,
 
     // Wear the guard by one blocked hit. Returns true when it breaks.
     wear(def, hit) {
