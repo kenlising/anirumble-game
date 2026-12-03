@@ -1,4 +1,4 @@
-// Title screen options: game mode, CPU difficulty and sound on/off. Changes `settings`
+// Title screen options: game mode (vs CPU, 2 players here, or online), CPU difficulty and sound on/off. Changes `settings`
 // in place (it lives in director.env, so every screen sees it).
 // Up/down picks a row, left/right changes it, punch starts.
 (function (AR) {
@@ -7,6 +7,7 @@
   AR.MODES = Object.freeze([
     Object.freeze({ id: 'cpu', name: '1 PLAYER vs CPU' }),
     Object.freeze({ id: 'versus', name: '2 PLAYERS' }),
+    Object.freeze({ id: 'online', name: 'ONLINE with a friend' }),
   ]);
 
   AR.defaultSettings = () => ({ mode: 'cpu', level: 'normal', sound: true });
