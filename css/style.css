@@ -25,6 +25,93 @@ html, body {
   touch-action: none; /* stop phones scrolling/zooming while playing */
 }
 
+/* Online room panel, over the game. */
+#room {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: min(92vw, 560px);
+  max-height: 96dvh;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  border: 4px solid #2b0f15;
+  border-radius: 16px;
+  background: #3a1c2a;
+  color: #ffe9a8;
+  font: 1rem Arial, sans-serif;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#room[hidden],
+#room [hidden] {
+  display: none;
+}
+
+#room h2 {
+  margin: 0 0 0.5rem;
+  font: 1.5rem "Arial Black", Impact, sans-serif;
+  text-align: center;
+  color: #5ad8ff;
+}
+
+#room label {
+  display: block;
+  margin: 0.6rem 0 0.25rem;
+  font-weight: bold;
+}
+
+#room textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  border: 2px solid #2b0f15;
+  border-radius: 8px;
+  background: #1d0a10;
+  color: #ffe9a8;
+  font: 0.75rem monospace;
+  word-break: break-all;
+  resize: none;
+}
+
+.room-row {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  margin-top: 0.6rem;
+}
+
+#room button {
+  min-height: 48px;           /* thumb-sized */
+  padding: 0 1.2rem;
+  border: 3px solid #2b0f15;
+  border-radius: 12px;
+  background: #5ad8ff;
+  color: #2b0f15;
+  font: 1rem "Arial Black", Impact, sans-serif;
+  cursor: pointer;
+}
+
+#room button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#room-status {
+  min-height: 1.4em;
+  font-weight: bold;
+  text-align: center;
+}
+
+.room-warning {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: #f6d9a0;
+  text-align: center;
+}
+
 /* Phones held upright: the game would be tiny, so ask to turn sideways. */
 #rotate {
   display: none;
