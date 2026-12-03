@@ -52,12 +52,13 @@
       D.text(ctx, fusionName(pick), x, 430, { size: 30 });
     }
 
-    function drawResults(ctx, run, { newStar, touch }) {
+    function drawResults(ctx, run, { newStar, newSkins, touch }) {
       D.text(ctx, 'ARCADE CLEAR!', W / 2, 90, { size: 64, fill: GOLD });
       showcase.draw(ctx, run.pick, W / 2, 380, { scale: 1.3 });
       D.text(ctx, fusionName(run.pick), W / 2, 432, { size: 34 });
       D.text(ctx, `Time ${AR.formatTime(run.frames)}     Continues ${run.continues}`, W / 2, 485, { size: 28 });
       if (newStar) D.text(ctx, 'NEW: an Arcade star in your Fusion Dex!', W / 2, 535, { size: 24, fill: GOLD });
+      if (newSkins.length) D.text(ctx, `NEW COLOUR: ${newSkins.join(', ')}!`, W / 2, 570, { size: 24, fill: GOLD });
       const ok = { ...AR.ARCADE_BUTTONS.go, x: W / 2 - 135 };
       button(ctx, ok, touch ? 'OK' : `OK (${AR.keyLabel('light')})`, true);
     }
@@ -65,8 +66,8 @@
     return {
       tick: () => showcase.tick(),
       // run: the Arcade run. newStar: this clear was the fusion's first.
-      draw(ctx, run, { newStar = false, touch = false } = {}) {
-        if (run.cleared) return drawResults(ctx, run, { newStar, touch });
+      draw(ctx, run, { newStar = false, newSkins = [], touch = false } = {}) {
+        if (run.cleared) return drawResults(ctx, run, { newStar, newSkins, touch });
         const rival = run.rival;
         D.text(ctx, 'ARCADE', W / 2, 60, { size: 48 });
         D.text(ctx, run.lost ? 'DEFEATED!' : rival.boss ? 'FINAL FIGHT' : `FIGHT ${run.stage + 1} OF ${run.rivals.length}`,
