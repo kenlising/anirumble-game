@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Invite and reply codes: the connection details one game gives the other,
 // squeezed into text that can be pasted into any chat app.
 //   AR1i.xxxx - invite code (from the host)
