@@ -54,9 +54,12 @@
     if (a.skill.update(f, a, world) || a.frame > MAX_SKILL_FRAMES) AR.actions.finish(f, world);
   }
 
-  function stunned(f) {
+  // A blocker still holding down stays in their block when blockstun ends, so
+  // a follow-up hit on that very frame is blocked too (not let through).
+  function stunned(f, input) {
     if (f.grounded) f.vx *= 0.85;
-    if (--f.stun <= 0) f.state = settle(f);
+    if (--f.stun > 0) return;
+    f.state = f.state === 'blockstun' && f.grounded && input.held.down ? 'block' : settle(f);
   }
 
   function knockedOut(f) {
