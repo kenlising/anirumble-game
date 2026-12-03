@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Remembers the title-screen settings (mode, CPU difficulty, sound) between
 // visits, in the browser's own storage on this device. Nothing else is stored
 // and nothing is sent anywhere. Saved values are checked before use: anything
