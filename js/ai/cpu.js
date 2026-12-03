@@ -2,7 +2,8 @@
 // AR.createController(AR.createCpu({...})) gives it held/pressed buttons, so it
 // follows exactly the same rules (cooldowns, meter, blocking) as a human.
 // It reacts to what it saw `reaction` frames ago, like a person's reflexes,
-// and makes a new decision every `think` frames.
+// and makes a new decision every `think` frames. It stops blocking before its
+// guard breaks, and grabs a foe who hides behind their block.
 (function (AR) {
   'use strict';
 
@@ -11,6 +12,7 @@
   const THREAT_RANGE = 240; // block attacks started closer than this
   const SHOT_RANGE = 260;   // block projectiles closer than this
   const WARY_FRAMES = 40;   // after seeing an attack, expect another for this long
+  const GUARD_LIMIT = 0.6;  // stop blocking once the guard is this worn (it would break)
 
   const inReach = (skillId, dist) => {
     const [min, max] = AR.SPECIALS[skillId].reach;
@@ -27,7 +29,8 @@
     let sinceAttack = Infinity; // frames since the CPU last saw its foe attack
 
     function see() {
-      memory.push({ x: foe.x, attacking: foe.state === 'attack' || foe.state === 'special' });
+      memory.push({ x: foe.x, attacking: foe.state === 'attack' || foe.state === 'special',
+        blocking: foe.state === 'block' || foe.state === 'blockstun' });
       if (memory.length > L.reaction) memory.shift();
       sinceAttack = memory[0].attacking ? 0 : sinceAttack + 1;
       return memory[0];
@@ -42,7 +45,11 @@
       // Blocks what it sees coming, and keeps its guard up against a foe who
       // has just been attacking (a fast punch is quicker than any reaction).
       const danger = (sinceAttack < WARY_FRAMES && dist < THREAT_RANGE) || shotIncoming();
-      if (danger && rand() < L.block) return { move: 0, block: true };
+      if (danger && rand() < L.block) {
+        // A worn guard is about to break: back off instead of blocking.
+        if (self.guard >= AR.GUARD.MAX * GUARD_LIMIT) return { move: -toward };
+        return { move: 0, block: true };
+      }
 
       const ult = self.ultimate;
       if (ult && self.meter >= METER_MAX && inReach(ult.steps[0].skill, dist) && rand() < L.special) {
@@ -50,6 +57,9 @@
       }
       const ready = ['special1', 'special2']
         .filter((s) => self.skills[s] && self.cooldowns[s] <= 0 && inReach(self.skills[s], dist));
+      // A blocking foe gets grabbed if the CPU has a block-breaking special.
+      const grabs = ready.filter((s) => AR.SPECIALS[self.skills[s]].breaksBlock);
+      if (seen.blocking && grabs.length && rand() < L.special) return { move: 0, tap: grabs[0] };
       if (ready.length && rand() < L.special) return { move: 0, tap: ready[Math.floor(rand() * ready.length)] };
 
       if (dist < CLOSE) {
