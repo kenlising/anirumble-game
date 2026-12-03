@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // CPU difficulty levels: pure data, tuned by playtesting.
 //   reaction - frames before the CPU "sees" what you do (lower = sharper)
 //   think    - frames between decisions (lower = busier)
