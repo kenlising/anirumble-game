@@ -2,7 +2,7 @@
 // Rounds, timer and winner. Phases:
 //   intro    - "ROUND 1... FIGHT!" (fighters frozen)
 //   fight    - players in control, clock running
-//   roundEnd - "KO!" or "TIME!" pause
+//   roundEnd - "KO!" or "TIME!" pause ("PERFECT!" too if the winner wasn't touched)
 //   over     - someone won the match; punch to play again
 (function (AR) {
   'use strict';
@@ -17,7 +17,7 @@
     const battle = AR.createBattle({ fighters, events });
     const NO_INPUT = [AR.NO_INPUT, AR.NO_INPUT];
     const m = { battle, fighters, roundsToWin, wins: [0, 0], round: 0, timer: 0,
-      phase: 'intro', phaseFrames: 0, endReason: null, roundWinner: null, winner: null };
+      phase: 'intro', phaseFrames: 0, endReason: null, roundWinner: null, perfect: false, winner: null };
 
     const setPhase = (p) => { m.phase = p; m.phaseFrames = 0; };
 
@@ -37,8 +37,10 @@
       m.roundWinner = ra === rb ? -1 : ra > rb ? 0 : 1;
       if (m.roundWinner === -1) m.wins = m.wins.map((w) => w + 1);
       else m.wins[m.roundWinner]++;
+      // A perfect round: won without losing any health at all.
+      m.perfect = m.roundWinner !== -1 && fighters[m.roundWinner].hp >= fighters[m.roundWinner].maxHp;
       setPhase('roundEnd');
-      events.emit('roundEnd', { reason });
+      events.emit('roundEnd', { reason, perfect: m.perfect });
     }
 
     function finishRoundEnd() {
