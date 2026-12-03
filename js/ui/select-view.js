@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Draws the select screen: the animal grid (with the "?" random tile) and a
 // "how fusion works" guide in the middle, and a card per player showing their
 // step, fighter, stats and abilities, each labelled SPECIAL / ULTIMATE / TRAIT.
