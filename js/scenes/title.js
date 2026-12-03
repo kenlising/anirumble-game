@@ -1,0 +1,82 @@
+// Title screen: the logo, two showcase fusions that change every few seconds,
+// the mode/difficulty menu and "press punch to start".
+(function (AR) {
+  'use strict';
+
+  const { WIDTH: W, HEIGHT: H, GROUND_Y } = AR.config;
+  const D = AR.draw;
+  const SWAP_FRAMES = 180;
+  const SELECTED = '#5ad8ff';
+  const ROW_Y = 330;   // first menu row
+  const ROW_GAP = 45;
+  const SHOWCASE = [
+    [{ base: 'pig', extra: 'chicken' }, { base: 'lion', extra: 'shark' }],
+    [{ base: 'turtle', extra: 'porcupine' }, { base: 'frog', extra: 'snake' }],
+    [{ base: 'chicken', extra: 'lion' }, { base: 'shark', extra: 'frog' }],
+    [{ base: 'snake', extra: 'turtle' }, { base: 'porcupine', extra: 'pig' }],
+  ];
+
+  function rowText(row, settings) {
+    if (row === 'mode') return AR.MODES.find((m) => m.id === settings.mode).name;
+    if (row === 'sound') return `Sound: ${settings.sound ? 'On' : 'Off'}`;
+    return `CPU: ${AR.CPU_LEVELS[settings.level].name}`;
+  }
+
+  AR.SCENES.title = function (director) {
+    const { settings } = director.env;
+    const showcase = AR.createShowcase();
+    const menu = AR.createOptionsMenu(settings);
+    let frame = 0;
+    const start = () => { director.emit('menuPick'); director.go('select'); };
+
+    return {
+      menu,
+      // Touch: tap a setting to change it, anywhere else to start.
+      tap(x, y) {
+        const row = Math.round((y - (ROW_Y - 12)) / ROW_GAP);
+        const onRow = Math.abs(x - W / 2) < 300 && Math.abs(y - (ROW_Y - 12 + row * ROW_GAP)) < 24;
+        if (!onRow || row < 0 || row >= menu.rows().length) return start();
+        menu.tapRow(row);
+        director.emit('menuMove');
+      },
+      update(inputs) {
+        frame++;
+        showcase.tick();
+        for (const { pressed } of inputs) {
+          const before = `${menu.row} ${JSON.stringify(settings)}`;
+          if (menu.handle(pressed) === 'start') return start();
+          if (`${menu.row} ${JSON.stringify(settings)}` !== before) director.emit('menuMove');
+        }
+      },
+      draw(ctx) {
+        director.env.arena.draw(ctx);
+        ctx.fillStyle = 'rgba(43, 15, 21, 0.45)';
+        ctx.fillRect(0, 0, W, H);
+
+        const pair = SHOWCASE[Math.floor(frame / SWAP_FRAMES) % SHOWCASE.length];
+        pair.forEach((pick, n) => {
+          const x = n ? W - 230 : 230;
+          const f = showcase.draw(ctx, pick, x, GROUND_Y, { scale: 1.3, facing: n ? -1 : 1 });
+          D.text(ctx, f.name, x, GROUND_Y + 50, { size: 26 });
+        });
+
+        D.text(ctx, 'AniRumble', W / 2, 200, { size: 120 });
+        D.text(ctx, 'Fuse two animals. Rumble!', W / 2, 260, { size: 30, fill: SELECTED });
+
+        menu.rows().forEach((row, i) => {
+          const on = i === menu.row;
+          const text = on ? `<  ${rowText(row, settings)}  >` : rowText(row, settings);
+          D.text(ctx, text, W / 2, ROW_Y + i * ROW_GAP, { size: 30, fill: on ? SELECTED : undefined });
+        });
+        const touch = director.env.touch?.active;
+        const hint = touch ? 'Tap a setting to change it' : 'W/S or arrows: choose     A/D or arrows: change';
+        D.text(ctx, hint, W / 2, 470, { size: touch ? 22 : 16, fill: '#f6d9a0' });
+        if (frame % 60 < 42) {
+          const prompt = touch ? 'Tap anywhere to start' : `Press ${AR.keyLabel(0, 'light')} or ${AR.keyLabel(1, 'light')} to start`;
+          D.text(ctx, prompt, W / 2, 530, { size: 34 });
+        }
+        D.text(ctx, 'Free to play. No ads, no accounts, nothing collected.', W / 2, H - 30, { size: 15, fill: '#f6d9a0' });
+      },
+    };
+  };
+})(window.AR = window.AR || {});
