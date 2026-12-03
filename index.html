@@ -15,6 +15,31 @@
   <main id="stage">
     <canvas id="game" width="1280" height="720" aria-label="AniRumble game screen"></canvas>
   </main>
+  <!-- Online room: codes to copy and paste (see js/ui/room-panel.js). Hidden until used. -->
+  <section id="room" hidden aria-label="Online room">
+    <h2 id="room-title">ONLINE ROOM</h2>
+    <p id="room-help"></p>
+    <div id="room-choose" class="room-row">
+      <button type="button" id="room-create">Create a room</button>
+      <button type="button" id="room-join">Join a room</button>
+    </div>
+    <div id="room-out">
+      <label for="room-code" id="room-code-label">Your code</label>
+      <textarea id="room-code" readonly rows="3" spellcheck="false"></textarea>
+      <div class="room-row">
+        <button type="button" id="room-copy">Copy code</button>
+        <button type="button" id="room-share">Share</button>
+      </div>
+    </div>
+    <div id="room-in">
+      <label for="room-paste" id="room-paste-label">Paste code</label>
+      <textarea id="room-paste" rows="3" spellcheck="false" autocomplete="off"></textarea>
+      <div class="room-row"><button type="button" id="room-go">Connect</button></div>
+    </div>
+    <p id="room-status" role="status"></p>
+    <p class="room-warning">Codes contain your connection address (IP). Only send them to people you trust.</p>
+    <div class="room-row"><button type="button" id="room-back">Back</button></div>
+  </section>
   <!-- Shown instead of the game when a phone is held upright (see style.css). -->
   <p id="rotate">Turn your phone sideways to play</p>
 
@@ -58,15 +83,28 @@
   <script src="js/ai/levels.js"></script>
   <script src="js/ai/cpu.js"></script>
   <script src="js/menus/options.js"></script>
+  <script src="js/menus/saved-settings.js"></script>
+  <script src="js/net/protocol.js"></script>
+  <script src="js/net/lockstep.js"></script>
+  <script src="js/net/codes.js"></script>
+  <script src="js/net/peer.js"></script>
+  <script src="js/net/session.js"></script>
+  <script src="js/net/online-feed.js"></script>
+  <script src="js/net/online-play.js"></script>
   <script src="js/menus/list-menu.js"></script>
   <script src="js/menus/picker.js"></script>
+  <script src="js/menus/ability-info.js"></script>
   <script src="js/menus/cpu-picker.js"></script>
   <script src="js/ui/showcase.js"></script>
   <script src="js/ui/select-view.js"></script>
+  <script src="js/ui/move-list.js"></script>
+  <script src="js/ui/room-panel.js"></script>
   <script src="js/ui/touch-view.js"></script>
   <script src="js/scenes/director.js"></script>
   <script src="js/scenes/title.js"></script>
   <script src="js/scenes/select.js"></script>
+  <script src="js/scenes/online-select.js"></script>
+  <script src="js/scenes/lobby.js"></script>
   <script src="js/scenes/fight.js"></script>
   <script src="js/main.js"></script>
 </body>
