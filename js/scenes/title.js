@@ -76,7 +76,7 @@
         const hint = touch ? 'Tap a setting to change it' : 'W/S or arrows: choose     A/D or arrows: change';
         D.text(ctx, hint, W / 2, 470, { size: touch ? 22 : 16, fill: '#f6d9a0' });
         if (frame % 60 < 42) {
-          const prompt = touch ? 'Tap anywhere to start' : `Press ${AR.keyLabel(0, 'light')} or ${AR.keyLabel(1, 'light')} to start`;
+          const prompt = touch ? 'Tap anywhere to start' : `Press ${AR.keyLabel('light')} to start`;
           D.text(ctx, prompt, W / 2, 530, { size: 34 });
         }
         D.text(ctx, 'Free to play. No ads, no accounts, nothing collected.', W / 2, H - 34, { size: 15, fill: '#f6d9a0' });
