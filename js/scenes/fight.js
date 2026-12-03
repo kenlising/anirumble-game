@@ -1,7 +1,7 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Fight screen: runs a match between the two picked fighters. How the two
 // players' buttons arrive depends on the mode:
-//   local  - both on this device (keyboard / touch), or player 2 is the CPU
+//   vs CPU - player 1 on this device (keyboard / touch), player 2 is the CPU
 //   online - the friend's buttons come over the connection (js/net/online-play.js)
 // After the match: punch = rematch (handled by the match), kick = back to the
 // select screen. Esc / BACK opens the pause menu with both move lists. Offline
@@ -18,24 +18,23 @@
   const MOVE_LISTS = [{ x: 16, y: 200, w: 380, h: 505 }, { x: W - 396, y: 200, w: 380, h: 505 }];
   AR.PAUSE_MOVE_LISTS = MOVE_LISTS;
 
-  // Both players on this device; player 2 may be the CPU.
-  function localMode(director, match, picks) {
+  // Player 1 on this device against the CPU.
+  function cpuMode(director, match, picks) {
     const { env } = director;
-    const level = env.settings.mode === 'cpu' ? env.settings.level : null;
-    const cpu = level && AR.createController(AR.createCpu({
+    const level = env.settings.level;
+    const cpu = AR.createController(AR.createCpu({
       self: match.fighters[1], foe: match.fighters[0], battle: match.battle, level, rand: env.rand,
     }));
-    if (cpu) match.battle.tags[1].text = 'CPU';
+    match.battle.tags[1].text = 'CPU';
     return {
       pauseItems: [{ id: 'resume', label: 'Resume' }, { id: 'select', label: 'Change animals' },
         { id: 'title', label: 'Title screen' }],
       pauseStops: true,
-      keys: [0, cpu ? null : 1],
-      tags: ['', cpu ? '(CPU)' : ''],
-      note: level && `vs CPU (${AR.CPU_LEVELS[level].name})`,
-      menuPlayers: (inputs) => (cpu ? inputs.slice(0, 1) : inputs),
+      keys: [true, false],
+      tags: ['', '(CPU)'],
+      note: `vs CPU (${AR.CPU_LEVELS[level].name})`,
       // The CPU only plays during the fight itself, so it never presses rematch.
-      frame: (inputs) => (cpu ? [inputs[0], match.phase === 'fight' ? cpu.poll() : AR.NO_INPUT] : inputs),
+      frame: (inputs) => [inputs[0], match.phase === 'fight' ? cpu.poll() : AR.NO_INPUT],
       played() {},
       problem: () => null,
       waiting: () => false,
@@ -48,7 +47,7 @@
     const { env } = director;
     const fighters = picks.map((p) => AR.buildFighter(p));
     const match = AR.createMatch({ fighters, events: env.events });
-    const mode = online ? AR.createOnlinePlay(director, match, picks, online) : localMode(director, match, picks);
+    const mode = online ? AR.createOnlinePlay(director, match, picks, online) : cpuMode(director, match, picks);
     let paused = null; // the pause menu while open
 
     function pause() {
@@ -98,14 +97,11 @@
           return;
         }
         if (paused) {
-          for (const { pressed } of mode.menuPlayers(inputs)) {
-            const row = paused.row;
-            choose(paused.handle(pressed));
-            if (paused && paused.row !== row) director.emit('menuMove');
-            if (!paused) break;
-          }
+          const row = paused.row;
+          choose(paused.handle(inputs[0].pressed));
+          if (paused && paused.row !== row) director.emit('menuMove');
           if (mode.pauseStops || !paused) return;
-          inputs = [AR.NO_INPUT, ...inputs.slice(1)]; // online: our fighter stands still while the menu is open
+          inputs = [AR.NO_INPUT]; // online: our fighter stands still while the menu is open
         }
         const both = mode.frame(inputs);
         if (!both) return; // waiting for the friend's buttons
@@ -120,7 +116,7 @@
         env.arena.draw(ctx);
         match.battle.draw(ctx, env.showBoxes);
         ctx.restore();
-        env.hud.draw(ctx, match, { controls: mode.keys, note: mode.note, touch: Boolean(env.touch?.active) });
+        env.hud.draw(ctx, match, { keys: mode.keys, note: mode.note, touch: Boolean(env.touch?.active) });
         if (mode.waiting()) D.text(ctx, 'Waiting for your friend...', W / 2, H - 110, { size: 26, fill: '#5ad8ff' });
         if (paused) drawPause(ctx);
         const problem = mode.problem();
