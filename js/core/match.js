@@ -1,3 +1,4 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Rounds, timer and winner. Phases:
 //   intro    - "ROUND 1... FIGHT!" (fighters frozen)
 //   fight    - players in control, clock running
