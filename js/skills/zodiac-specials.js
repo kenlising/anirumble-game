@@ -13,18 +13,40 @@
   // Hits at regular frames: a fresh hitbox each time, so each can land.
   const every = (a, first, gap, count) => a.frame >= first && a.frame < first + gap * count && (a.frame - first) % gap === 0;
 
+  // The Rat's trick: takes up to `amount` of the foe's ultimate meter for itself.
+  const STEAL = 30;
+  function stealMeter(att, def, amount) {
+    const took = Math.min(def.meter, amount);
+    def.meter -= took;
+    att.meter = Math.min(AR.config.METER_MAX, att.meter + took);
+  }
+
+  // The Rabbit's vault: a high hop aimed to land just past the foe. Returns its sideways speed.
+  const VAULT_UP = 16;
+  const VAULT_AIRTIME = (2 * VAULT_UP) / AR.config.GRAVITY;
+  function vault(f, foe) {
+    const dir = Math.sign(foe.x - f.x) || f.facing;
+    const across = Math.abs(foe.x - f.x) + 110;
+    f.vy = -VAULT_UP;
+    f.grounded = false;
+    return dir * Math.min(10, Math.max(3, across / VAULT_AIRTIME));
+  }
+
   const ZODIAC = {
     // Rat
+    // The Rat won the Great Race by a trick (riding the Ox), so its nip steals
+    // some of the foe's ultimate meter for itself.
     gnaw: skill({
-      name: 'Great Race Dash', desc: 'Dash ahead like the Rat that won the Great Race, nipping 3 times.', cooldown: 200,
+      name: 'Great Race Trick', desc: "Dart in like the clever Rat and nibble the foe's ultimate meter.", cooldown: 160,
       pose: 'lunge', reach: [0, 200],
       update(f, a) {
-        const nips = a.power > 1 ? 5 : 3;
-        if (a.frame <= 10) f.vx = f.facing * 12; else plant(f);
-        if (every(a, 8, 8, nips)) {
-          a.hitbox = hitbox(box(10, 115, 80, 65), melee({ damage: 3 * a.power, knockback: 2, hitstun: 14, blockstun: 8, wear: 6 }));
+        if (a.frame <= 10) f.vx = f.facing * 13; else plant(f);
+        if (a.frame === 6) {
+          a.hitbox = hitbox(box(10, 115, 85, 65), melee({ damage: 10 * a.power, knockback: 5, hitstun: 22,
+            onHit: (att, def) => stealMeter(att, def, STEAL * a.power) }));
         }
-        return a.frame >= 8 + nips * 8 + 4;
+        if (a.frame === 16) a.hitbox = null;
+        return a.frame >= 24;
       },
     }),
 
@@ -59,18 +81,32 @@
     }),
 
     // Rabbit
+    // Vaults right over the foe (passThrough: the bodies don't push apart) and
+    // kicks down on the way, landing on the other side. Switches sides: out of
+    // a corner, or pins the foe into one. Two vaults in an ultimate.
     thumpKick: skill({
-      name: 'Moon Hop Kick', desc: 'Hop like the Jade Rabbit on the Moon and kick with both feet.', cooldown: 210, pose: 'kick',
-      reach: [0, 170],
-      start(f) { if (f.grounded) { f.vy = -7; f.grounded = false; } },
-      update(f, a) {
-        f.vx = a.frame < 14 ? f.facing * 7 : f.vx;
-        if (a.frame === 6) {
-          a.hitbox = hitbox(box(20, 105, 85, 70), melee({ damage: 9 * a.power, knockback: 16, hitstun: 26, launch: 6 }));
+      name: 'Moon Vault', desc: 'Vault over the foe like the Jade Rabbit and kick on the way.', cooldown: 190, pose: 'kick',
+      reach: [60, 240],
+      start(f, a, world) { a.passThrough = true; a.data.vx = vault(f, world.opponent); },
+      update(f, a, world) {
+        const foe = world.opponent;
+        f.vx = a.data.vx;
+        // The kick comes out once the Rabbit is over the foe (not on the way up,
+        // which would knock the foe away before the Rabbit gets there).
+        // It knocks the foe back the way the Rabbit came, so the Rabbit lands clear on the far side.
+        const over = Math.sign(a.data.vx) * (foe.x - f.x) < 0; // truly past, so a blocker has turned to face it
+        if (over && !a.hitbox) {
+          f.facing = -Math.sign(a.data.vx); // turn in mid-air to kick back at the foe
+          a.hitbox = hitbox(box(-55, 40, 110, 80), melee({ damage: 10 * a.power, knockback: 10, hitstun: 24, launch: 5,
+            dir: -Math.sign(a.data.vx) }));
         }
-        if (a.frame === 16) a.hitbox = null;
-        if ((f.grounded && a.frame > 4) || a.frame >= 30) { plant(f); return true; }
-        return false;
+        const landed = f.grounded && a.frame > 4;
+        if (!landed && a.frame < 70) return false;
+        a.hitbox = null;
+        f.facing = Math.sign(foe.x - f.x) || f.facing;
+        if (a.power > 1 && !a.data.again && landed) { a.data.again = true; a.data.vx = vault(f, foe); return false; }
+        plant(f);
+        return true;
       },
     }),
 
