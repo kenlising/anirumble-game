@@ -9,7 +9,7 @@
 
   const ZODIAC = [
     animal({
-      id: 'rat', name: 'Rat', adjective: 'Sneaky', blurb: 'Won the Great Race by riding the Ox. Quick and clever.',
+      id: 'rat', name: 'Rat', adjective: 'Sneaky', blurb: "Won the Great Race by riding the Ox. Steals the foe's meter.",
       stats: { hp: 85, power: 0.95, speed: 6.3, jump: 18 },
       colors: { body: '#9e9aa6', belly: '#e6dde4', accent: '#f2a7b5', detail: '#3b3340' },
       parts: ['ratTail', 'roundEars', 'whiskers'], signature: ['roundEars', 'ratTail'],
@@ -30,7 +30,7 @@
       special: 'clawSwipe', trait: 'ferocity', ult: ['Valiant', 'Claws'],
     }),
     animal({
-      id: 'rabbit', name: 'Rabbit', adjective: 'Hopping', blurb: 'The lucky Jade Rabbit of the Moon. Fast, huge jumps.',
+      id: 'rabbit', name: 'Rabbit', adjective: 'Hopping', blurb: 'The lucky Jade Rabbit of the Moon. Vaults over its foes.',
       stats: { hp: 105, power: 1.05, speed: 6, jump: 21 },
       colors: { body: '#f4f1ec', belly: '#ffffff', accent: '#f7a8c0', detail: '#8a6d5a' },
       parts: ['puffTail', 'longEars', 'buckTeeth'], signature: ['longEars'],
