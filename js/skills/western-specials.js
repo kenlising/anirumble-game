@@ -10,6 +10,29 @@
   const { skill, box, hitbox, melee, plant } = AR.specialKit;
   const { GROUND_Y } = AR.config;
   const BEAM_COLORS = ['#ff8fb1', '#ffd23c', '#8fd3ff'];
+  const CLAMP_GUARD = [3, 36]; // frames the Crab's pincers are up, ready to catch
+
+  // The Parrot's own squawk: two blasts, one high and one low. Mimic uses it
+  // when there is nothing to copy (a Parrot facing another Mimic).
+  const TWIN_SQUAWK = skill({
+    name: 'Twin Squawk', desc: 'Squawk twice: one blast high, one low.', cooldown: 170, pose: 'bark', reach: [150, 600],
+    update(f, a, world) {
+      plant(f);
+      const shots = a.power > 1 ? [8, 14, 20, 26] : [8, 16];
+      const n = shots.indexOf(a.frame);
+      if (n >= 0) {
+        world.spawn({ owner: f, kind: 'squawk', x: f.x + f.facing * 50, y: f.y - (n % 2 ? 70 : 128), vx: f.facing * 11,
+          w: 34, h: 34, life: 80,
+          hit: { damage: 6 * a.power, knockback: 4, hitstun: 16, blockstun: 8, dir: f.facing } });
+      }
+      return a.frame >= shots[shots.length - 1] + 8;
+    },
+  });
+
+  // The special a Parrot copies from this foe: its body's special (or its
+  // other one, or the squawk, if that is a Mimic too).
+  const copyFrom = (foe) => [foe?.skills?.special1, foe?.skills?.special2]
+    .map((id) => AR.SPECIALS[id]).find((s) => s && s !== AR.SPECIALS.mimic) || TWIN_SQUAWK;
   const STAMPEDE = [2, 12, 22]; // frames a sheep sets off in the Ram's ultimate
 
   const WESTERN = {
@@ -39,35 +62,47 @@
       },
     }),
 
-    // Parrot (Gemini): two blasts, one high and one low.
-    echoSquawk: skill({
-      name: 'Twin Squawk', desc: 'Squawk twice, like the Gemini twins: one blast high, one low.', cooldown: 170, pose: 'bark',
-      reach: [150, 600],
-      update(f, a, world) {
-        plant(f);
-        const shots = a.power > 1 ? [8, 14, 20, 26] : [8, 16];
-        const n = shots.indexOf(a.frame);
-        if (n >= 0) {
-          world.spawn({ owner: f, kind: 'squawk', x: f.x + f.facing * 50, y: f.y - (n % 2 ? 70 : 128), vx: f.facing * 11,
-            w: 34, h: 34, life: 80,
-            hit: { damage: 6 * a.power, knockback: 4, hitstun: 16, blockstun: 8, dir: f.facing } });
-        }
-        return a.frame >= shots[shots.length - 1] + 8;
+    // Parrot (Gemini, the twins): copies the foe's own special move, at the
+    // Parrot's power (so in an ultimate it's a powered-up copy).
+    mimic: skill({
+      name: 'Gemini Mimic', desc: "Copy the foe's own special, like a Gemini twin.", cooldown: 160, pose: 'bark',
+      reach: [0, 600],
+      reachAgainst: (foe) => copyFrom(foe).reach, // the CPU uses it at the copied move's range
+      start(f, a, world) {
+        a.copy = copyFrom(world.opponent);
+        a.pose = a.copy.pose;
+        a.copy.start?.(f, a, world);
       },
+      update: (f, a, world) => a.copy.update(f, a, world),
+      draw: (ctx, f, a) => a.copy?.draw?.(ctx, f, a),
     }),
 
-    // Crab (Cancer)
+    // Crab (Cancer, the Moon's crab in its shell): a counter. The pincers go
+    // up; a close attack that lands on them is caught and the Crab squeezes
+    // back, and shots just bounce off. If nothing comes, a quick pinch.
     clawClamp: skill({
-      name: 'Cancer Clamp', breaksBlock: true, desc: 'Grab the foe in the pincer of Cancer and squeeze.', cooldown: 250,
-      pose: 'lunge',
-      reach: [0, 160],
+      name: 'Cancer Clamp', desc: 'Raise the pincers of Cancer: catch an attack and squeeze back.', cooldown: 220,
+      pose: 'pincers', reach: [0, 160],
       update(f, a) {
-        if (a.frame <= 8) f.vx = f.facing * 9; else plant(f);
-        if (a.frame === 6) {
-          a.hitbox = hitbox(box(10, 140, 90, 80), melee({ damage: 9 * a.power, knockback: 5, hitstun: 26, breaker: true }));
+        plant(f);
+        if (a.caught) {
+          a.caught++;
+          if (a.caught === 3) {
+            a.hitbox = hitbox(box(0, 170, 130, 150), melee({ damage: 11 * a.power, knockback: 8, hitstun: 30, launch: 12 }));
+          }
+          if (a.caught === 12) a.hitbox = null;
+          return a.caught >= 24;
         }
-        if (a.frame === 16) a.hitbox = null;
-        return a.frame >= 26;
+        a.guarding = a.frame >= CLAMP_GUARD[0] && a.frame < CLAMP_GUARD[1];
+        if (a.frame === CLAMP_GUARD[1]) a.hitbox = hitbox(box(10, 140, 90, 80), melee({ damage: 6 * a.power, knockback: 5, hitstun: 18 }));
+        if (a.frame === CLAMP_GUARD[1] + 6) a.hitbox = null;
+        return a.frame >= CLAMP_GUARD[1] + 14;
+      },
+      // A hit landed on the raised pincers (see js/combat/resolve.js).
+      counter(f, a, att, hit) {
+        a.guarding = false;
+        if (hit.melee || hit.name) a.caught = 1; // close enough to squeeze back
+        return 'counter';
       },
     }),
 
