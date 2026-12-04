@@ -1,6 +1,7 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Projectiles: eggs, venom, quills, ground shockwaves, fireballs, banana peels,
-// sound blasts, gusts of wind, water drops, bubbles, waves, arrows and sheep.
+// sound blasts, gusts of wind, water drops, bubbles, waves, arrows, sheep and
+// the Dragon's pearl (which steers after its target: chase, speed, steer).
 // (x, y) is the centre. They vanish when they hit, land, leave the arena or expire,
 // except ones that rest (a banana peel): those lie on the floor until they expire.
 (function (AR) {
@@ -16,6 +17,15 @@
   AR.updateProjectile = function (p) {
     // ax: a push sideways each frame (a bubble that turns round), up to maxSpeed.
     if (p.ax) p.vx = Math.max(-p.maxSpeed, Math.min(p.maxSpeed, p.vx + p.ax));
+    // chase: turn a little towards the target's middle each frame, at `speed`.
+    // (Only square roots: every browser computes them exactly the same, for online play.)
+    if (p.chase) {
+      const dx = p.chase.x - p.x;
+      const dy = p.chase.y - p.chase.h / 2 - p.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      p.vx += ((dx / d) * p.speed - p.vx) * p.steer;
+      p.vy += ((dy / d) * p.speed - p.vy) * p.steer;
+    }
     p.vy += p.gravity;
     p.x += p.vx;
     p.y += p.vy;
@@ -65,6 +75,13 @@
     water: (ctx, p) => {
       D.circle(ctx, p.x, p.y, p.w / 2, '#5ab8ff');
       D.circle(ctx, p.x - 3, p.y - 3, p.w / 6, '#d6f0ff');
+    },
+    pearl: (ctx, p) => {
+      for (let i = 3; i >= 1; i--) { // a flaming trail behind it
+        D.circle(ctx, p.x - p.vx * i * 3, p.y - p.vy * i * 3, (p.w / 2) * (1 - i * 0.2), i % 2 ? '#ff6b2c' : '#ffd23c');
+      }
+      D.circle(ctx, p.x, p.y, p.w / 2, '#fff1b8');
+      D.circle(ctx, p.x - p.w / 6, p.y - p.w / 6, p.w / 8, '#ffffff');
     },
     bubble: (ctx, p) => {
       D.circle(ctx, p.x, p.y, p.w / 2, 'rgba(160, 220, 255, 0.45)');
