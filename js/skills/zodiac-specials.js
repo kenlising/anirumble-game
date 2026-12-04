@@ -28,9 +28,9 @@
       },
     }),
 
-    // Ox
+    // Ox: in both zodiacs, so the special is the Chinese Ox and the ultimate Taurus.
     bullRush: skill({
-      name: 'Bull Rush', desc: 'Charge horns-first like Taurus the Bull. Cannot be stopped.', cooldown: 300, pose: 'charge',
+      name: 'Ploughing Charge', desc: 'Plough on like the hard-working Chinese Ox. Cannot be stopped.', cooldown: 300, pose: 'charge',
       reach: [80, 330],
       start(f, a) { a.armor = true; },
       update(f, a) {
@@ -75,17 +75,19 @@
     }),
 
     // Dragon
+    // The Dragon chases its flaming pearl: a slow pearl that steers after the
+    // foe, so it must be outrun, jumped or blocked. Three in an ultimate.
     fireball: skill({
-      name: 'Flaming Pearl', desc: "Breathe out the Dragon's flaming pearl. Three in an ultimate.", cooldown: 120,
-      pose: 'breath', reach: [220, 750],
+      name: 'Flaming Pearl', desc: 'A slow flaming pearl that follows the foe. Three in an ultimate.', cooldown: 200,
+      pose: 'breath', reach: [150, 700],
       update(f, a, world) {
         plant(f);
-        if (a.frame === 10 || (a.power > 1 && (a.frame === 18 || a.frame === 26))) {
-          world.spawn({ owner: f, kind: 'fire', x: f.x + f.facing * 50, y: f.y - 128, vx: f.facing * 12,
-            w: 40, h: 30, life: 90,
-            hit: { damage: 11 * a.power, knockback: 6, hitstun: 20, blockstun: 12, dir: f.facing } });
+        if (a.frame === 10 || (a.power > 1 && (a.frame === 22 || a.frame === 34))) {
+          world.spawn({ owner: f, kind: 'pearl', x: f.x + f.facing * 50, y: f.y - 128, vx: f.facing * 4.5,
+            chase: world.opponent, speed: 4.5, steer: 0.025, w: 36, h: 36, life: 170,
+            hit: { damage: 8 * a.power, knockback: 6, hitstun: 20, blockstun: 12, dir: f.facing } });
         }
-        return a.frame >= (a.power > 1 ? 34 : 24);
+        return a.frame >= (a.power > 1 ? 42 : 24);
       },
     }),
 
@@ -107,17 +109,32 @@
       },
     }),
 
-    // Goat
+    // Goat: in both zodiacs, so the special is the Chinese Goat (who crossed
+    // the Great Race river on a raft) and the ultimate Capricorn. A leap up
+    // and a horns-first dive down that breaks blocks (the Ox charges along
+    // the ground; the Goat comes from above).
     headbutt: skill({
-      name: 'Summit Charge', breaksBlock: true, desc: 'Bound in horns-first like the climbing goat of Capricorn.',
-      cooldown: 240, pose: 'charge', reach: [60, 220],
-      update(f, a) {
-        if (a.frame <= 14) f.vx = f.facing * 10; else plant(f);
-        if (a.frame === 4) {
-          a.hitbox = hitbox(box(10, 155, 85, 75), melee({ damage: 7 * a.power, knockback: 9, hitstun: 24, launch: 5, breaker: true }));
+      name: 'Raft Leap', breaksBlock: true, desc: 'Leap off the Great Race raft and dive down horns-first.',
+      cooldown: 240, pose: 'dive', reach: [90, 300],
+      start(f) {
+        if (f.grounded) { f.vy = -14; f.grounded = false; }
+        f.vx = f.facing * 5;
+      },
+      update(f, a, world) {
+        if (f.vy > 0 && !f.grounded) { // coming down: dive at the foe
+          f.vx = f.facing * 9;
+          f.vy += 0.6;
+          if (!a.hitbox) {
+            a.hitbox = hitbox(box(0, 150, 100, 130), melee({ damage: 10 * a.power, knockback: 9, hitstun: 24, launch: 6, breaker: true }));
+          }
         }
-        if (a.frame === 15) a.hitbox = null;
-        return a.frame >= 22;
+        if (f.grounded && a.frame > 4) {
+          if (a.hitbox) world.shake(3);
+          a.hitbox = null;
+          plant(f);
+          return true;
+        }
+        return a.frame >= 70;
       },
     }),
 
