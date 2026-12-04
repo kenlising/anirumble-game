@@ -37,18 +37,20 @@
       special: 'thumpKick', trait: 'nimble', ult: ['Jade Moon', 'Hop'],
     }),
     animal({
-      id: 'dragon', name: 'Dragon', adjective: 'Fiery', blurb: 'Celestial Dragon with a flaming pearl. Shrugs off shots.',
-      stats: { hp: 125, power: 1.1, speed: 4.7, jump: 17 },
+      id: 'dragon', name: 'Dragon', adjective: 'Fiery', blurb: 'Celestial Dragon chasing its flaming pearl. Shrugs off shots.',
+      stats: { hp: 115, power: 1.1, speed: 4.7, jump: 17 },
       colors: { body: '#d7322e', belly: '#ffd23c', accent: '#2f9e6e', detail: '#ffd23c' },
       parts: ['dragonSpines', 'antlers', 'dragonWhiskers'], signature: ['antlers', 'dragonWhiskers'],
       special: 'fireball', trait: 'dragonScales', ult: ['Celestial', 'Pearl'],
     }),
     animal({
-      id: 'horse', name: 'Horse', adjective: 'Galloping', blurb: 'The tireless Horse, and Sagittarius the archer. Shoots arrows.',
+      id: 'horse', name: 'Horse', adjective: 'Galloping', blurb: 'The Thousand-Li Horse of China, and Sagittarius the archer.',
       stats: { hp: 120, power: 1.1, speed: 6, jump: 17 },
       colors: { body: '#8b5a2b', belly: '#d9b48a', accent: '#2b1a12', detail: '#f4f1ec' },
       parts: ['horseTail', 'horseMane', 'longMuzzle'], signature: ['horseMane', 'horseTail'],
-      special: 'archerArrow', trait: 'stamina', ult: ['Sagittarius', 'Volley'],
+      // In both zodiacs: the special is Sagittarius' bow, the ultimate the
+      // Chinese legend of the horse that gallops a thousand li a day.
+      special: 'archerArrow', trait: 'stamina', ult: ['Thousand-Li', 'Volley'],
     }),
     animal({
       id: 'goat', name: 'Goat', adjective: 'Bearded', blurb: 'The gentle Goat, and Capricorn the climber. Rams through blocks.',
