@@ -69,6 +69,12 @@
     function landed(result, hit, def, at, before) {
       if (!result) return;
       const heavy = hit.damage >= 10;
+      if (result === 'counter') { // caught by a counter move (the Crab's pincers)
+        effects.burst(at.x, at.y, 'block');
+        labelAt(def, 'COUNTER!', { color: FIRST_HIT_COLOR, size: 34 });
+        events.emit('hit', { result, heavy: false, ko: false });
+        return;
+      }
       if (result !== 'block') scored(def, before);
       if (def.state === 'ko') {
         effects.burst(at.x, at.y, 'ko');
@@ -95,7 +101,7 @@
       hb.connected = true; // one hitbox can only connect once
       const before = { stunned: def.state === 'hitstun', hp: def.hp };
       const result = AR.resolveHit(att, def, hb.hit);
-      if (result) freeze({ hit: hb.hit.hitstop || 6, block: 4, break: BREAK_FREEZE }[result]);
+      if (result) freeze({ hit: hb.hit.hitstop || 6, block: 4, break: BREAK_FREEZE, counter: 8 }[result]);
       landed(result, hb.hit, def, contact(box, hurt), before);
     }
 
