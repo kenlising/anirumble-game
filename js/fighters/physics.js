@@ -30,8 +30,10 @@
       return false;
     },
 
-    // Push two bodies apart sideways so they never stand inside each other.
+    // Push two bodies apart sideways so they never stand inside each other
+    // (except during a move that passes over the foe: the Rabbit's vault).
     separate(a, b) {
+      if (a.action?.passThrough || b.action?.passThrough) return;
       const minGap = (a.w + b.w) / 2;
       const overlapX = minGap - Math.abs(a.x - b.x);
       const overlapY = a.y - a.h < b.y && b.y - b.h < a.y;
