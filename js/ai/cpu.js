@@ -15,8 +15,10 @@
   const WARY_FRAMES = 40;   // after seeing an attack, expect another for this long
   const GUARD_LIMIT = 0.6;  // stop blocking once the guard is this worn (it would break)
 
-  const inReach = (skillId, dist) => {
-    const [min, max] = AR.SPECIALS[skillId].reach;
+  // Where a special works best against this foe (Mimic depends on what it copies).
+  const reachOf = (skillId, foe) => AR.SPECIALS[skillId].reachAgainst?.(foe) ?? AR.SPECIALS[skillId].reach;
+  const inReach = (skillId, dist, foe) => {
+    const [min, max] = reachOf(skillId, foe);
     return dist >= min && dist <= max;
   };
 
@@ -53,18 +55,18 @@
       }
 
       const ult = self.ultimate;
-      if (ult && self.meter >= METER_MAX && inReach(ult.steps[0].skill, dist) && rand() < L.special) {
+      if (ult && self.meter >= METER_MAX && inReach(ult.steps[0].skill, dist, foe) && rand() < L.special) {
         return { move: 0, tap: 'ultimate' };
       }
       const ready = ['special1', 'special2']
-        .filter((s) => self.skills[s] && self.cooldowns[s] <= 0 && inReach(self.skills[s], dist));
+        .filter((s) => self.skills[s] && self.cooldowns[s] <= 0 && inReach(self.skills[s], dist, foe));
       // A blocking foe gets grabbed if the CPU has a block-breaking special.
       const grabs = ready.filter((s) => AR.SPECIALS[self.skills[s]].breaksBlock);
       if (seen.blocking && grabs.length && rand() < L.special) return { move: 0, tap: grabs[0] };
       if (ready.length && rand() < L.special) return { move: 0, tap: ready[Math.floor(rand() * ready.length)] };
       // A ready ranged special (egg, venom...) but the foe is too close for it: step back into range.
       const backOff = ['special1', 'special2'].some((s) => self.skills[s] && self.cooldowns[s] <= 0
-        && dist >= CLOSE && dist < AR.SPECIALS[self.skills[s]].reach[0]);
+        && dist >= CLOSE && dist < reachOf(self.skills[s], foe)[0]);
       if (backOff && rand() < L.special) return { move: -toward };
 
       if (dist < CLOSE) {
