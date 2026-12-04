@@ -36,7 +36,7 @@
         p.tuck = !f.grounded;
         break;
       }
-      case 'special': Object.assign(p, SKILL_POSES[f.action.skill.pose](f)); break;
+      case 'special': Object.assign(p, SKILL_POSES[f.action.pose ?? f.action.skill.pose](f)); break; // a.pose: Mimic's copied pose
     }
     return p;
   }
@@ -57,6 +57,7 @@
     uppercut: () => ({ lean: -0.3, hand: [34, -160], tuck: true }),
     flap: (f) => ({ lean: -0.05, hand: Math.floor(f.action.frame / 5) % 2 ? [20, -150] : [40, -110] }),
     sting: () => ({ lean: 0.25, hand: [36, -96] }),
+    pincers: () => ({ lean: -0.1, hand: [44, -146] }),
   });
   AR.SKILL_POSES = SKILL_POSES;
 
