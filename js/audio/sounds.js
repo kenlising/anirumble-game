@@ -14,6 +14,11 @@
         if (e.ko) s.tone({ freq: 320, to: 40, dur: 0.7, type: 'sawtooth', vol: 0.2, delay: 0.05 });
         return;
       }
+      if (e.result === 'counter') { // a clang as the pincers catch it
+        s.tone({ freq: 1500, to: 900, dur: 0.12, type: 'square', vol: 0.12 });
+        s.noise({ dur: 0.05, vol: 0.12, freq: 5000 });
+        return;
+      }
       if (e.result === 'block') {
         s.tone({ freq: 900, to: 600, dur: 0.07, type: 'triangle', vol: 0.15 });
         s.noise({ dur: 0.04, vol: 0.1, freq: 4000 });
