@@ -164,6 +164,16 @@
     }),
     tusks: part('face', (ctx, { head: H }, c) =>
       D.poly(ctx, [[H.x + 16, H.y + 14], [H.x + 34, H.y + 34], [H.x + 22, H.y + 20]], c.detail)),
+
+    // --- Flamingo ---
+    flamingoTail: part('back', (ctx, R, c) => {
+      for (const rot of [-1.1, -0.8, -0.5]) D.ellipse(ctx, -38, -80, 7, 20, c.body, rot);
+    }),
+    bentBeak: part('face', (ctx, { head: H }, c) => {
+      D.poly(ctx, [[H.x + 22, H.y - 6], [H.x + 44, H.y], [H.x + 50, H.y + 18], [H.x + 42, H.y + 22], [H.x + 38, H.y + 10],
+        [H.x + 22, H.y + 10]], c.detail);
+      D.poly(ctx, [[H.x + 44, H.y + 2], [H.x + 50, H.y + 18], [H.x + 42, H.y + 22], [H.x + 40, H.y + 12]], c.accent);
+    }),
   });
 
   // Parts that draw their own eyes (the skeleton then skips the default eye).
