@@ -54,5 +54,9 @@
       name: 'Tidal', desc: 'Your specials push the foe 50% farther.',
       outgoing: (hit) => { if (!hit.name) hit.knockback *= 1.5; }, // specials have no name
     }),
+    longLegs: trait({ // Flamingo
+      name: 'Long Legs', desc: 'Kicks reach 25% farther.',
+      build: (s) => { s.kickReach = (s.kickReach ?? 1) * 1.25; },
+    }),
   });
 })(window.AR = window.AR || {});
