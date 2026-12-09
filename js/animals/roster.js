@@ -77,6 +77,13 @@
       parts: ['elephantTail', 'elephantEars', 'trunk', 'tusks'], signature: ['trunk', 'elephantEars'],
       special: 'waterSpray', trait: 'tidal', ult: ['Monsoon', 'Flood'],
     }),
+    animal({
+      id: 'flamingo', name: 'Flamingo', adjective: 'Long-Legged', blurb: 'Long legs kick from far. Flaps up gusts of wind.',
+      stats: { hp: 112, power: 1.1, speed: 5.6, jump: 20 },
+      colors: { body: '#ff8fb1', belly: '#ffc2d4', accent: '#2b0f15', detail: '#fff3f6' },
+      parts: ['flamingoTail', 'wings', 'bentBeak'], signature: ['bentBeak', 'flamingoTail'],
+      special: 'wingGust', trait: 'longLegs', ult: ['Pink', 'Gale'],
+    }),
   ]);
 
   AR.animalById = (id) => AR.ROSTER.find((a) => a.id === id);
