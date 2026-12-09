@@ -8,6 +8,13 @@
 
   const axis = (held) => (held.right ? 1 : 0) - (held.left ? 1 : 0);
   const settle = (f) => (f.grounded ? 'idle' : 'air');
+  const STOPPED = 0.05; // a slide slower than this (pixels per frame) stops, rather than creeping forever
+  // Slows a slide on the ground by share k each frame, down to a stop.
+  function slowDown(f, k) {
+    if (!f.grounded) return;
+    f.vx *= k;
+    if (Math.abs(f.vx) < STOPPED) f.vx = 0;
+  }
 
   function jump(f, power) {
     f.vy = -f.stats.jump * power;
@@ -18,6 +25,8 @@
   function onGround(f, input, world) {
     if (AR.actions.tryStart(f, input, world)) { if (f.state === 'attack') f.vx = 0; return; }
     if (input.held.down) { f.vx = 0; f.state = 'block'; return; }
+    const dash = AR.dash.tapped(f, input); // left or right tapped twice (js/fighters/dash.js)
+    if (dash) return AR.dash.start(f, dash);
     const dir = axis(input.held);
     f.vx = dir * f.stats.speed;
     if (input.pressed.up) return jump(f, 1);
@@ -41,7 +50,7 @@
   }
 
   function attack(f) {
-    if (f.grounded) f.vx *= 0.7;
+    slowDown(f, 0.7);
     if (++f.attack.frame >= AR.moveLength(f.attack.move)) {
       f.attack = null;
       f.state = settle(f);
@@ -57,17 +66,17 @@
   // A blocker still holding down stays in their block when blockstun ends, so
   // a follow-up hit on that very frame is blocked too (not let through).
   function stunned(f, input) {
-    if (f.grounded) f.vx *= 0.85;
+    slowDown(f, 0.85);
     if (--f.stun > 0) return;
     f.state = f.state === 'blockstun' && f.grounded && input.held.down ? 'block' : settle(f);
   }
 
   function knockedOut(f) {
-    if (f.grounded) f.vx *= 0.9;
+    slowDown(f, 0.9);
   }
 
   AR.FIGHTER_STATES = Object.freeze({
-    idle: onGround, walk: onGround, air: inAir, block, attack, special,
+    idle: onGround, walk: onGround, dash: AR.dash.update, air: inAir, block, attack, special,
     hitstun: stunned, blockstun: stunned, ko: knockedOut,
   });
 
