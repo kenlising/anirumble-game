@@ -124,6 +124,7 @@
     function reportChanges(f, before) {
       if (f.state === before) return;
       if (f.state === 'air' && f.vy < 0) events.emit('jump');
+      else if (f.state === 'dash') events.emit('dash');
       else if (f.state === 'attack') events.emit('swing', { heavy: f.attack.move === AR.MOVES.heavy });
       else if (f.state === 'special' && !f.action.armor) events.emit('special', { skill: f.action.skill.name });
     }
