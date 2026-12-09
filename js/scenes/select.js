@@ -27,8 +27,7 @@
     let countdown = null;
     const info = AR.createAbilityInfo(pickers, director.emit); // ability details on the cards
     let frame = 0;
-    const progress = AR.progressFor(director.env);
-    let skin = picks?.[0]?.skin || 'classic'; // player 1's colour skin (used only if unlocked)
+    const skins = AR.createSkinChooser(AR.progressFor(director.env), pickers[0], picks?.[0]?.skin); // player 1's colour
     let scroll = AR.selectFollow(0, pickers[0].group, pickers[0].cursor); // the animal list: player 1's cursor in view
 
     // Runs a picker action and reports what changed, for sound:
@@ -46,35 +45,12 @@
       return result;
     }
 
-    // Player 1's body animal on show, if it's a real one (not "?").
-    const bodyShown = () => {
-      const id = pickers[0].preview().base;
-      return AR.animalById(id) ? id : null;
-    };
-    const skinNow = () => (bodyShown() ? AR.usableSkin(progress, bodyShown(), skin) : 'classic');
-
-    // The next unlocked skin for the body on show.
-    function nextSkin() {
-      const id = bodyShown();
-      if (!id) return;
-      const list = AR.unlockedSkins(progress, id);
-      if (list.length < 2) return;
-      skin = list[(list.indexOf(skinNow()) + 1) % list.length];
-      director.emit('menuMove');
-    }
-
-    // What the colour line on player 1's card says.
-    function skinLine() {
-      const id = bodyShown();
-      if (!id) return null;
-      return { name: AR.skinById(skinNow()).name, have: AR.unlockedSkins(progress, id).length, total: AR.SKINS.length };
-    }
-
-    const myPick = () => ({ ...pickers[0].preview(), skin: skinNow() });
+    const nextSkin = () => { if (skins.next()) director.emit('menuMove'); };
+    const myPick = () => ({ ...pickers[0].preview(), skin: skins.now() });
 
     return {
       pickers,
-      get skin() { return skinNow(); },
+      get skin() { return skins.now(); },
       info: info.open,
       get listScroll() { return scroll; }, // how far the animal list is scrolled
       // Drag or mouse wheel: scroll the animal list.
@@ -102,8 +78,8 @@
         view.draw(ctx, pickers, countdown, frame, {
           cpuLevel: AR.CPU_LEVELS[settings.level].name,
           dummy: training,
-          skins: [skinNow(), 'classic'],
-          skinLine: skinLine(),
+          skins: [skins.now(), 'classic'],
+          skinLine: skins.line(),
           touch: Boolean(director.env.touch?.active),
           arcade,
           info: info.open,
