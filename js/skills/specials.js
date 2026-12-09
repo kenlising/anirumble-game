@@ -187,5 +187,21 @@
         return a.frame >= last + 6;
       },
     }),
+
+    // Flamingo: a gust of wind that travels.
+    wingGust: skill({
+      name: 'Wing Gust', desc: 'Flap up a gust of wind that blows the foe away.', cooldown: 170, pose: 'flap',
+      reach: [100, 450],
+      update(f, a, world) {
+        plant(f);
+        if (a.frame === 10) {
+          const big = a.power > 1;
+          world.spawn({ owner: f, kind: 'gust', x: f.x + f.facing * 50, y: f.y - 80, vx: f.facing * 8,
+            w: 50, h: big ? 130 : 90, life: 70,
+            hit: { damage: (big ? 10 : 8) * a.power, knockback: 12, hitstun: 22, blockstun: 14, dir: f.facing } });
+        }
+        return a.frame >= 24;
+      },
+    }),
   });
 })(window.AR = window.AR || {});
