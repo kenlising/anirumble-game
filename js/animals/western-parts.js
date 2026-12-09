@@ -87,14 +87,20 @@
       D.circle(ctx, H.x + 35, H.y + 8, 2.5, D.OUTLINE);
     }),
 
-    // --- Flamingo (Libra) ---
-    flamingoTail: part('back', (ctx, R, c) => {
-      for (const rot of [-1.1, -0.8, -0.5]) D.ellipse(ctx, -38, -80, 7, 20, c.body, rot);
+    // --- Wolf (Libra) ---
+    wolfEars: part('mid', (ctx, { head: H }, c) => {
+      for (const dx of [-16, 8]) {
+        D.poly(ctx, [[H.x + dx - 12, H.y - 16], [H.x + dx, H.y - 52], [H.x + dx + 12, H.y - 18]], c.body);
+        D.poly(ctx, [[H.x + dx - 5, H.y - 22], [H.x + dx, H.y - 42], [H.x + dx + 5, H.y - 23]], c.belly);
+      }
     }),
-    bentBeak: part('face', (ctx, { head: H }, c) => {
-      D.poly(ctx, [[H.x + 22, H.y - 6], [H.x + 44, H.y], [H.x + 50, H.y + 18], [H.x + 42, H.y + 22], [H.x + 38, H.y + 10],
-        [H.x + 22, H.y + 10]], c.detail);
-      D.poly(ctx, [[H.x + 44, H.y + 2], [H.x + 50, H.y + 18], [H.x + 42, H.y + 22], [H.x + 40, H.y + 12]], c.accent);
+    wolfSnout: part('face', (ctx, { head: H }, c) => {
+      D.poly(ctx, [[H.x + 10, H.y - 2], [H.x + 46, H.y + 6], [H.x + 44, H.y + 18], [H.x + 10, H.y + 20]], c.belly);
+      D.ellipse(ctx, H.x + 45, H.y + 8, 6, 5, c.detail);
+    }),
+    wolfTail: part('back', (ctx, R, c) => { // bushy, hanging low
+      D.ellipse(ctx, -46, -60, 13, 32, c.body, 0.9);
+      D.ellipse(ctx, -64, -44, 8, 12, c.belly, 0.9);
     }),
 
     // --- Scorpion (Scorpio) ---
