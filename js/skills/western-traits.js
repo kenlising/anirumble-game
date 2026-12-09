@@ -33,7 +33,7 @@
       build: (s) => { s.hp *= 1.1; },
       update: (f) => { if (f.poison && f.poison.left > 1) f.poison.left--; },
     }),
-    balance: trait({ // Flamingo (Libra)
+    balance: trait({ // Wolf (Libra)
       name: 'Scales of Libra', desc: "Libra's scales even it out: 15% less damage while behind on health.",
       incoming: (hit, def, att) => { if (def && att && healthShare(def) < healthShare(att)) hit.damage *= 0.85; },
     }),
