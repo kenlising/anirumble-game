@@ -2,8 +2,8 @@
 // The Western zodiac animals that are new to AniRumble. Signs that are already
 // animals here reuse them (Taurus the Ox, Leo the Lion, Sagittarius the Horse,
 // Capricorn the Goat); signs that are not animals get an animal stand-in:
-// Gemini the Parrot (it echoes), Virgo the Unicorn and Libra the Flamingo (it
-// balances). Aquarius, the water carrier, is the Dolphin. Same format as
+// Gemini the Parrot (it echoes), Virgo the Unicorn and Libra the Grey Wolf (it
+// evens the scales). Aquarius, the water carrier, is the Dolphin. Same format as
 // js/animals/roster.js; added to the end of AR.ROSTER.
 (function (AR) {
   'use strict';
@@ -40,11 +40,11 @@
       special: 'hornBeam', trait: 'pureHeart', ult: ['Virgo', 'Radiance'],
     }),
     animal({
-      id: 'flamingo', name: 'Flamingo', adjective: 'Balanced', blurb: 'Balances like the scales of Libra. Toughest when behind.',
-      stats: { hp: 105, power: 1.1, speed: 5.6, jump: 20 },
-      colors: { body: '#ff8fb1', belly: '#ffc2d4', accent: '#2b0f15', detail: '#fff3f6' },
-      parts: ['flamingoTail', 'wings', 'bentBeak'], signature: ['bentBeak', 'flamingoTail'],
-      special: 'wingGust', trait: 'balance', ult: ['Libra', 'Justice'],
+      id: 'wolf', name: 'Wolf', adjective: 'Howling', blurb: 'The grey wolf of Libra evens the scales. Toughest when behind.',
+      stats: { hp: 95, power: 1, speed: 5.6, jump: 18 },
+      colors: { body: '#8d939c', belly: '#e4e6ea', accent: '#5b616b', detail: '#2a2d33' },
+      parts: ['wolfTail', 'wolfEars', 'wolfSnout'], signature: ['wolfEars', 'wolfTail'],
+      special: 'packHowl', trait: 'balance', ult: ['Libra', 'Justice'],
     }),
     animal({
       id: 'scorpion', name: 'Scorpion', adjective: 'Stinging', blurb: 'The Scorpio sting poisons. Deadly against poisoned foes.',
@@ -62,7 +62,7 @@
     }),
     animal({
       id: 'fish', name: 'Fish', adjective: 'Finned', blurb: 'One of the two fish of Pisces. Grabs slide right off it.',
-      stats: { hp: 90, power: 1, speed: 5.6, jump: 18 },
+      stats: { hp: 85, power: 1, speed: 5.6, jump: 18 },
       colors: { body: '#ff9f2e', belly: '#fff3e0', accent: '#ff5f3a', detail: '#ffffff' },
       parts: ['fishTail', 'dorsalFin', 'fishLips'], signature: ['fishTail', 'dorsalFin'],
       special: 'bubbleBurst', trait: 'slippery', ult: ['Pisces', 'Splash'],
