@@ -1,7 +1,7 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Projectiles: eggs, venom, quills, ground shockwaves, fireballs, banana peels,
-// sound blasts, gusts of wind, water drops, bubbles, waves, arrows, sheep and
-// the Dragon's pearl (which steers after its target: chase, speed, steer).
+// sound blasts, gusts of wind, water drops, bubbles, waves, arrows, sheep, spirit
+// wolves and the Dragon's pearl (which steers after its target: chase, speed, steer).
 // (x, y) is the centre. They vanish when they hit, land, leave the arena or expire,
 // except ones that rest (a banana peel): those lie on the floor until they expire.
 (function (AR) {
@@ -102,6 +102,22 @@
       for (const [dx, dy] of [[-16, 0], [0, -8], [14, 0], [0, 6], [-6, -4]]) D.circle(ctx, p.x + s * dx, p.y + dy, 13, '#f4efe6');
       D.ellipse(ctx, p.x + s * 26, p.y - 6, 9, 11, '#3a2a2a');
       D.circle(ctx, p.x + s * 29, p.y - 9, 2, '#ffffff');
+    },
+    // A running spirit wolf (the Wolf's howl): pale blue and see-through.
+    spiritWolf: (ctx, p) => {
+      const s = Math.sign(p.vx) || 1;
+      const step = Math.sin(p.x / 10) * 6;
+      const glow = '#d8e9ff';
+      ctx.save();
+      ctx.globalAlpha = 0.8;
+      for (const dx of [-16, 12]) D.line(ctx, p.x + s * dx, p.y + 6, p.x + s * (dx + step), p.y + 24, '#bcd8ff', 5);
+      D.ellipse(ctx, p.x - s * 30, p.y - 6, 15, 6, glow, -s * 0.4); // tail
+      D.ellipse(ctx, p.x, p.y, 26, 13, glow);                        // body
+      D.poly(ctx, [[p.x + s * 20, p.y - 18], [p.x + s * 25, p.y - 34], [p.x + s * 31, p.y - 19]], glow); // ear
+      D.circle(ctx, p.x + s * 26, p.y - 10, 11, glow);               // head
+      D.ellipse(ctx, p.x + s * 38, p.y - 6, 9, 5, glow);             // snout
+      D.circle(ctx, p.x + s * 29, p.y - 12, 2, '#3a6fd8');           // eye
+      ctx.restore();
     },
     shock: (ctx, p) => {
       const top = p.y - p.h / 2;
