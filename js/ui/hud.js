@@ -11,7 +11,7 @@
   const METER_COLOR = '#5ad8ff';
   const READY = '#ffe9a8';
   const COOLING = '#9c8a80';
-  const HELP = 'A/D or arrows move  W jump  S block  F punch  G kick  R/T specials  H ultimate';
+  const HELP = 'A/D move (twice: dash)  W jump  S block  F punch  G kick  R/T specials  H ultimate';
   const COMBO_Y = 250;
   const COMBO_COLOR = '#ffd23c';
 
