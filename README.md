@@ -1,11 +1,13 @@
 # AniRumble
 
 A free browser fighting game: pick an animal, fuse it with a second one, and rumble.
-26 animals, including all 12 signs of the Chinese and the Western zodiac.
+27 animals, including all 12 signs of the Chinese and the Western zodiac.
 
+- New? How to play walks you through a first fight, one move at a time.
 - Play alone against the CPU (3 difficulty levels), take on Arcade mode (6 rivals and a
-  boss), or play online with a friend by swapping invite codes.
-- Collect all 676 fusions in the Fusion Dex by winning with them.
+  boss), or play online with a friend by swapping invite codes (with your stage and colours).
+- Dash by tapping left or right twice.
+- Collect all 729 fusions in the Fusion Dex by winning with them.
 - Fight on 5 stages: a farm, a beach, a snowy peak, a zodiac temple and a coral reef.
 - Chain hits into combos, and go for a PERFECT round.
 - Practise in Training mode on a dummy that stands, blocks, jumps or fights back.
