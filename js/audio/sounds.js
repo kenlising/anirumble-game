@@ -29,6 +29,7 @@
       if (e.ko) s.tone({ freq: 320, to: 40, dur: 0.7, type: 'sawtooth', vol: 0.2, delay: 0.05 });
     },
     jump: (s) => s.tone({ freq: 260, to: 520, dur: 0.09, type: 'sine', vol: 0.1 }),
+    dash: (s) => s.noise({ dur: 0.08, vol: 0.06, freq: 900 }),
     special: (s) => s.tone({ freq: 300, to: 900, dur: 0.16, type: 'sawtooth', vol: 0.1 }),
     throw: (s) => s.noise({ dur: 0.12, vol: 0.1, freq: 1800 }),
     ultimate(s) {
