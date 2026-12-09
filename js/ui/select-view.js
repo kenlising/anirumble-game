@@ -254,7 +254,7 @@
       const pick = p.preview();
       const f = showcase.draw(ctx, { base: shown(pick.base), extra: pick.extra && shown(pick.extra), skin: opts.skins[n] }, cx, 330,
         { facing: n ? -1 : 1 });
-      if (n === 0 && opts.skinLine && info[n] === null) drawSkinLine(ctx, cx, opts.skinLine, { touch, keys: who.keys });
+      if (n === opts.skinCard && opts.skinLine && info[n] === null) drawSkinLine(ctx, cx, opts.skinLine, { touch, keys: who.keys });
       const mystery = pick.base === 'random' || pick.extra === 'random';
       D.text(ctx, mystery ? '???' : f.name, cx, 372, { size: 30 });
       drawRecipe(ctx, x, pick, p.step);
@@ -327,8 +327,8 @@
       // scroll: how far the animal list is scrolled down (game pixels).
       draw(ctx, pickers, countdown, blinkFrame,
         { cpuLevel = null, online = null, dummy = false, touch = false, info = [null, null], arcade = false, scroll = 0,
-          skins = ['classic', 'classic'], skinLine = null } = {}) {
-        const opts = { cpuLevel, online, dummy, touch, info, skins, skinLine };
+          skins = ['classic', 'classic'], skinLine = null, skinCard = 0 } = {}) {
+        const opts = { cpuLevel, online, dummy, touch, info, skins, skinLine, skinCard };
         D.text(ctx, 'CHOOSE YOUR ANIMALS', W / 2, 44, { size: 26 });
         drawList(ctx, arcade ? pickers.slice(0, 1) : pickers, AR.clampSelectScroll(scroll));
         pickers.forEach((p, n) => (arcade && n === 1 ? drawArcadeCard(ctx) : drawCard(ctx, p, n, blinkFrame % 40 < 28, opts)));
