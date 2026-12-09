@@ -2,8 +2,9 @@
 // What two online players' games may say to each other, and the strict check
 // every incoming message goes through. Only these messages exist:
 //   hello  { v }                          - which version of the game (both must match)
-//   sel    { group, cursor, step, base, extra } - the sender's select-screen state
-//   go     { s, delay, picks }            - host: start fight number s with these picks
+//   sel    { group, cursor, step, base, extra, skin } - the sender's select-screen state
+//   go     { s, delay, picks, stage }     - host: start fight number s with these picks
+//                                           (each with its colour skin) on this stage
 //   in     { s, f, b }                    - the sender's buttons for frame f of fight s
 //   sum    { s, f, h }                    - a fingerprint of the fight at frame f (sync check)
 //   ping / pong { n }                     - measuring the connection's delay
@@ -12,13 +13,16 @@
 (function (AR) {
   'use strict';
 
-  const VERSION = 2; // 2: animal groups on the select screen
+  // 2: animal groups on the select screen. 3: the Wolf, the Flamingo moved, and
+  // online fights share the stage and both players' colour skins.
+  const VERSION = 3;
   const MAX_LENGTH = 300; // characters; real messages are far smaller
   const MAX_FRAME = 60 * 60 * 60; // an hour of frames
   const MAX_DELAY = 15;
 
   const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
   const animal = (v) => AR.ROSTER.some((a) => a.id === v);
+  const skin = (v) => AR.SKIN_IDS.includes(v);
   const STEPS = ['base', 'extra', 'ready'];
 
   // Each field's check. A message keeps only these fields (nothing else gets through).
@@ -30,12 +34,14 @@
       step: (v) => STEPS.includes(v),
       base: (v) => v === null || v === 'random' || animal(v),
       extra: (v) => v === null || v === 'random' || animal(v),
+      skin,
     },
     go: {
       s: (v) => int(v, 1, 1e6),
       delay: (v) => int(v, 1, MAX_DELAY),
       picks: (v) => Array.isArray(v) && v.length === 2
-        && v.every((p) => p && typeof p === 'object' && animal(p.base) && (p.extra === null || animal(p.extra))),
+        && v.every((p) => p && typeof p === 'object' && animal(p.base) && (p.extra === null || animal(p.extra)) && skin(p.skin)),
+      stage: (v) => AR.STAGE_IDS.includes(v),
     },
     in: { s: (v) => int(v, 1, 1e6), f: (v) => int(v, 0, MAX_FRAME), b: (v) => int(v, 0, 2 ** AR.BUTTONS.length - 1) },
     sum: { s: (v) => int(v, 1, 1e6), f: (v) => int(v, 0, MAX_FRAME), h: (v) => int(v, 0, 2 ** 32 - 1) },
@@ -54,7 +60,7 @@
     const out = { t };
     for (const [name, ok] of Object.entries(FIELDS[t])) {
       if (!Object.prototype.hasOwnProperty.call(data, name) || !ok(data[name])) return null;
-      out[name] = name === 'picks' ? data.picks.map((p) => ({ base: p.base, extra: p.extra })) : data[name];
+      out[name] = name === 'picks' ? data.picks.map((p) => ({ base: p.base, extra: p.extra, skin: p.skin })) : data[name];
     }
     return !TOGETHER[t] || TOGETHER[t](out) ? out : null;
   }
