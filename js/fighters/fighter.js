@@ -11,6 +11,7 @@
     airJumps: 0,     // extra jumps in mid-air (the Wings trait adds one)
     airControl: 0.6, // how much you can steer while airborne
     meterGain: 1,    // how fast the ultimate meter fills (the Stamina trait raises it)
+    kickReach: 1,    // how far kicks reach (the Long Legs trait raises it)
   });
 
   const NO_KIT = Object.freeze({
@@ -27,7 +28,7 @@
       x, y: AR.config.GROUND_Y, vx: 0, vy: 0, facing,
       hp: f.stats.hp, grounded: true, airJumpsLeft: f.stats.airJumps,
       state: 'idle', attack: null, action: null, actionQueue: [], stun: 0, flash: 0, age: 0,
-      cooldowns: { special1: 0, special2: 0 }, poison: null, guard: 0, guardRest: 0,
+      cooldowns: { special1: 0, special2: 0 }, poison: null, guard: 0, guardRest: 0, dash: null, lastTap: null,
     });
     return f;
   };
