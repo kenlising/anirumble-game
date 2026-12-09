@@ -13,7 +13,7 @@
   AR.ANIMAL_GROUPS = Object.freeze([
     group({
       id: 'classic', name: 'CLASSIC ANIMALS', short: 'CLASSIC',
-      animals: ['pig', 'chicken', 'lion', 'turtle', 'snake', 'shark', 'frog', 'porcupine', 'elephant'],
+      animals: ['pig', 'chicken', 'lion', 'turtle', 'snake', 'shark', 'frog', 'porcupine', 'elephant', 'flamingo'],
     }),
     group({
       id: 'chinese', name: 'CHINESE ZODIAC', short: 'CHINESE',
@@ -23,7 +23,7 @@
     // In order from Aries to Pisces (see js/animals/western-roster.js for the stand-ins).
     group({
       id: 'western', name: 'WESTERN ZODIAC', short: 'WESTERN',
-      animals: ['ram', 'ox', 'parrot', 'crab', 'lion', 'unicorn', 'flamingo', 'scorpion', 'horse', 'goat', 'dolphin', 'fish'],
+      animals: ['ram', 'ox', 'parrot', 'crab', 'lion', 'unicorn', 'wolf', 'scorpion', 'horse', 'goat', 'dolphin', 'fish'],
       labels: Object.freeze({ ox: 'Bull' }),
     }),
   ]);
