@@ -39,7 +39,8 @@
     preview();
     const start = () => {
       director.emit('menuPick');
-      director.go(STARTS[settings.mode]);
+      if (settings.mode === 'tutorial') director.go('fight', { picks: AR.TUTORIAL_PICKS, tutorial: true });
+      else director.go(STARTS[settings.mode]);
     };
 
     return {
