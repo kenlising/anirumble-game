@@ -14,6 +14,7 @@
   const SHOT_RANGE = 260;   // block projectiles closer than this
   const WARY_FRAMES = 40;   // after seeing an attack, expect another for this long
   const GUARD_LIMIT = 0.6;  // stop blocking once the guard is this worn (it would break)
+  const DASH_RANGE = 380;   // farther than this, it may dash in
 
   // Where a special works best against this foe (Mimic depends on what it copies).
   const reachOf = (skillId, foe) => AR.SPECIALS[skillId].reachAgainst?.(foe) ?? AR.SPECIALS[skillId].reach;
@@ -28,6 +29,7 @@
     const memory = []; // what the CPU has seen of its foe, oldest first
     let plan = { move: 0 };
     let tap = null;
+    let script = []; // moves for the next few frames: a dash is let go, tap, let go, tap
     let frame = 0;
     let sinceAttack = Infinity; // frames since the CPU last saw its foe attack
 
@@ -73,6 +75,7 @@
         if (rand() < L.attack) return { move: 0, tap: rand() < 0.6 ? 'light' : 'heavy' };
         return { move: rand() < L.retreat ? -toward : 0 };
       }
+      if (dist > DASH_RANGE && rand() < L.dash) return { move: toward, dash: toward };
       if (rand() < L.jump) return { move: toward, tap: 'up' };
       return { move: rand() < L.retreat ? -toward : toward };
     }
@@ -83,8 +86,10 @@
       if (frame++ % L.think === 0) {
         plan = choose(seen);
         tap = plan.tap || null;
+        script = plan.dash ? [0, plan.dash, 0, plan.dash] : [];
       }
-      const held = { left: plan.move < 0, right: plan.move > 0, down: Boolean(plan.block) };
+      const move = script.length ? script.shift() : plan.move;
+      const held = { left: move < 0, right: move > 0, down: Boolean(plan.block) };
       if (tap) { held[tap] = true; tap = null; } // a tap is held for one frame only
       return held;
     };
