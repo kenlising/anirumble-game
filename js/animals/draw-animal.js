@@ -22,6 +22,7 @@
     switch (f.state) {
       case 'idle': p.bob = Math.sin(f.age * 0.08) * 2; break;
       case 'walk': p.swing = Math.sin(f.age * 0.25) * 12; p.bob = -Math.abs(Math.sin(f.age * 0.25)) * 3; break;
+      case 'dash': p.lean = f.dash.dir === f.facing ? 0.35 : -0.2; p.swing = Math.sin(f.age * 0.6) * 16; break; // in, or backing off
       case 'air': p.tuck = true; break;
       case 'block':
       case 'blockstun': p.hand = [30, -112]; p.lean = -0.05; break;
