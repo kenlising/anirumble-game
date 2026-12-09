@@ -1,6 +1,6 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// Title screen options: game mode (vs CPU, Arcade, Training, online, or the Fusion Dex
-// to browse), CPU difficulty (vs CPU only), the stage (vs CPU and online:
+// Title screen options: game mode (vs CPU, Arcade, Training, How to play, online, or
+// the Fusion Dex to browse), CPU difficulty (vs CPU only), the stage (vs CPU and online:
 // Arcade picks its own) and sound on/off. Changes `settings`
 // in place (it lives in director.env, so every screen sees it).
 // Up/down picks a row, left/right changes it, punch starts.
@@ -11,6 +11,7 @@
     Object.freeze({ id: 'cpu', name: '1 PLAYER vs CPU' }),
     Object.freeze({ id: 'arcade', name: 'ARCADE: beat 6 rivals' }),
     Object.freeze({ id: 'training', name: 'TRAINING' }),
+    Object.freeze({ id: 'tutorial', name: 'HOW TO PLAY' }),
     Object.freeze({ id: 'online', name: 'ONLINE with a friend' }),
     Object.freeze({ id: 'dex', name: 'FUSION DEX' }),
   ]);
