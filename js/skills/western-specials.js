@@ -8,7 +8,7 @@
   'use strict';
 
   const { skill, box, hitbox, melee, plant } = AR.specialKit;
-  const { GROUND_Y } = AR.config;
+  const { GROUND_Y, WIDTH } = AR.config;
   const BEAM_COLORS = ['#ff8fb1', '#ffd23c', '#8fd3ff'];
   const CLAMP_GUARD = [3, 36]; // frames the Crab's pincers are up, ready to catch
 
@@ -130,19 +130,22 @@
       },
     }),
 
-    // Flamingo (Libra)
-    wingGust: skill({
-      name: 'Air Sign Gust', desc: 'Libra is an air sign: flap up a gust that blows the foe away.', cooldown: 190, pose: 'flap',
-      reach: [100, 450],
+    // Wolf (Libra): spirit wolves run in from both edges of the arena, like the
+    // two pans of the scales. flank: the one from behind hits a foe's back, so
+    // blocking the Wolf doesn't stop it. They run along the floor: a jump clears them.
+    packHowl: skill({
+      name: 'Libra Pack Howl', desc: 'Howl in spirit wolves from both sides, like the two scales.', cooldown: 320,
+      pose: 'bark', reach: [150, 900], flank: true,
       update(f, a, world) {
         plant(f);
-        if (a.frame === 10) {
-          const big = a.power > 1;
-          world.spawn({ owner: f, kind: 'gust', x: f.x + f.facing * 50, y: f.y - 80, vx: f.facing * 8,
-            w: 50, h: big ? 130 : 90, life: 70,
-            hit: { damage: (big ? 10 : 8) * a.power, knockback: 12, hitstun: 22, blockstun: 14, dir: f.facing } });
+        if ((a.power > 1 ? [10, 28] : [10]).includes(a.frame)) {
+          for (const dir of [1, -1]) {
+            world.spawn({ owner: f, kind: 'spiritWolf', x: dir > 0 ? -60 : WIDTH + 60, y: GROUND_Y - 26, vx: dir * 10,
+              w: 64, h: 44, life: 160, groundOnly: true,
+              hit: { damage: 4 * a.power, knockback: 7, hitstun: 20, blockstun: 10, dir } });
+          }
         }
-        return a.frame >= 24;
+        return a.frame >= (a.power > 1 ? 42 : 24);
       },
     }),
 
