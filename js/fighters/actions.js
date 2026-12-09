@@ -5,9 +5,13 @@
 
   const SLOTS = ['special1', 'special2'];
 
+  // A kick's box stretches with the fighter's kick reach (the Flamingo's long legs).
+  const reachOf = (f, move) => (move.name === 'heavy' && f.stats.kickReach !== 1
+    ? { ...move.box, w: move.box.w * f.stats.kickReach } : move.box);
+
   function startAttack(f, name) {
     const move = AR.MOVES[name];
-    f.attack = { move, frame: 0, hitbox: { box: move.box, hit: { ...move, melee: true }, connected: false } };
+    f.attack = { move, frame: 0, hitbox: { box: reachOf(f, move), hit: { ...move, melee: true }, connected: false } };
     f.state = 'attack';
   }
 
