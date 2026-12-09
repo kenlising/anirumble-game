@@ -24,7 +24,11 @@
       load() {
         const settings = AR.defaultSettings();
         try {
-          const saved = JSON.parse(storage?.getItem(KEY) || '{}');
+          const text = storage?.getItem(KEY);
+          // A first visit (storage works, nothing saved yet) starts on How to play;
+          // finishing it switches to vs CPU, which is then saved.
+          if (storage && text === null) settings.mode = 'tutorial';
+          const saved = JSON.parse(text || '{}');
           for (const [name, ok] of Object.entries(VALID)) if (ok(saved?.[name])) settings[name] = saved[name];
         } catch { /* damaged or blocked storage: use the defaults */ }
         last = JSON.stringify(settings);
