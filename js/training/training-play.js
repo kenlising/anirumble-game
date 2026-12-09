@@ -1,15 +1,13 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // The Training mode of the fight screen (see js/scenes/fight.js): practise on
-// a dummy. Nobody can be knocked out, the clock stands still, and health
-// refills once a combo is over. The pause menu sets what the dummy does
-// (stand, block, jump, or fight back like a Normal CPU) and can keep your
-// ultimate meter full. Training wins never go into the Fusion Dex (the match
-// never ends).
+// a dummy, under the practice rules (js/training/practice.js: nobody is
+// knocked out, the clock stands still, health refills). The pause menu sets
+// what the dummy does (stand, block, jump, or fight back like a Normal CPU)
+// and can keep your ultimate meter full.
 (function (AR) {
   'use strict';
 
   const { METER_MAX } = AR.config;
-  const REFILL_AFTER = 60; // frames after the dummy recovers before health refills
   const JUMP_EVERY = 70;   // the jumping dummy hops this often (frames)
   const HOLD_BLOCK = Object.freeze({ held: Object.freeze({ down: true }), pressed: Object.freeze({}) });
   const HOP = Object.freeze({ held: Object.freeze({ up: true }), pressed: Object.freeze({ up: true }) });
@@ -26,12 +24,7 @@
     const options = director.env.training || (director.env.training = { dummy: 'stand', fullMeter: false });
     const [me, dummy] = match.fighters;
     const cpu = AR.createController(AR.createCpu({ self: dummy, foe: me, battle: match.battle, level: 'normal', rand: director.env.rand }));
-    const fullTime = match.timer;
-    let calm = 0;       // frames since the dummy last reeled from a hit
-    let lastHit = null; // damage of the last hit on the dummy
-    let hp = dummy.hp;
-    for (const f of match.fighters) f.keepAlive = true; // health never drops below 1
-    match.battle.tags[1].text = 'DUMMY';
+    const practice = AR.createPractice(match);
 
     const actionName = () => AR.DUMMY_ACTIONS.find((a) => a.id === options.dummy).name;
     const cycle = () => {
@@ -69,22 +62,14 @@
         return true;
       },
       frame: (inputs) => [inputs[0], dummyInput(frames++)],
-      // Every frame: keep the clock still, note the last hit, refill health
-      // once a combo is over, and top up the meter if asked.
+      // Every frame: the practice rules, and top up the meter if asked.
       played() {
         if (match.phase !== 'fight') return;
-        match.timer = fullTime;
-        if (dummy.hp < hp) lastHit = Math.round(hp - dummy.hp);
-        hp = dummy.hp;
-        calm = dummy.state === 'hitstun' ? 0 : calm + 1;
-        if (calm >= REFILL_AFTER) {
-          for (const f of match.fighters) { f.hp = f.maxHp; f.poison = null; }
-          hp = dummy.hp;
-        }
+        practice.played();
         if (options.fullMeter && me.state !== 'special') me.meter = METER_MAX;
       },
       // A line under the timer: what the dummy does and the last hit's damage.
-      info: () => `TRAINING   Dummy: ${actionName()}${lastHit === null ? '' : `   Last hit: ${lastHit}`}`,
+      info: () => `TRAINING   Dummy: ${actionName()}${practice.lastHit === null ? '' : `   Last hit: ${practice.lastHit}`}`,
       problem: () => null,
       waiting: () => false,
       toSelect: () => director.go('select', { picks }),
