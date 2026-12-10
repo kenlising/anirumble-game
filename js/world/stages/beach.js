@@ -55,7 +55,7 @@
   AR.addStage({
     id: 'beach',
     name: 'Sunny Beach',
-    platform: { top: '#e8cfa4', side: '#b08a5e', under: '#7a5a38' }, // driftwood
+    platform: { kind: 'driftwood', top: '#e8cfa4', side: '#b08a5e', under: '#7a5a38' },
     paint(ctx, v) {
       S.sky(ctx, v, [[0, '#2f8fe0'], [0.6, '#7cc8ff'], [1, '#d8f1ff']]);
       S.disc(ctx, W * 0.62, 200, 50, '#fff6c8', 'rgba(255, 250, 210, 0.4)');
