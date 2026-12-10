@@ -61,7 +61,7 @@
     }),
     animal({
       id: 'monkey', name: 'Monkey', adjective: 'Cheeky', blurb: 'Tricky like the Monkey King. Slows enemy specials.',
-      stats: { hp: 95, power: 1, speed: 5.6, jump: 19 },
+      stats: { hp: 105, power: 1, speed: 5.6, jump: 19 },
       colors: { body: '#8b5e3c', belly: '#f2d4b0', accent: '#5a3a24', detail: '#5a3a24' },
       parts: ['monkeyTail', 'monkeyEars', 'monkeyFace'], signature: ['monkeyTail'],
       special: 'bananaPeel', trait: 'prankster', ult: ['Monkey King', 'Havoc'],
