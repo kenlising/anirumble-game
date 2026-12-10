@@ -53,6 +53,7 @@
   AR.addStage({
     id: 'temple',
     name: 'Zodiac Temple',
+    platform: { top: '#f2b544', side: '#8a6a7c', under: '#4a3a50' }, // stone with gold trim
     paint(ctx, v) {
       S.sky(ctx, v, [[0, '#0b0d2e'], [0.6, '#2a1850'], [1, '#5a2a5e']]);
       ctx.fillStyle = '#fff6d8';
