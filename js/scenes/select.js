@@ -25,7 +25,7 @@
     const cpuPicker = arcade ? null : AR.createCpuPicker(pickers[1], director.env.rand);
     const view = AR.createSelectView();
     // The 3D modes: the cards show each fighter's 3D model (js/render3d/preview-3d.js).
-    const in3d = settings.mode === 'rumble3d' || settings.mode === 'firstPerson';
+    const in3d = ['rumble3d', 'firstPerson', 'thirdPerson'].includes(settings.mode);
     const preview3d = in3d ? (director.env.create3dPreview || AR.create3dPreview)() : null;
     let countdown = null;
     const info = AR.createAbilityInfo(pickers, director.emit); // ability details on the cards
@@ -74,7 +74,7 @@
           director.go('arcade', { run: AR.createArcadeRun({ pick: myPick(), rand: director.env.rand }) });
         } else {
           director.go('fight', { picks: [myPick(), pickers[1].preview()], training, view3d: in3d,
-            firstPerson: settings.mode === 'firstPerson' });
+            firstPerson: settings.mode === 'firstPerson', thirdPerson: settings.mode === 'thirdPerson' });
         }
       },
       draw(ctx) {
