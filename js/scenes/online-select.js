@@ -68,8 +68,7 @@
     }
 
     function leave(reason = '') {
-      session.leave();
-      director.go('online', { reason });
+      director.go('online', session.handOff(reason));
     }
 
     function startFight(number, delay, chosen, stage) {
@@ -100,7 +99,7 @@
         frame++;
         view.tick();
         session.tick();
-        if (session.status === 'closed') return director.go('online', { reason: session.reason });
+        if (session.status === 'closed') return director.go('online', session.handOff(session.reason));
 
         for (const m of session.take((msg) => msg.t === 'sel' || msg.t === 'go')) {
           if (m.t === 'sel') { Object.assign(friend, state(m)); friendSkin = m.skin; }
