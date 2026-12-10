@@ -139,12 +139,12 @@
 
     // --- Fish (Pisces) ---
     fishTail: part('back', (ctx, R, c) => D.poly(ctx, [[-28, -72], [-76, -108], [-60, -72], [-76, -34]], c.accent)),
-    dorsalFin: part('mid', (ctx, R, c) => D.poly(ctx, [[-32, -94], [-30, -128], [-4, -108]], c.accent)),
+    fishFin: part('mid', (ctx, R, c) => D.poly(ctx, [[-32, -94], [-30, -128], [-4, -108]], c.accent)),
     fishLips: part('face', (ctx, { head: H }, c) => {
       D.ellipse(ctx, H.x + 29, H.y + 12, 7, 6, c.accent);
       D.stroke(ctx, c.accent, 2, (p) => p.arc(H.x - 10, H.y + 6, 13, -0.9, 0.9)); // gill
     }),
   };
 
-  AR.PARTS = Object.freeze({ ...AR.PARTS, ...WESTERN });
+  AR.PARTS = AR.addParts(AR.PARTS, WESTERN);
 })(window.AR = window.AR || {});
