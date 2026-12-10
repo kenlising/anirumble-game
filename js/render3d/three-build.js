@@ -5,6 +5,8 @@
 // of a smooth blend, and a dark ink outline, made by drawing a slightly bigger,
 // inside-out copy of each part behind it so only its edge shows. Tiny bits
 // (eyes, cheeks, nostrils, thin stripes) get no outline, so they stay clean.
+// Each animal part wears its coat (fur, feathers, scales...: js/render3d/coat-3d.js)
+// as a texture and as fine bumps, so it is not smooth like plastic.
 // Scenery uses flat shading (a toy, low-poly look). Shapes with the same colour
 // and look share one material, and spheres share one geometry, which keeps phones fast.
 (function (AR) {
@@ -16,7 +18,9 @@
   const UP = [0, 1, 0];
   const Z_AXIS = [0, 0, 1];
   const TUBE_STEPS = 16;
+  const FIN_TILE = 40;
   const TOON_STEPS = Object.freeze([150, 205, 255]); // the 3 shading steps, dark to light (of 255)
+  const COAT_BUMP = 1.2; // how deep a coat's strands and scales look
   AR.INK_3D = Object.freeze({ width: 2.4, color: AR.shapes3d.OUTLINE }); // outline thickness, game pixels
 
   // Whether a shape gets an outline: not eyes, cheeks or other tiny or flat bits.
@@ -30,7 +34,7 @@
     return true; // fins
   };
 
-  // Materials by colour and look. toon: an animal's cartoon shading; flat: scenery;
+  // Materials by colour and look. toon: an animal's cartoon shading (coat: its texture); flat: scenery;
   // glow: lit-up things (sun, lanterns, eyes); under: never hides what is drawn
   // after it (the platforms, which fighters pass in front of).
   AR.createMaterials3d = function (T) {
@@ -45,14 +49,37 @@
       }
       return steps;
     };
-    const build = (color, { flat, glow, under, toon }) => {
+    // Each coat as a tiling texture, made once (grey: it darkens the colour where the picture is dark).
+    const coats = new Map();
+    const coatTexture = (kind) => {
+      if (!coats.has(kind)) {
+        const grey = AR.coatPixels(kind);
+        const rgba = new Uint8Array(grey.length * 4);
+        grey.forEach((g, i) => rgba.set([g, g, g, 255], i * 4));
+        const tex = new T.DataTexture(rgba, AR.COAT_SIZE, AR.COAT_SIZE, T.RGBAFormat);
+        tex.wrapS = T.RepeatWrapping;
+        tex.wrapT = T.RepeatWrapping;
+        tex.repeat.set(...AR.COAT_REPEAT[kind]);
+        tex.magFilter = T.LinearFilter;
+        tex.minFilter = T.LinearMipmapLinearFilter;
+        tex.generateMipmaps = true;
+        tex.needsUpdate = true;
+        coats.set(kind, tex);
+      }
+      return coats.get(kind);
+    };
+    const build = (color, { flat, glow, under, toon, coat }) => {
       if (glow) return new T.MeshBasicMaterial({ color, fog: false });
+      if (toon && coat) {
+        const tex = coatTexture(coat);
+        return new T.MeshToonMaterial({ color, gradientMap: toonSteps(), map: tex, bumpMap: tex, bumpScale: COAT_BUMP });
+      }
       if (toon) return new T.MeshToonMaterial({ color, gradientMap: toonSteps() });
       return new T.MeshLambertMaterial({ color, flatShading: flat, depthWrite: !under });
     };
-    const get = (color, { flat = false, glow = false, under = false, toon = false } = {}) => {
-      const key = `${color}|${flat}|${glow}|${under}|${toon}`;
-      if (!made.has(key)) made.set(key, build(color, { flat, glow, under, toon }));
+    const get = (color, { flat = false, glow = false, under = false, toon = false, coat = null } = {}) => {
+      const key = `${color}|${flat}|${glow}|${under}|${toon}|${coat}`;
+      if (!made.has(key)) made.set(key, build(color, { flat, glow, under, toon, coat }));
       return made.get(key);
     };
     // The outline: dark, and only its inside (back faces) drawn.
@@ -69,6 +96,8 @@
         made.clear();
         steps?.dispose();
         steps = null;
+        for (const tex of coats.values()) tex.dispose();
+        coats.clear();
       },
     };
   };
@@ -175,7 +204,10 @@
     },
     fin(T, s, mat, geo, flat, ink) {
       const outline = new T.Shape(s.pts.map(([x, y]) => new T.Vector2(x, y)));
-      const m = new T.Mesh(geo.keep(new T.ExtrudeGeometry(outline, { depth: s.depth, bevelEnabled: false })), mat);
+      const shape = geo.keep(new T.ExtrudeGeometry(outline, { depth: s.depth, bevelEnabled: false }));
+      const uv = shape.attributes.uv;
+      for (let i = 0; i < uv.array.length; i++) uv.array[i] /= FIN_TILE; // its coat tiles once per FIN_TILE pixels
+      const m = new T.Mesh(shape, mat);
       m.position.set(0, 0, s.z - s.depth / 2);
       if (ink) { // the same outline, bevelled out by the ink's width on every side
         const bevel = { depth: s.depth, bevelEnabled: true, bevelThickness: W(), bevelSize: W(), bevelSegments: 1 };
