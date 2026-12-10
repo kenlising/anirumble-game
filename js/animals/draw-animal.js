@@ -297,14 +297,26 @@
     ctx.beginPath(); ctx.ellipse(x + 8, y + 10, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill(); // a rosy cheek
   }
 
-  const drawLayer = (ctx, look, layer, f) => {
-    for (const { part, colors } of look.layers[layer]) part.draw(ctx, RIG, f.flash > 0 ? FLASH : colors, f);
+  // Each part, swaying about its root if it is a loose one (js/animals/sway.js).
+  const drawLayer = (ctx, look, layer, f, sway) => {
+    for (const { part, colors, name } of look.layers[layer]) {
+      const loose = AR.PART_SWAY_2D[name];
+      if (loose) {
+        ctx.save();
+        ctx.translate(loose.root[0], loose.root[1]);
+        ctx.rotate(-sway[loose.kind].z * loose.gain); // the swing is anticlockwise in the picture; y is down here
+        ctx.translate(-loose.root[0], -loose.root[1]);
+      }
+      part.draw(ctx, RIG, f.flash > 0 ? FLASH : colors, f);
+      if (loose) ctx.restore();
+    }
   };
 
   AR.drawAnimal = function (ctx, f) {
     const { look } = f;
     const c = f.flash > 0 ? FLASH : look.colors;
     const p = poseOf(f);
+    const sway = AR.sway(f); // loose parts on their springs
     const build = AR.buildOf(look.animal);
     const plain = f.flash > 0; // flashing white: no shading
 
@@ -315,7 +327,7 @@
     ctx.translate(0, p.bob);
     if (p.spin) { ctx.translate(0, -75); ctx.rotate(p.spin); ctx.translate(0, 75); }
 
-    drawLayer(ctx, look, 'back', f);
+    drawLayer(ctx, look, 'back', f, sway);
     if (build.coil) drawCoil(ctx, p, c);
     else drawLegs(ctx, p, c, build);
     if (p.both) drawFarArm(ctx, p, c, build);
@@ -326,13 +338,13 @@
     D.ellipse(ctx, RIG.body.x + 10, RIG.body.y + 6, 18, 28, c.belly);
     drawMarks(ctx, f, 'body', p);
     drawBandages(ctx, f, 'body', p);
-    drawLayer(ctx, look, 'mid', f);
+    drawLayer(ctx, look, 'mid', f, sway);
     if (p.raised) drawArm(ctx, p, c, build);
     D.ellipse(ctx, RIG.head.x, RIG.head.y, RIG.head.r, RIG.head.r, c.body);
     if (!plain) shade(ctx, RIG.head.x, RIG.head.y, RIG.head.r, RIG.head.r);
     drawMarks(ctx, f, 'head', p);
     if (!look.ownEyes) drawEye(ctx, f);
-    drawLayer(ctx, look, 'face', f);
+    drawLayer(ctx, look, 'face', f, sway);
     drawBandages(ctx, f, 'head', p);
     if (!p.raised) drawArm(ctx, p, c, build);
 
