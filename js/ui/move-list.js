@@ -25,6 +25,10 @@
       const basics = touch ? 'Stick: move, push up to jump.  Hold BLOCK.'
         : `${key('light')} punch   ${key('heavy')} kick   ${key('down')} block   ${key('up')} jump`;
       D.text(ctx, basics, box.x + PAD, y, { ...left, size: 14, fill: DIM });
+      y += 18;
+      const aimed = touch ? 'Stick up or down while you hit: high or low.'
+        : `Hold ${key('up')}: uppercut, high kick.  ${key('down')}: low jab, sweep.`;
+      D.text(ctx, aimed, box.x + PAD, y, { ...left, size: 14, fill: DIM });
     }
     for (const row of AR.describeFighter(f)) {
       y += 30;
