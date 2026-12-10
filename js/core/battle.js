@@ -16,6 +16,7 @@
   AR.KO_FLASH = KO_FLASH;
   const COMBO_SOUND_FROM = 3; // combos this long make a rising sound
   const FIRST_HIT_COLOR = '#ffd23c';
+  const INJURY_COLOR = '#ff6b6b'; // HURT LEG!, CRACKED RIBS!, DAZED!
 
   // Centre of where two boxes overlap: where the hit visibly lands.
   function contact(a, b) {
@@ -78,7 +79,15 @@
         events.emit('hit', { result, heavy: false, ko: false });
         return;
       }
-      if (result !== 'block') scored(def, before);
+      if (result !== 'block') {
+        scored(def, before);
+        // The hit hurts the part it landed on, and may injure it (js/combat/injuries.js).
+        const injured = AR.injuries.hurt(def, hit, before.hp - def.hp, at.y);
+        if (injured) {
+          labelAt(def, `${AR.INJURIES[injured].name}!`, { color: INJURY_COLOR, size: 30 });
+          events.emit('injury', { injury: injured });
+        }
+      }
       if (def.state === 'ko') {
         effects.burst(at.x, at.y, 'ko');
         battle.shake = Math.max(battle.shake, KO_SHAKE);
@@ -128,7 +137,7 @@
       if (f.state === before) return;
       if (f.state === 'air' && f.vy < 0) events.emit('jump');
       else if (f.state === 'dash') events.emit('dash');
-      else if (f.state === 'attack') events.emit('swing', { heavy: f.attack.move === AR.MOVES.heavy });
+      else if (f.state === 'attack') events.emit('swing', { heavy: f.attack.move.kind === 'kick' });
       else if (f.state === 'special' && !f.action.armor) events.emit('special', { skill: f.action.skill.name });
     }
 
