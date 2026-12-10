@@ -17,7 +17,7 @@
   AR.drawMoveList = function (ctx, f, box, { keys, tag = '', touch = false, color, scheme = null }) {
     const left = { align: 'left' };
     const key = (action) => AR.controlLabel(action, touch, scheme);
-    const fp = scheme === 'firstPerson';
+    const fp = scheme === 'roam'; // first or third person: walking round the foe
     D.panel(ctx, box.x, box.y, box.w, box.h, 'rgba(29, 10, 16, 0.94)');
     let y = box.y + 34;
     D.text(ctx, `${f.name}${tag ? `  ${tag}` : ''}`, box.x + PAD, y, { ...left, size: 22, fill: color });
