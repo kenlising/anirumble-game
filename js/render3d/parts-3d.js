@@ -8,6 +8,7 @@
   'use strict';
 
   const { ball, cone, tube, ring, fin, onHead, at2d, pair, band, bodySurfaceZ, OUTLINE, WHITE } = AR.shapes3d;
+  const { surface, eye } = AR.faceKit3d;
 
   // A part whose shapes all hang off `bone` (unless a shape says otherwise).
   AR.part3d = (bone, build) => (c) => Object.freeze(build(c).map((s) => (s.bone ? s : Object.freeze({ ...s, bone }))));
@@ -62,11 +63,11 @@
     // --- Frog ---
     frogSpots: P('body', (c) => pair((s) => [[-18, 96, 7], [6, 52, 6], [-22, 58, 5], [12, 94, 5]]
       .map(([x, y, r]) => ball([x, y, bodySurfaceZ(x, y, s)], [r, r, 2.5], c.accent)))),
-    bigEyes: P('head', (c) => pair((s) => [
-      ball(onHead(2, -24, s * 12), 13, c.body),
-      ball(onHead(6, -25, s * 17), 8, WHITE),
-      ball(onHead(10, -25, s * 22), 4, OUTLINE, { show: 'eyes' }),
-    ])),
+    // Bulging golden eyes on top of the head, with a sideways bar pupil (like a real frog's).
+    bigEyes: P('head', (c) => pair((s) => {
+      const bulge = surface(onHead(2, -24, s * 12), 13);
+      return [ball(bulge.at, 13, c.body), ...eye(bulge, [0.5, 0.25, 0.83 * s], 'bar', 1.3)];
+    })),
     wideMouth: P('head', () => [tube([onHead(18, 10, 22), onHead(29, 6, 10), onHead(31, 6, 0), onHead(29, 6, -10), onHead(18, 10, -22)], 1.5, OUTLINE)]),
 
     // --- Porcupine ---
