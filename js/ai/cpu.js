@@ -15,6 +15,10 @@
   const WARY_FRAMES = 40;   // after seeing an attack, expect another for this long
   const GUARD_LIMIT = 0.6;  // stop blocking once the guard is this worn (it would break)
   const DASH_RANGE = 380;   // farther than this, it may dash in
+  const HIGHER = 40;        // a foe standing this much higher is up on a platform
+  const CHASE_UP = 220;     // jump up after a foe on a platform this close
+  const CHASE_DOWN = 360;   // drop off a platform after a foe below this close
+  const CHASE = 0.15;       // how often it follows a foe up or down (plus twice the level's jumpiness)
 
   // Where a special works best against this foe (Mimic depends on what it copies).
   const reachOf = (skillId, foe) => AR.SPECIALS[skillId].reachAgainst?.(foe) ?? AR.SPECIALS[skillId].reach;
@@ -34,7 +38,7 @@
     let sinceAttack = Infinity; // frames since the CPU last saw its foe attack
 
     function see() {
-      memory.push({ x: foe.x, attacking: foe.state === 'attack' || foe.state === 'special',
+      memory.push({ x: foe.x, y: foe.y, grounded: foe.grounded, attacking: foe.state === 'attack' || foe.state === 'special',
         blocking: foe.state === 'block' || foe.state === 'blockstun' });
       if (memory.length > L.reaction) memory.shift();
       sinceAttack = memory[0].attacking ? 0 : sinceAttack + 1;
@@ -71,6 +75,15 @@
         && dist >= CLOSE && dist < reachOf(self.skills[s], foe)[0]);
       if (backOff && rand() < L.special) return { move: -toward };
 
+      // Platforms: follow a foe up onto one, or drop down after a foe below.
+      const chase = CHASE + L.jump * 2;
+      if (self.grounded && seen.grounded && seen.y < self.y - HIGHER && dist < CHASE_UP && rand() < chase) {
+        return { move: toward, tap: 'up' };
+      }
+      if (self.platform != null && seen.y > self.y + HIGHER && dist < CHASE_DOWN && rand() < chase) {
+        return { move: 0, drop: true };
+      }
+
       if (dist < CLOSE) {
         if (rand() < L.attack) return { move: 0, tap: rand() < 0.6 ? 'light' : 'heavy' };
         return { move: rand() < L.retreat ? -toward : 0 };
@@ -86,10 +99,13 @@
       if (frame++ % L.think === 0) {
         plan = choose(seen);
         tap = plan.tap || null;
-        script = plan.dash ? [0, plan.dash, 0, plan.dash] : [];
+        // A dash is right, let go, right; a drop is down, let go, down (tapped twice).
+        script = plan.dash ? [0, plan.dash, 0, plan.dash].map((move) => ({ move }))
+          : plan.drop ? [{ down: true }, {}, { down: true }, {}] : [];
       }
-      const move = script.length ? script.shift() : plan.move;
-      const held = { left: move < 0, right: move > 0, down: Boolean(plan.block) };
+      const step = script.length ? script.shift() : { move: plan.move, down: Boolean(plan.block) };
+      const move = step.move || 0;
+      const held = { left: move < 0, right: move > 0, down: Boolean(step.down) };
       if (tap) { held[tap] = true; tap = null; } // a tap is held for one frame only
       return held;
     };
