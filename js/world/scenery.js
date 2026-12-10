@@ -74,10 +74,12 @@
       ctx.stroke();
     },
 
-    // The floating platforms (AR.config.PLATFORMS), in the stage's own colours:
-    // a slab with a bright top edge, a darker underside and a dark outline so
-    // they read clearly against any background.
-    platforms(ctx, { top, side, under, outline = '#2b0f15' }) {
+    // The floating platforms (AR.config.PLATFORMS), in the stage's own style
+    // (look.kind: planks, driftwood, ice, stone or coral) and colours: a slab with
+    // a bright top edge, a darker underside and a dark outline so they read
+    // clearly against any background, plus that style's details.
+    platforms(ctx, look) {
+      const { top, side, under, outline = '#2b0f15' } = look;
       for (const p of AR.config.PLATFORMS) {
         const w = p.x2 - p.x1;
         ctx.fillStyle = outline;
@@ -88,7 +90,7 @@
         ctx.fillRect(p.x1, p.y, w, 7);
         ctx.fillStyle = under;
         ctx.fillRect(p.x1, p.y + 15, w, 6);
-        for (let x = p.x1 + 40; x < p.x2 - 20; x += 60) ctx.fillRect(x, p.y + 7, 3, 8); // planks / blocks
+        (PLATFORM_DETAILS[look.kind] || PLATFORM_DETAILS.planks)(ctx, p, look, outline);
       }
     },
 
@@ -105,6 +107,43 @@
       return ((((x + v.x + margin) % span) + span) % span) - v.x - margin;
     },
   });
+
+  // Each platform style's details, drawn on the plain slab (p: the platform).
+  const PLATFORM_DETAILS = {
+    planks(ctx, p, { under }) { // board gaps with a nail each side
+      ctx.fillStyle = under;
+      for (let x = p.x1 + 40; x < p.x2 - 20; x += 60) {
+        ctx.fillRect(x, p.y + 7, 3, 8);
+        ctx.fillRect(x - 8, p.y + 9, 2, 2);
+        ctx.fillRect(x + 9, p.y + 9, 2, 2);
+      }
+    },
+    driftwood(ctx, p, { side, under }, outline) { // rounded log ends and rope ties
+      for (const x of [p.x1, p.x2]) AR.draw.circle(ctx, x, p.y + 10, 11, outline);
+      for (const x of [p.x1, p.x2]) AR.draw.circle(ctx, x, p.y + 10, 8, side);
+      ctx.fillStyle = under;
+      for (const x of [p.x1 + 30, p.x2 - 36]) ctx.fillRect(x, p.y, 6, 21);
+    },
+    ice(ctx, p, { side }) { // icicles hanging under
+      ctx.fillStyle = side;
+      for (let x = p.x1 + 12, i = 0; x < p.x2 - 8; x += 26, i++) {
+        ctx.beginPath();
+        ctx.moveTo(x - 5, p.y + 21);
+        ctx.lineTo(x + 5, p.y + 21);
+        ctx.lineTo(x, p.y + 30 + (i % 3) * 6);
+        ctx.fill();
+      }
+    },
+    stone(ctx, p, { under }) { // block seams
+      ctx.fillStyle = under;
+      for (let x = p.x1 + 50; x < p.x2 - 20; x += 50) ctx.fillRect(x, p.y + 7, 3, 14);
+    },
+    coral(ctx, p, { top, under }) { // bumps on top and little branches under
+      for (let x = p.x1 + 14, i = 0; x < p.x2 - 8; x += 34, i++) AR.draw.circle(ctx, x, p.y + 1, 6 + (i % 2) * 2, top);
+      ctx.fillStyle = under;
+      for (let x = p.x1 + 30; x < p.x2 - 20; x += 56) ctx.fillRect(x, p.y + 21, 4, 10);
+    },
+  };
 
   // Each stage file adds itself here; js/world/stages.js looks them up.
   AR.addStage = (stage) => { AR.STAGES = Object.freeze([...(AR.STAGES || []), Object.freeze(stage)]); };
