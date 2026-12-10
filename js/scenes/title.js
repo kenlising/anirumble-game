@@ -1,7 +1,8 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Title screen: the logo, two showcase fusions that change every few seconds,
-// the mode/difficulty/stage menu and "press punch to start". The background
-// shows the chosen stage (or the last one seen, for Random).
+// and the menu as buttons (js/menus/options.js): the kinds of play first, then
+// that kind's modes and settings, with a line saying what the picked button does.
+// The background shows the chosen stage (or the last one seen, for Random).
 (function (AR) {
   'use strict';
 
@@ -9,8 +10,9 @@
   const D = AR.draw;
   const SWAP_FRAMES = 180;
   const SELECTED = '#5ad8ff';
-  const ROW_Y = 322;   // first menu row
-  const ROW_GAP = 42;
+  const SOFT = '#f6d9a0';
+  const FILL = { on: 'rgba(90, 216, 255, 0.4)', off: 'rgba(43, 15, 21, 0.78)', back: 'rgba(43, 15, 21, 0.55)' };
+  const ABOUT_Y = 600;
   const SHOWCASE = [
     [{ base: 'pig', extra: 'chicken' }, { base: 'lion', extra: 'shark' }],
     [{ base: 'turtle', extra: 'porcupine' }, { base: 'frog', extra: 'snake' }],
@@ -21,14 +23,6 @@
   // The screen each mode starts on.
   const STARTS = { cpu: 'select', rumble3d: 'select', arcade: 'select', training: 'select', online: 'online', dex: 'dex' };
 
-  function rowText(row, settings, progress) {
-    if (row === 'mode' && settings.mode === 'dex') return `FUSION DEX (${progress.found()}/${progress.total()})`;
-    if (row === 'mode') return AR.MODES.find((m) => m.id === settings.mode).name;
-    if (row === 'sound') return `Sound: ${settings.sound ? 'On' : 'Off'}`;
-    if (row === 'stage') return `Stage: ${AR.stageChoiceName(settings.stage ?? 'random')}`;
-    return `CPU: ${AR.CPU_LEVELS[settings.level].name}`;
-  }
-
   AR.SCENES.title = function (director) {
     const { settings } = director.env;
     const showcase = AR.createShowcase();
@@ -37,30 +31,49 @@
     let frame = 0;
     const preview = () => { if (settings.stage && settings.stage !== 'random') director.env.arena.use(settings.stage); };
     preview();
-    const start = () => {
-      director.emit('menuPick');
-      if (settings.mode === 'tutorial') director.go('fight', { picks: AR.TUTORIAL_PICKS, tutorial: true });
-      else director.go(STARTS[settings.mode]);
+    const start = (mode) => {
+      if (mode === 'tutorial') director.go('fight', { picks: AR.TUTORIAL_PICKS, tutorial: true });
+      else director.go(STARTS[mode]);
     };
+    // What a button press did: a sound, and maybe a new screen.
+    function act(result) {
+      if (!result) return;
+      if (result.start) { director.emit('menuPick'); start(result.start); return; }
+      director.emit({ open: 'menuPick', back: 'menuBack', change: 'menuMove', move: 'menuMove' }[result]);
+      preview();
+    }
+    const goBack = () => act(menu.back() ? 'back' : null);
+    const touch = () => director.env.touch?.active;
+
+    function drawButton(ctx, b, on) {
+      const text = AR.titleButtonText(b, settings, `${progress.found()}/${progress.total()} found`);
+      D.panel(ctx, b.x, b.y, b.w, b.h, on ? FILL.on : b.kind === 'back' ? FILL.back : FILL.off);
+      if (on) { // a bright ring round the picked button
+        ctx.beginPath();
+        ctx.roundRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6, 18);
+        ctx.strokeStyle = SELECTED;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      const cx = b.x + b.w / 2;
+      if (typeof text === 'string') return D.text(ctx, text, cx, b.y + b.h / 2 + 8, { size: 22, fill: on ? SELECTED : undefined });
+      const big = b.h > 85;
+      D.text(ctx, text.label, cx, b.y + (big ? 42 : 36), { size: big ? 32 : 28, fill: on ? SELECTED : undefined });
+      D.text(ctx, text.sub, cx, b.y + (big ? 72 : 62), { size: 17, fill: SOFT });
+    }
 
     return {
       menu,
-      // Touch: tap a setting to change it, anywhere else to start.
-      tap(x, y) {
-        const row = Math.round((y - (ROW_Y - 12)) / ROW_GAP);
-        const onRow = Math.abs(x - W / 2) < 300 && Math.abs(y - (ROW_Y - 12 + row * ROW_GAP)) < 24;
-        if (!onRow || row < 0 || row >= menu.rows().length) return start();
-        menu.tapRow(row);
-        preview();
-        director.emit('menuMove');
-      },
+      tap(x, y) { act(menu.tap(x, y)); },
+      // Esc goes back a page (on touch screens the page's own BACK button does).
+      get escape() { return menu.page === 'main' || touch() ? undefined : goBack; },
       update(inputs) {
         frame++;
         showcase.tick();
         for (const { pressed } of inputs) {
-          const before = `${menu.row} ${JSON.stringify(settings)}`;
-          if (menu.handle(pressed) === 'start') return start();
-          if (`${menu.row} ${JSON.stringify(settings)}` !== before) director.emit('menuMove');
+          const result = menu.handle(pressed);
+          act(result);
+          if (result?.start) return;
         }
         preview();
       },
@@ -75,22 +88,17 @@
           D.text(ctx, f.name, x, GROUND_Y + 50, { size: 26 });
         });
 
-        D.text(ctx, 'AniRumble', W / 2, 200, { size: 120 });
-        D.text(ctx, 'Fuse two animals. Rumble!', W / 2, 260, { size: 30, fill: SELECTED });
+        const page = AR.TITLE_PAGES[menu.page];
+        D.text(ctx, 'AniRumble', W / 2, 190, { size: 120 });
+        if (page.title) D.text(ctx, page.title, W / 2, 284, { size: 30, fill: SELECTED });
+        else D.text(ctx, 'Fuse two animals. Rumble!', W / 2, 250, { size: 30, fill: SELECTED });
 
-        menu.rows().forEach((row, i) => {
-          const on = i === menu.row;
-          const text = on ? `<  ${rowText(row, settings, progress)}  >` : rowText(row, settings, progress);
-          D.text(ctx, text, W / 2, ROW_Y + i * ROW_GAP, { size: 30, fill: on ? SELECTED : undefined });
-        });
-        const touch = director.env.touch?.active;
-        const hint = touch ? 'Tap a setting to change it' : 'W/S or arrows: choose     A/D or arrows: change';
-        D.text(ctx, hint, W / 2, 492, { size: touch ? 22 : 16, fill: '#f6d9a0' });
-        if (frame % 60 < 42) {
-          const prompt = touch ? 'Tap anywhere to start' : `Press ${AR.keyLabel('light')} to start`;
-          D.text(ctx, prompt, W / 2, 548, { size: 34 });
-        }
-        D.text(ctx, 'Free to play. No ads, no accounts, nothing collected.', W / 2, H - 34, { size: 15, fill: '#f6d9a0' });
+        menu.buttons().forEach((b, i) => drawButton(ctx, b, i === menu.focus));
+        D.text(ctx, menu.focused().about, W / 2, ABOUT_Y, { size: 20 });
+        const back = menu.page === 'main' ? '' : `    ${AR.keyLabel('heavy')} or Esc: back`;
+        const hint = touch() ? 'Tap a button' : `Arrows: move    ${AR.keyLabel('light')}: choose${back}`;
+        D.text(ctx, hint, W / 2, ABOUT_Y + 30, { size: 16, fill: SOFT });
+        D.text(ctx, 'Free to play. No ads, no accounts, nothing collected.', W / 2, H - 34, { size: 15, fill: SOFT });
         D.text(ctx, AR.COPYRIGHT, W / 2, H - 12, { size: 13, fill: '#c9b8a8' });
       },
     };
