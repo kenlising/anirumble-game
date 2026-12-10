@@ -48,6 +48,16 @@
   // A point just on the head's skin, from the 2D drawings' offsets (dx forward,
   // dy down), on side `side` (+1 near the camera, -1 far): for stripes and slits.
   const onHeadSkin = (dx, dy, side = 1) => onHead(dx, dy, side * Math.sqrt(Math.max(0, (RIG.head.r + 0.6) ** 2 - dx * dx - dy * dy)));
+  // A flat patch lying on the head's skin there (eardrums, markings).
+  const onHeadPatch = (dx, dy, side, r, color) => {
+    const at = onHeadSkin(dx, dy, side);
+    return S.ball(at, r, color, { face: [at[0] - RIG.head.x, at[1] - RIG.head.y, at[2]], ink: false });
+  };
+  // Thin dark lines (whiskers, mouths) and tiny dark dots (nostrils), with no outline.
+  const line = (pts, r = 0.9) => S.tube(pts, r, OUTLINE, { ink: false });
+  const dot = (at, r = 1.3) => S.ball(at, r, OUTLINE, { ink: false });
+  // A colour made darker (k < 1) or lighter (k > 1): for nose pads, wrinkles and tips.
+  const darker = (color, k) => AR.color.adjust(color, (h) => ({ ...h, l: Math.min(1, h.l * k) }));
 
   // How far out the body's surface is at (x, y), on side `side` (+1 near, -1 far).
   function bodySurfaceZ(x, y, side = 1) {
@@ -84,5 +94,5 @@
   const maneLocks = (colors) => swing('hair', onHead(-14, -22), MANE.map(([dx, dy, rot], i) =>
     S.ball(onHead(dx, dy), [9 + (i % 2) * 2, 17, 10], colors[i % colors.length], { rot: [0, 0, rot] })), 0, 0.6);
 
-  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
+  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, onHeadPatch, line, dot, darker, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
 })(window.AR = window.AR || {});
