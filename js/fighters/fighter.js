@@ -30,6 +30,7 @@
       state: 'idle', attack: null, action: null, actionQueue: [], stun: 0, flash: 0, age: 0,
       cooldowns: { special1: 0, special2: 0 }, poison: null, guard: 0, guardRest: 0, dash: null, lastTap: null,
       platform: null, drop: 0, lastDown: null, squat: 0,
+      cheer: null, // frames since winning the round (the victory animation, js/animals/victory.js)
     });
     AR.injuries.heal(f);
     return f;
