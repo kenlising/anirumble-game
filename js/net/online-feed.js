@@ -16,9 +16,10 @@
     return h;
   }
 
-  // What both games must agree on: health, positions, states, meters.
+  // What both games must agree on: health, positions, states, meters, and
+  // which platform each stands on (and whether it is dropping through one).
   AR.fightFingerprint = (fighters) =>
-    hash(fighters.map((f) => [f.hp, f.x, f.y, f.vx, f.vy, f.state, f.meter, f.guard].join(',')).join('|'));
+    hash(fighters.map((f) => [f.hp, f.x, f.y, f.vx, f.vy, f.state, f.meter, f.guard, f.platform ?? -1, f.drop ?? 0].join(',')).join('|'));
 
   // fight: this fight's number (both games count fights the same way).
   AR.createOnlineFeed = function ({ session, fight, delay, fingerprint }) {
