@@ -28,14 +28,13 @@
       shapes: Object.freeze(shapes),
       // Limb colours: legs and arms in the body colour, with feet in the accent.
       limbs: Object.freeze({ leg: c.body, foot: c.accent, arm: c.body, hand: c.body }),
+      // Its own feet and hands (hooves, paws, bird feet...) and limb thickness (builds-3d.js).
+      ends: AR.limbEnds3d(look),
     });
   };
 
-  const LEG_R = 8.5;   // short, chubby limbs
-  const ARM_R = 7.5;
   const REST_HAND = Object.freeze([22, 72]);
   const GUARDING = new Set(['block', 'blockstun']);
-  AR.LIMB_SIZES = Object.freeze({ LEG_R, ARM_R, FOOT: [12, 7, 10], HAND: 10 });
 
   // From a 2D pose point [x, y down] to 3D (y up) at depth z.
   const up = ([x, y], z) => [x, -y, z];
@@ -46,8 +45,7 @@
     // Legs: far one (index 0) and near one (index 1, the one that kicks).
     const legs = R.hips.map((hx, i) => {
       const side = i === 0 ? -1 : 1;
-      let foot = p.tuck ? [hx + 10, -16] : [hx + p.swing * side, 0];
-      if (p.kick && i === 1) foot = p.kick;
+      const foot = AR.animalFoot(p, hx, i);
       const z = side * RIG.hipZ;
       return Object.freeze({ from: [hx * 0.4, RIG.hipY, z], to: up(foot, z) });
     });
