@@ -21,7 +21,7 @@
   ];
 
   // The screen each mode starts on.
-  const STARTS = { cpu: 'select', rumble3d: 'select', arcade: 'select', training: 'select', online: 'online', dex: 'dex' };
+  const STARTS = { cpu: 'select', rumble3d: 'select', firstPerson: 'select', arcade: 'select', training: 'select', online: 'online', dex: 'dex' };
 
   AR.SCENES.title = function (director) {
     const { settings } = director.env;
@@ -58,7 +58,8 @@
       const cx = b.x + b.w / 2;
       if (typeof text === 'string') return D.text(ctx, text, cx, b.y + b.h / 2 + 8, { size: 22, fill: on ? SELECTED : undefined });
       const big = b.h > 85;
-      D.text(ctx, text.label, cx, b.y + (big ? 42 : 36), { size: big ? 32 : 28, fill: on ? SELECTED : undefined });
+      const narrow = b.w < 250; // three across: a smaller name, so FIRST PERSON fits
+      D.text(ctx, text.label, cx, b.y + (big ? 42 : 36), { size: big ? 32 : narrow ? 23 : 28, fill: on ? SELECTED : undefined });
       D.text(ctx, text.sub, cx, b.y + (big ? 72 : 62), { size: 17, fill: SOFT });
     }
 
