@@ -22,7 +22,7 @@
 
     // Wear the guard by one blocked hit. Returns true when it breaks.
     wear(def, hit) {
-      def.guard += AR.guard.wearOf(hit);
+      def.guard += AR.guard.wearOf(hit) * (def.guardWear || 1); // cracked ribs wear it faster
       def.guardRest = 0;
       if (def.guard < MAX) return false;
       def.guard = 0;
