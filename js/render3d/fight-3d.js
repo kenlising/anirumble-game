@@ -14,6 +14,8 @@
 // (js/render3d/roam-3d.js), and the view bobs as you walk and leans as you sidestep.
 // Winning a round, the view leaves the player's head and swings round in front
 // to watch them celebrate (js/animals/victory.js), until the next round.
+// thirdPerson: the same walking round, but seen from just behind player 1,
+// whose whole animal shows in front (camera-3d.js behind()).
 // Three.js loads on first use (three-loader.js); until it has, or if this
 // device can't draw 3D (no WebGL), draw() returns false and the fight is
 // drawn in 2D instead, with a note saying why.
@@ -36,13 +38,15 @@
   });
 
   // match: the fight to show; stageId: its stage; load: gets THREE (tests pass a fake).
-  AR.create3dFight = function ({ match, stageId, doc = document, load = AR.loadThree, firstPerson = false }) {
+  AR.create3dFight = function ({ match, stageId, doc = document, load = AR.loadThree, firstPerson = false, thirdPerson = false }) {
     let state = 'loading';
     let built = null;
     let cam = CAM.target(match.fighters);
-    let eyes = null; // first person: { from, to }, eased
+    let eyes = null; // first or third person: the camera's { from, to }, eased
     let disposed = false;
-    const roam = firstPerson ? AR.createRoam() : null;
+    const roaming = firstPerson || thirdPerson; // walking round the foe
+    const fov = firstPerson ? CAM.EYES.fov : thirdPerson ? CAM.BEHIND.fov : CAM.FOV;
+    const roam = roaming ? AR.createRoam() : null;
     let strafing = 0; // this frame's sidestep: -1, 0 or 1
     let lean = 0;
     let stride = 0;   // walking, for the bob
@@ -51,8 +55,8 @@
     function build(T) {
       const renderer = AR.renderer3d(T, doc); // shared with the menu previews (renderer-3d.js)
       const geo = AR.createGeometries3d(T);
-      const stage = AR.createStage3d(T, stageId, doc, geo, { roam: firstPerson });
-      const camera = new T.PerspectiveCamera(firstPerson ? CAM.EYES.fov : CAM.FOV, W / H, firstPerson ? 0.05 : 0.1, 200);
+      const stage = AR.createStage3d(T, stageId, doc, geo, { roam: roaming });
+      const camera = new T.PerspectiveCamera(fov, W / H, roaming ? 0.05 : 0.1, 200);
       const rigs = match.fighters.map((f) => AR.createRig3d(T, f, geo));
       for (const rig of rigs) stage.scene.add(rig.root, rig.shadow);
       if (firstPerson) rigs[0].firstPerson(true);
@@ -98,14 +102,15 @@
     function aimEyes(camera) {
       const [me, foe] = match.fighters;
       const watching = iWon();
-      if (watching !== cheering > 0) built.rigs[0].firstPerson(!watching); // show our own body while watching it
+      if (firstPerson && watching !== cheering > 0) built.rigs[0].firstPerson(!watching); // show our own body while watching it
       cheering = watching ? cheering + 1 : 0;
       if (watching && eyes) return watchCheer(camera, me);
       const walking = me.grounded && (me.state === 'walk' || strafing !== 0);
       if (walking) stride += BOB.step;
       const bob = walking ? Math.abs(Math.sin(stride)) * (strafing ? BOB.side : BOB.walk) : 0;
-      const goal = CAM.eyes(me, foe, AR.animalPose(me).bob + bob);
-      const ease = (a, b) => a.map((v, i) => v + (b[i] - v) * CAM.EYES.ease);
+      const goal = firstPerson ? CAM.eyes(me, foe, AR.animalPose(me).bob + bob) : CAM.behind(me, foe, bob * 0.5);
+      const k = firstPerson ? CAM.EYES.ease : CAM.BEHIND.ease;
+      const ease = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
       eyes = eyes ? { from: ease(eyes.from, goal.from), to: ease(eyes.to, goal.to) } : goal;
       camera.position.set(...eyes.from);
       camera.lookAt(...eyes.to);
@@ -118,7 +123,7 @@
     function placer(T, camera, v) {
       const look = new T.Vector3();
       camera.getWorldDirection(look);
-      const perUnit = v.h / 2 / Math.tan((CAM.EYES.fov * Math.PI) / 360);
+      const perUnit = v.h / 2 / Math.tan((fov * Math.PI) / 360);
       const p = new T.Vector3();
       return (x, y) => {
         p.set(...CAM.toWorld(x, y));
@@ -144,10 +149,13 @@
         ctx.restore();
       };
       for (const p of battle.projectiles) around(p.x, p.y, () => AR.drawProjectile(ctx, p));
-      // The foe's guard bar and moves (our own would be inside our head). No name tag:
-      // up close it would cover the screen, and the top of the screen names the foe.
-      const foe = match.fighters[1];
-      around(foe.x, foe.y - foe.h / 2, () => AR.drawFighterExtras(ctx, foe, showBoxes, null));
+      // Guard bars and moves: the foe's, and in third person our own too (in first
+      // person it would be inside our head). No name tags: up close they would
+      // cover the screen, and the top of the screen names the fighters.
+      match.fighters.forEach((f, i) => {
+        if (i === 0 && firstPerson) return;
+        around(f.x, f.y - f.h / 2, () => AR.drawFighterExtras(ctx, f, showBoxes, null));
+      });
       battle.effects.drawEach(ctx, around);
     }
 
@@ -166,9 +174,9 @@
       get state() { return state; },
       // A line to show under the timer while 3D isn't showing, or null.
       get note() { return MESSAGES[state] || null; },
-      roam, // first person: where the fight's line lies on the stage (null otherwise)
+      roam, // first or third person: where the fight's line lies on the stage (null otherwise)
 
-      // First person, once per fight frame: sidestep round the foe (-1 left, 1 right, 0).
+      // First or third person, once per fight frame: sidestep round the foe (-1 left, 1 right, 0).
       step(strafe) {
         const [me, foe] = match.fighters;
         strafing = roam && match.phase === 'fight' && ROAMING.has(me.state) ? strafe : 0;
@@ -186,7 +194,7 @@
           camera.updateProjectionMatrix();
         }
         rigs.forEach((rig, i) => rig.update(match.fighters[i], match.battle.platforms));
-        if (firstPerson) {
+        if (roaming) {
           built.stage.roam(roam.place());
           seeThroughOverhead(built.stage);
           aimEyes(camera);
@@ -198,7 +206,7 @@
         }
         renderer.render(stage.scene, camera);
         ctx.drawImage(renderer.domElement, -v.x, -v.y, v.w, v.h);
-        if (firstPerson) drawExtrasAround(ctx, placer(built.T, camera, v), showBoxes);
+        if (roaming) drawExtrasAround(ctx, placer(built.T, camera, v), showBoxes);
         else drawExtras(ctx, CAM.affine(cam, v.h), showBoxes);
         if (match.battle.flash > 0) AR.draw.cover(ctx, `rgba(255, 255, 255, ${(0.5 * match.battle.flash) / AR.KO_FLASH})`);
         return true;
