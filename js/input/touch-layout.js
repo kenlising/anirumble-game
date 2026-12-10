@@ -16,8 +16,8 @@
       Object.freeze({ id: 'special1', label: 'SP 1', x: 995, y: 500, r: 48 }),
       Object.freeze({ id: 'special2', label: 'SP 2', x: 1130, y: 500, r: 48 }),
       Object.freeze({ id: 'ultimate', label: 'ULT', x: 1228, y: 565, r: 44 }),
-      // Holds 'down', the same as pulling the stick down: blocking needs no extra rules.
-      Object.freeze({ id: 'down', label: 'BLOCK', x: 862, y: 640, r: 50 }),
+      Object.freeze({ id: 'jump', label: 'JUMP', x: 866, y: 512, r: 50 }),
+      Object.freeze({ id: 'block', label: 'BLOCK', x: 862, y: 640, r: 50 }),
     ]),
     back: Object.freeze({ id: 'back', label: 'BACK', x: 640, y: 676, r: 34 }),
   });
@@ -54,13 +54,13 @@
   };
 
   // The name of a control as the player sees it: 'R' on a keyboard, 'SP 1' on touch.
-  AR.controlLabel = function (action, touch = false) {
+  AR.controlLabel = function (action, touch = false, scheme = null) {
     const button = touch && AR.TOUCH_LAYOUT.buttons.find((b) => b.id === action);
-    return button ? button.label : AR.keyLabel(action);
+    return button ? button.label : AR.keyLabel(action, scheme);
   };
 
   // Directions from how far the thumb is pushed from the stick's centre.
-  // Up/down need a firmer push, so walking doesn't jump or block by accident.
+  // Up/down (aiming high or low) need a firmer push, so walking doesn't aim by accident.
   AR.stickDirections = (dx, dy, dead = AR.TOUCH_LAYOUT.stick.dead) => ({
     left: dx < -dead, right: dx > dead, up: dy < -dead * 1.6, down: dy > dead * 1.6,
   });
