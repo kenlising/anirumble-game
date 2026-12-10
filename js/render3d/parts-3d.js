@@ -7,8 +7,12 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, at2d, pair, band, bodySurfaceZ, OUTLINE, WHITE } = AR.shapes3d;
-  const { surface, eye } = AR.faceKit3d;
+  const { ball, cone, tube, ring, fin, onHead, at2d, pair, bodySurfaceZ, OUTLINE, WHITE, RIG } = AR.shapes3d;
+  const { surface, eye, onSurface, outward } = AR.faceKit3d;
+  const BODY = surface([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz]);
+  // A flat patch lying on the body's skin, in direction dir from its middle.
+  const BELLY = surface([RIG.body.x + 14, RIG.body.y - 6, 0], [22, 30, 25]);
+  const onBody = (dir, r, color, s = BODY) => ball(onSurface(s, dir, -0.6), r, color, { face: outward(s, dir), ink: false });
 
   // A part whose shapes all hang off `bone` (unless a shape says otherwise).
   AR.part3d = (bone, build) => (c) => Object.freeze(build(c).map((s) => (s.bone ? s : Object.freeze({ ...s, bone }))));
@@ -56,11 +60,32 @@
     ]),
 
     // --- Snake ---
-    stripes: P('body', (c) => [44, 64, 84, 104].map((y, i) => band(y, 2.2, c.accent, i % 2 ? 0.25 : -0.25))),
-    fangs: P('head', () => pair((s) => [cone(onHead(18, 12, s * 7), 2.5, 11, [0, -1, 0], WHITE)])),
+    // Scales: a row of diamond saddles down its back and sides, each ringed
+    // in a darker edge (like a python's), and pale plates down the belly.
+    stripes: P('body', (c) => [
+      ...[0.6, 0.2, -0.2, -0.6].flatMap((y, row) => [-1, -0.4, 0.4, 1].flatMap((z) => {
+        const dir = [-0.45 + (row % 2) * 0.15, y, z];
+        return [onBody(dir, [12, 9, 1], c.detail), onBody(dir.map((v, i) => (i === 0 ? v - 0.03 : v)), [8, 5.5, 1.2], c.accent)];
+      })),
+      ...[-0.6, -0.3, 0, 0.3, 0.6].flatMap((y) => [-1, 1].map((s) => onBody([0.8, y, s * 0.5], [9, 1.3, 1],
+        AR.color.adjust(c.belly, (h) => ({ ...h, l: h.l * 0.82 })), BELLY))),
+    ]),
+    // A cobra's hood: spread wide behind the head, pale inside, with two eye spots on the back.
+    hood: P('head', (c) => [
+      ball(onHead(-12, 4), [9, 40, 38], c.body),
+      ball(onHead(-6, 8), [6, 32, 30], c.belly),
+      ...pair((s) => [ball(onHead(-21, -2, s * 16), [2, 7, 6], c.accent, { ink: false })]),
+    ]),
+    // A snake's long, flat head: the jaw and nose stretched forward.
+    snakeSnout: P('head', (c) => [
+      ball(onHead(20, 8), [22, 12, 20], c.body),
+      ball(onHead(22, 14), [18, 6, 16], c.belly),
+      ...pair((s) => [ball(onHead(38, 4, s * 6), 1.8, OUTLINE)]),
+    ]),
+    fangs: P('head', () => pair((s) => [cone(onHead(30, 14, s * 7), 2.5, 11, [0, -1, 0], WHITE)])),
     tongue: P('head', (c) => [
-      tube([onHead(28, 8), onHead(46, 8)], 1.4, c.detail, { show: 'tongue' }),
-      ...pair((s) => [tube([onHead(46, 8), onHead(54, 8 - s * 6, s * 3)], 1.2, c.detail, { show: 'tongue' })]),
+      tube([onHead(36, 11), onHead(54, 11)], 1.4, c.detail, { show: 'tongue' }),
+      ...pair((s) => [tube([onHead(54, 11), onHead(62, 11 - s * 6, s * 3)], 1.2, c.detail, { show: 'tongue' })]),
     ]),
 
     // --- Shark ---
