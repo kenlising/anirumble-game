@@ -26,7 +26,7 @@
   AR.addStage({
     id: 'farm',
     name: 'Sunset Farm',
-    platform: { top: '#d9a066', side: '#9a5f33', under: '#5c3519' }, // wooden planks
+    platform: { kind: 'planks', top: '#d9a066', side: '#9a5f33', under: '#5c3519' },
     paint(ctx, v) {
       S.sky(ctx, v, [[0, '#3b2a6b'], [0.55, '#e86a4a'], [1, '#ffc56b']]);
       S.disc(ctx, W * 0.7, G - 170, 80, '#fff0b8', 'rgba(255, 236, 170, 0.35)');
