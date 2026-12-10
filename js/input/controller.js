@@ -25,12 +25,12 @@
     };
   };
 
-  // First person: the stick (or W / S) walks forward, towards the foe, and back;
+  // First and third person: the stick (or W / S) walks forward, towards the foe, and back;
   // left and right (A / D) step round the foe (js/render3d/roam-3d.js turns the
   // world for it: the fight itself stays on its line). Forward or back held as a
   // punch or kick starts aims it, high or low, as up and down do side-on.
   // Returns { input: what the fight rules get, strafe: -1 left, 1 right, 0 }.
-  AR.firstPersonInput = function (input, facing) {
+  AR.roamInput = function (input, facing) {
     const { held, pressed } = input;
     const striking = pressed.light || pressed.heavy;
     const ahead = facing >= 0 ? 'right' : 'left';
