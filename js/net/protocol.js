@@ -9,13 +9,15 @@
 //   sum    { s, f, h }                    - a fingerprint of the fight at frame f (sync check)
 //   ping / pong { n }                     - measuring the connection's delay
 //   bye    {}                             - leaving the room
+//   full   {}                             - host: the room already has two players
 // Anything else, anything too big, or any value out of range is dropped.
 (function (AR) {
   'use strict';
 
   // 2: animal groups on the select screen. 3: the Wolf, the Flamingo moved, and
   // online fights share the stage and both players' colour skins.
-  const VERSION = 3;
+  // 4: rooms with short codes through PeerJS (and the "full" message).
+  const VERSION = 4;
   const MAX_LENGTH = 300; // characters; real messages are far smaller
   const MAX_FRAME = 60 * 60 * 60; // an hour of frames
   const MAX_DELAY = 15;
@@ -48,6 +50,7 @@
     ping: { n: (v) => int(v, 0, 1e9) },
     pong: { n: (v) => int(v, 0, 1e9) },
     bye: {},
+    full: {},
   };
 
   // Checks across fields, after each field passed its own.
