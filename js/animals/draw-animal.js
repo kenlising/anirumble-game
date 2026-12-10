@@ -61,6 +61,9 @@
     pincers: () => ({ lean: -0.1, hand: [44, -146] }),
   });
   AR.SKILL_POSES = SKILL_POSES;
+  // The same pose drives the 3D models (js/render3d/animal-model.js).
+  AR.animalPose = poseOf;
+  AR.ANIMAL_RIG = RIG;
 
   function drawLegs(ctx, p, c) {
     RIG.hips.forEach((hx, i) => {
