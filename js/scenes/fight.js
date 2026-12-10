@@ -32,8 +32,10 @@
 
   // args: { picks, online (a room, see js/net/online-play.js), arcade (a run, js/arcade/ladder.js),
   //   training (true: practise on a dummy), tutorial (true: How to play, js/tutorial/),
-  //   view3d (true: the 3D Rumble mode, drawn in 3D by js/render3d/fight-3d.js) }
-  AR.SCENES.fight = function (director, { picks, online = null, arcade = null, training = false, tutorial = false, view3d = false }) {
+  //   view3d (true: the 3D Rumble mode, drawn in 3D by js/render3d/fight-3d.js),
+  //   firstPerson (true: 3D, seen through player 1's eyes; right walks towards the foe) }
+  AR.SCENES.fight = function (director, { picks, online = null, arcade = null, training = false, tutorial = false, view3d = false,
+    firstPerson = false }) {
     const { env } = director;
     const fighters = picks.map((p) => AR.buildFighter(p));
     const match = AR.createMatch({ fighters, events: env.events });
@@ -41,7 +43,8 @@
     // The stage: the Arcade rival's, the online host's, or the title screen's choice (Random picks one).
     env.arena.use(arcade ? arcade.rival.stageId : online?.stage ?? AR.pickStage(env.settings?.stage ?? 'random'));
     // The same fight, drawn in 3D (2D until it has loaded, or if this device can't).
-    const scene3d = view3d ? (env.create3dFight || AR.create3dFight)({ match, stageId: env.arena.stage }) : null;
+    const scene3d = view3d || firstPerson
+      ? (env.create3dFight || AR.create3dFight)({ match, stageId: env.arena.stage, firstPerson }) : null;
     let paused = null; // the pause menu while open
     let reported = false; // this match's result has been recorded
     let newInDex = false; // this match's win discovered a fusion for the Fusion Dex
@@ -113,8 +116,9 @@
           if (mode.pauseStops || !paused) return;
           inputs = [AR.NO_INPUT]; // online: our fighter stands still while the menu is open
         }
-        const both = mode.frame(inputs);
+        let both = mode.frame(inputs);
         if (!both) return; // waiting for the friend's buttons
+        if (firstPerson) both = [AR.forwardInput(both[0], fighters[0].facing), both[1]]; // right: towards the foe
         if (match.awaitingChoice() && mode.afterMatch) {
           // Arcade: punch or kick moves on (no rematch here).
           if (both.some((i) => i.pressed.light || i.pressed.heavy)) return mode.afterMatch(match.winner);
