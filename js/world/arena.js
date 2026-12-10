@@ -5,6 +5,7 @@
 // stage or the view's size changes. It fills the whole view (js/core/view.js):
 // on wide or tall screens the stage carries on past the 1280x720 game. A
 // stage's few moving things (snow, bubbles, lanterns) are drawn on top each frame.
+// The floating platforms are painted with it, in the stage's colours.
 (function (AR) {
   'use strict';
 
@@ -20,6 +21,7 @@
       const ctx = layer.getContext('2d');
       ctx.translate(v.x, v.y);
       stage.paint(ctx, v);
+      AR.scenery.platforms(ctx, stage.platform);
       painted = key;
     }
 
