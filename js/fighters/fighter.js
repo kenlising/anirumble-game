@@ -21,16 +21,17 @@
     cooldownScale: 1,
   });
 
-  // Put a fighter back to full health at a start position (new round).
-  // The ultimate meter is kept between rounds.
+  // Put a fighter back to full health at a start position (new round), its
+  // injuries and marks healed (js/combat/injuries.js). The ultimate meter is kept between rounds.
   AR.resetFighter = function (f, x, facing) {
     Object.assign(f, {
       x, y: AR.config.GROUND_Y, vx: 0, vy: 0, facing,
       hp: f.stats.hp, grounded: true, airJumpsLeft: f.stats.airJumps,
       state: 'idle', attack: null, action: null, actionQueue: [], stun: 0, flash: 0, age: 0,
       cooldowns: { special1: 0, special2: 0 }, poison: null, guard: 0, guardRest: 0, dash: null, lastTap: null,
-      platform: null, drop: 0, lastDown: null,
+      platform: null, drop: 0, lastDown: null, squat: 0,
     });
+    AR.injuries.heal(f);
     return f;
   };
 
