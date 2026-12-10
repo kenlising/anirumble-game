@@ -12,9 +12,9 @@
   'use strict';
 
   AR.CPU_LEVELS = Object.freeze({
-    easy: Object.freeze({ name: 'Easy', reaction: 26, think: 18, block: 0.15, attack: 0.45, special: 0.15, jump: 0.04, retreat: 0.25, dash: 0.03 }),
-    normal: Object.freeze({ name: 'Normal', reaction: 14, think: 10, block: 0.45, attack: 0.7, special: 0.35, jump: 0.06, retreat: 0.1, dash: 0.1 }),
-    hard: Object.freeze({ name: 'Hard', reaction: 6, think: 5, block: 0.8, attack: 0.9, special: 0.6, jump: 0.08, retreat: 0.05, dash: 0.2 }),
+    easy: Object.freeze({ name: 'Easy', reaction: 26, think: 18, block: 0.15, attack: 0.45, special: 0.15, jump: 0.04, retreat: 0.25, dash: 0.03, highGround: 0 }),
+    normal: Object.freeze({ name: 'Normal', reaction: 14, think: 10, block: 0.45, attack: 0.7, special: 0.35, jump: 0.06, retreat: 0.1, dash: 0.1, highGround: 0.35 }),
+    hard: Object.freeze({ name: 'Hard', reaction: 6, think: 5, block: 0.8, attack: 0.9, special: 0.6, jump: 0.08, retreat: 0.05, dash: 0.2, highGround: 0.6 }),
   });
 
   AR.CPU_LEVEL_IDS = Object.freeze(Object.keys(AR.CPU_LEVELS));
