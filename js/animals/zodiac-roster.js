@@ -12,7 +12,7 @@
       id: 'rat', name: 'Rat', adjective: 'Sneaky', blurb: "Won the Great Race by riding the Ox. Steals the foe's meter.",
       stats: { hp: 85, power: 0.95, speed: 6.3, jump: 18 },
       colors: { body: '#9e9aa6', belly: '#e6dde4', accent: '#f2a7b5', detail: '#3b3340' },
-      parts: ['ratTail', 'roundEars', 'whiskers'], signature: ['roundEars', 'ratTail'],
+      parts: ['ratTail', 'roundEars', 'ratSnout', 'whiskers'], signature: ['roundEars', 'ratTail'],
       special: 'gnaw', trait: 'scavenger', ult: ['Zodiac', 'Race'],
     }),
     animal({
@@ -40,7 +40,7 @@
       id: 'dragon', name: 'Dragon', adjective: 'Fiery', blurb: 'Celestial Dragon chasing its flaming pearl. Shrugs off shots.',
       stats: { hp: 100, power: 1.1, speed: 4.7, jump: 17 },
       colors: { body: '#d7322e', belly: '#ffd23c', accent: '#2f9e6e', detail: '#ffd23c' },
-      parts: ['dragonSpines', 'antlers', 'dragonWhiskers'], signature: ['antlers', 'dragonWhiskers'],
+      parts: ['dragonTail', 'dragonSpines', 'dragonMane', 'antlers', 'bellyPlates', 'dragonSnout', 'dragonWhiskers'], signature: ['antlers', 'dragonWhiskers'],
       special: 'fireball', trait: 'dragonScales', ult: ['Celestial', 'Pearl'],
     }),
     animal({
