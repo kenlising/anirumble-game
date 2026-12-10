@@ -4,10 +4,14 @@
 // (c) -> shapes (js/render3d/shapes-3d.js), where c is the colours of the
 // animal the part came from. Parts on the head move with it; tails and
 // wings have their own "bones" so they can wag and flap.
+// Each part is made big and bold enough to read at a glance, even borrowed
+// into a fusion: fins stand up behind the head, ears stand clear of manes.
+// Loose parts (ears, whiskers, manes, combs, trunks, fins) are marked with
+// swing (js/render3d/shapes-3d.js), so they sway as if they had weight.
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, at2d, pair, bodySurfaceZ, OUTLINE, WHITE, RIG } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, OUTLINE, WHITE, RIG } = AR.shapes3d;
   const { surface, eye, onSurface, outward } = AR.faceKit3d;
   const BODY = surface([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz]);
   // A flat patch lying on the body's skin, in direction dir from its middle.
@@ -19,44 +23,73 @@
   const P = AR.part3d;
 
   // Feathers or fur fanned out behind (the chicken's and flamingo's tails): 2D angles, y up.
-  const fan = (x, y, r, rots, color) => rots.map((rot) => ball(at2d(x, y), r, color, { rot: [0, 0, -rot] }));
+  const fan = (x, y, r, rots, color) => rots.map((rot, i) => ball(at2d(x, y, (i - (rots.length - 1) / 2) * 3), r, Array.isArray(color) ? color[i % color.length] : color, { rot: [0, 0, -rot] }));
+  // A bird's wing on each side: a broad feathered wing with long flight feathers at its tip.
+  const wing = (c, s) => {
+    const bone = s > 0 ? 'wingNear' : 'wingFar';
+    const z = s * 32;
+    return [
+      ball([-22, 116, z], [17, 36, 6], c.belly, { rot: [s * 0.25, 0, 0.45], bone }),
+      ...[0.25, 0.55, 0.85].map((tilt, i) => ball([-34 - i * 5, 90 - i * 3, z + s * (i - 1)], [6, 24, 3], c.body, { rot: [s * 0.25, 0, tilt], bone })),
+      ball([-16, 128, z + s * 2], [10, 16, 5], c.body, { rot: [s * 0.25, 0, 0.6], bone }), // the shoulder's covert feathers
+    ];
+  };
 
   AR.PARTS_3D = Object.freeze({
     // --- Pig ---
-    curlyTail: P('tail', (c) => [ring(at2d(-40, -62), 9, 2.6, [0, 0, 1], c.accent)]),
-    pigEars: P('head', (c) => pair((s) => [cone(onHead(-4, -22, s * 13), 9, 22, [-0.25, 1, s * 0.45], c.accent)])),
+    // A corkscrew tail: two loops, one tighter than the other.
+    curlyTail: P('tail', (c) => [
+      ring(at2d(-38, -64), 8, 3, [0.2, 0, 1], c.accent),
+      ring(at2d(-48, -70, 2), 5, 2.6, [-0.2, 0, 1], c.accent),
+    ]),
+    // Ears that flop forward at the tips, pink inside.
+    pigEars: P('head', (c) => pair((s) => swing('ear', onHead(-4, -22, s * 13), [
+      cone(onHead(-4, -22, s * 13), 12, 26, [0.45, 1, s * 0.5], c.accent),
+      cone(onHead(-2, -23, s * 15), 6, 16, [0.45, 1, s * 0.5], c.detail),
+    ], s))),
+    // A big round nose disc, with two oval nostrils.
     snout: P('head', (c) => [
-      ball(onHead(27, 10), [8, 10, 12], c.accent),
-      ...pair((s) => [ball(onHead(34, 10, s * 4), 2.6, OUTLINE)]),
+      ball(onHead(27, 10), [10, 12, 14], c.accent),
+      ...pair((s) => [ball(onHead(36, 10, s * 4.5), [2, 4, 2.6], OUTLINE)]),
     ]),
 
     // --- Chicken ---
-    tailFeathers: P('tail', (c) => fan(-40, -88, [9, 24, 5], [-0.9, -0.5, -0.1], c.body)),
-    comb: P('head', (c) => [[-10, 28, 9], [2, 34, 10], [14, 28, 8]].map(([dx, dy, r]) => ball(onHead(dx, -dy), [r, r, 5], c.detail))),
-    wings: (c) => Object.freeze(pair((s) => [
-      ball([-24, 122, s * 30], [15, 32, 5], c.belly, { rot: [s * 0.25, 0, 0.45], bone: s > 0 ? 'wingNear' : 'wingFar' }),
-    ])),
-    beak: P('head', (c) => [cone(onHead(22, 4), 7, 24, [1, -0.15, 0], c.accent)]),
-    wattle: P('head', (c) => [ball(onHead(25, 19), [5, 8, 5], c.detail)]),
+    tailFeathers: P('tail', (c) => fan(-40, -88, [9, 28, 5], [-1, -0.7, -0.4, -0.1], c.body)),
+    comb: P('head', (c) => swing('hair', onHead(2, -28), [[-12, 28, 9], [-2, 36, 11], [10, 34, 10], [20, 26, 8]]
+      .map(([dx, dy, r]) => ball(onHead(dx, -dy), [r, r * 1.1, 5], c.detail)))),
+    wings: (c) => Object.freeze(pair((s) => wing(c, s))),
+    beak: P('head', (c) => [
+      cone(onHead(22, 3), 8, 26, [1, -0.1, 0], c.accent),
+      cone(onHead(22, 9), 5, 18, [1, -0.35, 0], c.accent), // the lower half
+    ]),
+    wattle: P('head', (c) => swing('hair', onHead(24, 12), [ball(onHead(25, 21), [6, 10, 5], c.detail)])),
 
     // --- Lion ---
-    lionTail: P('tail', (c) => [tube([at2d(-28, -50), at2d(-60, -48), at2d(-62, -86)], 3, c.body), ball(at2d(-62, -90), [9, 11, 9], c.accent)]),
-    // A shaggy ring of pointed tufts around the face (as in 2D), on a round mane.
-    mane: P('head', (c) => [
-      ball(onHead(-8, 0), [24, 42, 40], c.accent),
-      ...Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        const [y, z] = [Math.cos(a), Math.sin(a)];
-        return cone(onHead(-10, -y * 34, z * 32), 11, 20, [-0.35, y, z], c.accent);
-      }),
+    lionTail: P('tail', (c) => [
+      tube([at2d(-28, -50), at2d(-54, -44), at2d(-66, -66), at2d(-64, -88)], 3.5, c.body),
+      ball(at2d(-64, -94), [11, 14, 11], c.accent),
     ]),
-    catEars: P('head', (c) => pair((s) => [ball(onHead(-4, -26, s * 14), [8, 10, 5], c.body)])),
+    // A shaggy ring of pointed tufts around the face (as in 2D), on a round
+    // mane, with a gap on top for the ears to stand up through.
+    mane: P('head', (c) => swing('hair', onHead(-8, 0), [
+      ball(onHead(-10, 4), [22, 38, 40], c.accent),
+      ...Array.from({ length: 11 }, (_, i) => {
+        const a = 0.6 + (i / 10) * (Math.PI * 2 - 1.2);
+        const [y, z] = [Math.cos(a), Math.sin(a)];
+        return cone(onHead(-12, -y * 32 + 4, z * 32), 12, 22, [-0.35, y, z], c.accent);
+      }),
+    ], 0, 0.4)),
+    catEars: P('head', (c) => pair((s) => swing('ear', onHead(-4, -24, s * 15), [
+      ball(onHead(-4, -28, s * 15), [10, 12, 5], c.body),
+      ball(onHead(-3, -28, s * 18), [5, 7, 2], c.belly),
+    ], s, 0.6))),
 
     // --- Turtle ---
-    turtleTail: P('tail', (c) => [cone(at2d(-28, -40), 5, 22, [-1, 0.1, 0], c.body)]),
+    turtleTail: P('tail', (c) => [cone(at2d(-28, -40), 6, 24, [-1, 0.1, 0], c.body)]),
     shell: P('body', (c) => [
       ball(at2d(-18, -78), [30, 46, 36], c.accent),
-      ...pair((s) => [[-28, -96], [-28, -60], [-6, -100], [-6, -56]].map(([x, y]) => ball([x, -y, bodySurfaceZ(x, -y, s) + s * 10], [7, 9, 3], c.detail))),
+      ball(at2d(-20, -78), [33, 49, 20], c.detail), // the rim, showing round the edge
+      ...pair((s) => [[-28, -96], [-28, -60], [-6, -100], [-6, -56], [-34, -78]].map(([x, y]) => ball([x, -y, bodySurfaceZ(x, -y, s) + s * 10], [9, 11, 3], c.detail))),
     ]),
 
     // --- Snake ---
@@ -89,46 +122,57 @@
     ]),
 
     // --- Shark ---
-    sharkTail: P('tail', (c) => [fin([[-28, 52], [-66, 86], [-54, 52], [-66, 20]], 0, 7, c.accent)]),
-    dorsalFin: P('body', (c) => [fin([[-26, 96], [-44, 150], [0, 110]], 0, 7, c.accent)]),
-    teeth: P('head', () => pair((s) => [6, 14, 22].map((dx) => cone(onHead(dx, 12, s * 13), 2.4, 8, [0, -1, 0], WHITE)))),
+    // A crescent tail, the top lobe longer.
+    sharkTail: P('tail', (c) => [fin([[-28, 56], [-80, 104], [-62, 60], [-80, 22]], 0, 8, c.accent)]),
+    // The tall fin of a shark: up from the back, swept back behind the head.
+    dorsalFin: P('body', (c) => [...backFin([[-10, 112], [-64, 158], [-52, 122], [-36, 86]], c.accent, 8), ...sideFins(c.accent)]),
+    teeth: P('head', () => pair((s) => [6, 14, 22].map((dx) => cone(onHead(dx, 12, s * 13), 2.8, 10, [0, -1, 0], WHITE)))),
 
     // --- Frog ---
-    frogSpots: P('body', (c) => pair((s) => [[-18, 96, 7], [6, 52, 6], [-22, 58, 5], [12, 94, 5]]
+    frogSpots: P('body', (c) => pair((s) => [[-18, 96, 8], [6, 52, 7], [-22, 58, 6], [12, 94, 6], [-28, 78, 5]]
       .map(([x, y, r]) => ball([x, y, bodySurfaceZ(x, y, s)], [r, r, 2.5], c.accent)))),
     // Bulging golden eyes on top of the head, with a sideways bar pupil (like a real frog's).
     bigEyes: P('head', (c) => pair((s) => {
-      const bulge = surface(onHead(2, -24, s * 12), 13);
-      return [ball(bulge.at, 13, c.body), ...eye(bulge, [0.5, 0.25, 0.83 * s], 'bar', 1.3)];
+      const bulge = surface(onHead(2, -26, s * 13), 14);
+      return [ball(bulge.at, 14, c.body), ...eye(bulge, [0.5, 0.25, 0.83 * s], 'bar', 1.35)];
     })),
-    wideMouth: P('head', () => [tube([onHead(18, 10, 22), onHead(29, 6, 10), onHead(31, 6, 0), onHead(29, 6, -10), onHead(18, 10, -22)], 1.5, OUTLINE)]),
+    wideMouth: P('head', () => [tube([onHead(18, 10, 22), onHead(29, 6, 10), onHead(31, 6, 0), onHead(29, 6, -10), onHead(18, 10, -22)], 1.6, OUTLINE)]),
 
     // --- Porcupine ---
-    quills: P('body', (c) => Array.from({ length: 11 }, (_, i) => {
-      const a = Math.PI * (0.55 + i * 0.075); // fanned over the back
-      const z = ((i % 3) - 1) * 11;
-      const dir = [Math.cos(a), Math.sin(a), z / 40];
-      return cone([-4 + dir[0] * 30, 92 + dir[1] * 30, z], 4.5, 40, dir, i % 2 ? c.accent : c.belly);
-    })),
-    nose: P('head', (c) => [ball(onHead(29, 4), [7, 6, 6], c.detail)]),
+    // Long quills bristling over the back in three rows, each with a pale tip.
+    quills: P('body', (c) => [-1, 0, 1].flatMap((row) => Array.from({ length: 8 }, (_, i) => {
+      const a = Math.PI * (0.6 + i * 0.085 + row * 0.03); // fanned over the back
+      const z = row * 16;
+      const dir = [Math.cos(a), Math.sin(a), row * 0.35];
+      const len = 50 - Math.abs(row) * 8;
+      const base = [-4 + dir[0] * 28, 86 + dir[1] * 28, z];
+      const tip = base.map((v, k) => v + dir[k] * len * 0.62);
+      return [cone(base, 4.5, len * 0.66, dir, i % 2 ? c.accent : c.detail), cone(tip, 2.6, len * 0.4, dir, WHITE, { ink: false })];
+    }).flat())),
+    nose: P('head', (c) => [ball(onHead(29, 4), [8, 7, 7], c.detail)]),
 
     // --- Elephant ---
-    elephantTail: P('tail', (c) => [tube([at2d(-30, -56), at2d(-50, -28)], 2.6, c.body), ball(at2d(-52, -24), [5, 8, 5], c.accent)]),
-    elephantEars: P('head', (c) => pair((s) => [
-      ball(onHead(-14, -4, s * 26), [24, 32, 4], c.body, { rot: [0, s * 0.35, 0] }),
-      ball(onHead(-14, -4, s * 29), [16, 22, 2], c.accent, { rot: [0, s * 0.35, 0] }),
+    elephantTail: P('tail', (c) => [tube([at2d(-30, -56), at2d(-50, -28)], 2.8, c.body), ball(at2d(-52, -24), [6, 9, 6], c.accent)]),
+    // Great flapping ears, fanned out to the sides.
+    elephantEars: P('head', (c) => pair((s) => swing('ear', onHead(-10, -12, s * 22), [
+      ball(onHead(-14, -2, s * 27), [26, 34, 4], c.body, { rot: [0, s * 0.35, 0] }),
+      ball(onHead(-14, -2, s * 30), [17, 24, 2], c.accent, { rot: [0, s * 0.35, 0] }),
+    ], s, 0.6))),
+    // A long trunk, thick at the face and thinner to the curled-up tip.
+    trunk: P('head', (c) => swing('trunk', onHead(24, 6), [
+      tube([onHead(22, 4), onHead(40, 8), onHead(48, 22)], 8, c.body),
+      tube([onHead(48, 22), onHead(50, 36), onHead(56, 44)], 6, c.body),
+      ball(onHead(57, 46), [7, 5, 7], c.belly),
     ])),
-    trunk: P('head', (c) => [
-      tube([onHead(22, 4), onHead(44, 8), onHead(50, 26), onHead(47, 42)], 7, c.body),
-      ball(onHead(48, 46), [8, 5, 8], c.belly),
-    ]),
-    tusks: P('head', (c) => pair((s) => [cone(onHead(18, 14, s * 10), 3.5, 24, [0.7, -0.6, 0], c.detail)])),
+    tusks: P('head', (c) => pair((s) => [cone(onHead(18, 14, s * 11), 4, 28, [0.7, -0.5, s * 0.15], c.detail)])),
 
     // --- Flamingo ---
-    flamingoTail: P('tail', (c) => fan(-38, -80, [7, 20, 4], [-1.1, -0.8, -0.5], c.body)),
+    flamingoTail: P('tail', (c) => fan(-38, -82, [8, 26, 4], [-1.2, -0.95, -0.7, -0.45], [c.body, c.detail])),
+    // A thick bent beak: pale to the bend, then a dark tip pointing down.
     bentBeak: P('head', (c) => [
-      cone(onHead(22, 2), 8, 24, [1, -0.2, 0], c.detail),
-      cone(onHead(42, 6), 5, 18, [0.2, -1, 0], c.accent),
+      cone(onHead(20, 2), 10, 30, [1, -0.2, 0], c.detail),
+      ball(onHead(46, 7), 7, c.detail),
+      cone(onHead(47, 8), 7, 22, [0.25, -1, 0], c.accent),
     ]),
   });
 })(window.AR = window.AR || {});
