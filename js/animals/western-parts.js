@@ -90,8 +90,9 @@
     // --- Wolf (Libra) ---
     wolfEars: part('mid', (ctx, { head: H }, c) => {
       for (const dx of [-16, 8]) {
-        D.poly(ctx, [[H.x + dx - 12, H.y - 16], [H.x + dx, H.y - 52], [H.x + dx + 12, H.y - 18]], c.body);
-        D.poly(ctx, [[H.x + dx - 5, H.y - 22], [H.x + dx, H.y - 42], [H.x + dx + 5, H.y - 23]], c.belly);
+        // Tall enough to stand clear of a lion's mane, if it has one.
+        D.poly(ctx, [[H.x + dx - 13, H.y - 16], [H.x + dx, H.y - 66], [H.x + dx + 13, H.y - 18]], c.body);
+        D.poly(ctx, [[H.x + dx - 5, H.y - 24], [H.x + dx, H.y - 52], [H.x + dx + 5, H.y - 25]], c.belly);
       }
     }),
     wolfSnout: part('face', (ctx, { head: H }, c) => {
