@@ -114,6 +114,10 @@
 
   const animalName = (id) => (id === 'random' ? '?' : AR.animalById(id).name);
 
+  // Where a card's 3D preview goes: around the spot its 2D picture stands (feet at y 330).
+  const previewBox = (cx) => ({ x: cx - 130, y: 145, w: 260, h: 220 });
+  AR.selectPreviewBox = previewBox;
+
   AR.createSelectView = function (showcase = AR.createShowcase()) {
     let frame = 0;
     // While "?" is selected the preview flicks through the animals.
@@ -252,8 +256,11 @@
       if (p.step !== 'ready' || blink) D.text(ctx, big, cx, 116, { size: 28, fill: PLAYER_COLORS[n] });
 
       const pick = p.preview();
-      const f = showcase.draw(ctx, { base: shown(pick.base), extra: pick.extra && shown(pick.extra), skin: opts.skins[n] }, cx, 330,
-        { facing: n ? -1 : 1 });
+      const showPick = { base: shown(pick.base), extra: pick.extra && shown(pick.extra), skin: opts.skins[n] };
+      const facing = n ? -1 : 1;
+      // 3D RUMBLE: the fighter's 3D model, turning; otherwise (or until 3D is ready) the 2D picture.
+      const f = showcase.fighterFor(showPick);
+      if (!opts.preview3d?.draw(ctx, f, previewBox(cx), { facing })) showcase.draw(ctx, showPick, cx, 330, { facing });
       if (n === opts.skinCard && opts.skinLine && info[n] === null) drawSkinLine(ctx, cx, opts.skinLine, { touch, keys: who.keys });
       const mystery = pick.base === 'random' || pick.extra === 'random';
       D.text(ctx, mystery ? '???' : f.name, cx, 372, { size: 30 });
@@ -325,10 +332,11 @@
       // line ({ name, have, total }), or null to hide it.
       // arcade: Arcade mode (only the player picks here).
       // scroll: how far the animal list is scrolled down (game pixels).
+      // preview3d: draws the 3D preview on the cards (js/render3d/preview-3d.js), or null for 2D.
       draw(ctx, pickers, countdown, blinkFrame,
         { cpuLevel = null, online = null, dummy = false, touch = false, info = [null, null], arcade = false, scroll = 0,
-          skins = ['classic', 'classic'], skinLine = null, skinCard = 0 } = {}) {
-        const opts = { cpuLevel, online, dummy, touch, info, skins, skinLine, skinCard };
+          skins = ['classic', 'classic'], skinLine = null, skinCard = 0, preview3d = null } = {}) {
+        const opts = { cpuLevel, online, dummy, touch, info, skins, skinLine, skinCard, preview3d };
         D.text(ctx, 'CHOOSE YOUR ANIMALS', W / 2, 44, { size: 26 });
         drawList(ctx, arcade ? pickers.slice(0, 1) : pickers, AR.clampSelectScroll(scroll));
         pickers.forEach((p, n) => (arcade && n === 1 ? drawArcadeCard(ctx) : drawCard(ctx, p, n, blinkFrame % 40 < 28, opts)));
