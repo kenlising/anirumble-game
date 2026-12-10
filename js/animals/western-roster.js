@@ -13,7 +13,7 @@
   const WESTERN = [
     animal({
       id: 'ram', name: 'Ram', adjective: 'Woolly', blurb: 'The fiery Ram of Aries, with the Golden Fleece.',
-      stats: { hp: 105, power: 1.05, speed: 4.8, jump: 17 },
+      stats: { hp: 98, power: 1.05, speed: 4.8, jump: 17 },
       colors: { body: '#f2ede0', belly: '#fffaf0', accent: '#6b5444', detail: '#3b2f2a' },
       parts: ['woolCoat', 'ramHorns', 'ramFace'], signature: ['ramHorns', 'woolCoat'],
       special: 'hornUppercut', trait: 'woollyCoat', ult: ['Sheep', 'Stampede'],
@@ -34,7 +34,7 @@
     }),
     animal({
       id: 'unicorn', name: 'Unicorn', adjective: 'Shining', blurb: 'Pure as Virgo, shining with starlight. Shakes off poison.',
-      stats: { hp: 100, power: 1.1, speed: 5.8, jump: 19 },
+      stats: { hp: 108, power: 1.1, speed: 5.8, jump: 19 },
       colors: { body: '#f7f4ff', belly: '#ffffff', accent: '#c58cff', detail: '#ffd23c' },
       parts: ['unicornTail', 'unicornMane', 'unicornMuzzle', 'unicornHorn'], signature: ['unicornHorn', 'unicornMane'],
       special: 'hornBeam', trait: 'pureHeart', ult: ['Virgo', 'Radiance'],
@@ -55,7 +55,7 @@
     }),
     animal({
       id: 'dolphin', name: 'Dolphin', adjective: 'Splashing', blurb: 'Pours out water like Aquarius, the water bearer.',
-      stats: { hp: 110, power: 1.1, speed: 5.8, jump: 20 },
+      stats: { hp: 118, power: 1.1, speed: 5.8, jump: 20 },
       colors: { body: '#5f9fd6', belly: '#dff1ff', accent: '#3b6fa0', detail: '#ffffff' },
       parts: ['dolphinTail', 'dolphinFin', 'dolphinBeak'], signature: ['dolphinFin', 'dolphinTail'],
       special: 'tidalWave', trait: 'echolocation', ult: ['Aquarius', 'Deluge'],
