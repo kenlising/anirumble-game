@@ -41,6 +41,7 @@
       else m.wins[m.roundWinner]++;
       // A perfect round: won without losing any health at all.
       m.perfect = m.roundWinner !== -1 && fighters[m.roundWinner].hp >= fighters[m.roundWinner].maxHp;
+      if (m.roundWinner !== -1) fighters[m.roundWinner].cheer = 0; // the winner celebrates (js/animals/victory.js)
       setPhase('roundEnd');
       events.emit('roundEnd', { reason, perfect: m.perfect });
     }
@@ -68,6 +69,7 @@
       m.phaseFrames++;
       const live = m.phase === 'fight';
       battle.update(live ? inputs : NO_INPUT);
+      for (const f of fighters) if (f.cheer != null) f.cheer++;
 
       if (m.phase === 'intro' && m.phaseFrames >= INTRO_FRAMES) { setPhase('fight'); events.emit('fight'); }
       else if (live && fighters.some((f) => f.state === 'ko')) endRound('KO');
