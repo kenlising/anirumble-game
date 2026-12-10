@@ -22,9 +22,9 @@
     f.state = 'air';
   }
 
-  // A jump leaves the ground a few frames after up is pressed. Punch or kick in
-  // that moment (up still held) makes an uppercut or high kick instead, so the
-  // two buttons don't have to be pressed on the very same frame.
+  // A jump leaves the ground a few frames after jump is pressed. Punch or kick in
+  // that moment makes an attack instead (on a keyboard, W is both jump and aim
+  // up: W then punch is an uppercut), so the two keys needn't land on the same frame.
   const TAKE_OFF = 3;
   function takeOff(f, input, world) {
     if (AR.actions.tryStart(f, input, world)) { if (f.state === 'attack') f.vx = 0; return; }
@@ -47,12 +47,12 @@
   function onGround(f, input, world) {
     if (AR.actions.tryStart(f, input, world)) { if (f.state === 'attack') f.vx = 0; return; }
     if (dropTapped(f, input)) return drop(f);
-    if (input.held.down) { f.vx = 0; f.state = 'block'; return; }
+    if (input.held.block) { f.vx = 0; f.state = 'block'; return; }
     const dash = AR.dash.tapped(f, input); // left or right tapped twice (js/fighters/dash.js)
     if (dash) return AR.dash.start(f, dash);
     const dir = axis(input.held);
     f.vx = dir * f.stats.speed;
-    if (input.pressed.up) { f.state = 'takeoff'; f.squat = 0; return; }
+    if (input.pressed.jump) { f.state = 'takeoff'; f.squat = 0; return; }
     f.state = dir ? 'walk' : 'idle';
   }
 
@@ -60,7 +60,7 @@
     if (AR.actions.tryStart(f, input, world)) return; // air actions keep their momentum
     const s = f.stats;
     f.vx = AR.math.clamp(f.vx + axis(input.held) * s.airControl, -s.speed, s.speed);
-    if (input.pressed.up && f.airJumpsLeft > 0) {
+    if (input.pressed.jump && f.airJumpsLeft > 0) {
       f.airJumpsLeft--;
       jump(f, 0.85);
     }
@@ -69,7 +69,7 @@
   function block(f, input, world) {
     f.vx = 0;
     if (AR.actions.tryStart(f, input, world)) return;
-    if (!input.held.down) f.state = 'idle';
+    if (!input.held.block) f.state = 'idle';
   }
 
   function attack(f) {
@@ -86,12 +86,12 @@
     if (a.skill.update(f, a, world) || a.frame > MAX_SKILL_FRAMES) AR.actions.finish(f, world);
   }
 
-  // A blocker still holding down stays in their block when blockstun ends, so
+  // A blocker still holding block stays in their block when blockstun ends, so
   // a follow-up hit on that very frame is blocked too (not let through).
   function stunned(f, input) {
     slowDown(f, 0.85);
     if (--f.stun > 0) return;
-    f.state = f.state === 'blockstun' && f.grounded && input.held.down ? 'block' : settle(f);
+    f.state = f.state === 'blockstun' && f.grounded && input.held.block ? 'block' : settle(f);
   }
 
   function knockedOut(f) {
