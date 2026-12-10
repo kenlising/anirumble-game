@@ -9,8 +9,8 @@
 
   const { METER_MAX } = AR.config;
   const JUMP_EVERY = 70;   // the jumping dummy hops this often (frames)
-  const HOLD_BLOCK = Object.freeze({ held: Object.freeze({ down: true }), pressed: Object.freeze({}) });
-  const HOP = Object.freeze({ held: Object.freeze({ up: true }), pressed: Object.freeze({ up: true }) });
+  const HOLD_BLOCK = Object.freeze({ held: Object.freeze({ block: true }), pressed: Object.freeze({}) });
+  const HOP = Object.freeze({ held: Object.freeze({ jump: true }), pressed: Object.freeze({ jump: true }) });
 
   AR.DUMMY_ACTIONS = Object.freeze([
     Object.freeze({ id: 'stand', name: 'Stand' }),
