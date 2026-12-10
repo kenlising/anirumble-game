@@ -151,6 +151,6 @@
     }),
   };
 
-  AR.PARTS = Object.freeze({ ...AR.PARTS, ...ZODIAC });
+  AR.PARTS = AR.addParts(AR.PARTS, ZODIAC);
   AR.EYE_PARTS = new Set([...AR.EYE_PARTS, 'monkeyFace']);
 })(window.AR = window.AR || {});
