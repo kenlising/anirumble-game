@@ -50,6 +50,7 @@
   AR.addStage({
     id: 'reef',
     name: 'Coral Reef',
+    platform: { top: '#ffb3a8', side: '#e0706a', under: '#9a3f4a' }, // coral shelves
     paint(ctx, v) {
       S.sky(ctx, v, [[0, '#4fd0e8'], [0.5, '#1b8fbf'], [1, '#0d5a8a']]);
       rays(ctx, v);
