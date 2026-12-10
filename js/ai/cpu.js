@@ -4,11 +4,14 @@
 // follows exactly the same rules (cooldowns, meter, blocking) as a human.
 // It reacts to what it saw `reaction` frames ago, like a person's reflexes,
 // and makes a new decision every `think` frames. It stops blocking before its
-// guard breaks, and grabs a foe who hides behind their block.
+// guard breaks, and grabs a foe who hides behind their block. Some CPUs like
+// the high ground (more often the harder they are): they climb a nearby
+// platform when the foe is far off and shuffle along the top, and come down
+// when hurt or after a while up there.
 (function (AR) {
   'use strict';
 
-  const { METER_MAX } = AR.config;
+  const { METER_MAX, GRAVITY } = AR.config;
   const CLOSE = 115;        // punching distance
   const THREAT_RANGE = 240; // block attacks started closer than this
   const SHOT_RANGE = 260;   // block projectiles closer than this
@@ -19,6 +22,14 @@
   const CHASE_UP = 220;     // jump up after a foe on a platform this close
   const CHASE_DOWN = 360;   // drop off a platform after a foe below this close
   const CHASE = 0.15;       // how often it follows a foe up or down (plus twice the level's jumpiness)
+  const HIGH = Object.freeze({
+    near: 260,  // climbs a platform at most this far away
+    far: 230,   // only while the foe is at least this far off
+    edge: 40,   // on top, steps back from an edge this close
+    hold: 300,  // frames it stays up before coming down
+    rest: 360,  // then frames before it climbs again
+    hurt: 0.4,  // comes down below this much health
+  });
 
   // Where a special works best against this foe (Mimic depends on what it copies).
   const reachOf = (skillId, foe) => AR.SPECIALS[skillId].reachAgainst?.(foe) ?? AR.SPECIALS[skillId].reach;
@@ -27,7 +38,7 @@
     return dist >= min && dist <= max;
   };
 
-  AR.createCpu = function ({ self, foe, battle, level = 'normal', rand = Math.random }) {
+  AR.createCpu = function ({ self, foe, battle, level = 'normal', rand = Math.random, likesHigh: forced }) {
     const L = AR.CPU_LEVELS[level];
     if (!L) throw new Error(`Unknown CPU level: ${level}`);
     const memory = []; // what the CPU has seen of its foe, oldest first
@@ -36,6 +47,43 @@
     let script = []; // moves for the next few frames: a dash is let go, tap, let go, tap
     let frame = 0;
     let sinceAttack = Infinity; // frames since the CPU last saw its foe attack
+    const chance = rand();
+    const likesHigh = forced ?? chance < L.highGround; // decided once per match (or set, for tests)
+    let upFor = 0;     // frames spent up on a platform
+    let restFor = 0;   // frames before it may climb again
+    let target = null; // the platform it is jumping up onto
+    const reach = (self.stats.jump ** 2) / (2 * GRAVITY) - self.stats.jump; // how high its jump rises (a little under)
+
+    // The high ground, for a CPU that likes it: a plan, or null to fight as usual.
+    function highGround(seen, dist, toward) {
+      if (!likesHigh) return null;
+      const hurt = self.hp < self.maxHp * HIGH.hurt;
+      if (self.platform != null) {
+        if (hurt || upFor > HIGH.hold) {
+          restFor = HIGH.rest;
+          return seen.y > self.y + HIGHER ? { move: 0, drop: true } : null;
+        }
+        if (dist < CLOSE * 1.5) return null; // the foe came to it: fight
+        const p = battle.platforms[self.platform];
+        const room = toward > 0 ? p.x2 - self.x : self.x - p.x1;
+        if (room < HIGH.edge) return { move: rand() < 0.5 ? -toward : 0 }; // wait near the edge
+        return { move: rand() < 0.6 ? toward : -toward }; // shuffle along the top
+      }
+      const centreOf = (p) => (p.x1 + p.x2) / 2;
+      if (!self.grounded) return target ? { move: Math.sign(centreOf(target) - self.x) } : null; // steer onto it
+      target = null;
+      if (hurt || restFor > 0 || dist < HIGH.far) return null;
+      const gap = (p) => Math.max(p.x1 - self.x, self.x - p.x2, 0);
+      const above = battle.platforms.filter((p) => p.y < self.y - HIGHER && self.y - p.y < reach && gap(p) <= HIGH.near)
+        .sort((a, b) => gap(a) - gap(b))[0];
+      if (!above) return null;
+      const centre = centreOf(above);
+      if (gap(above) === 0 && Math.abs(self.x - centre) < (above.x2 - above.x1) / 2 - 20) {
+        target = above;
+        return { move: 0, tap: 'up' };
+      }
+      return { move: Math.sign(centre - self.x) };
+    }
 
     function see() {
       memory.push({ x: foe.x, y: foe.y, grounded: foe.grounded, attacking: foe.state === 'attack' || foe.state === 'special',
@@ -75,6 +123,8 @@
         && dist >= CLOSE && dist < reachOf(self.skills[s], foe)[0]);
       if (backOff && rand() < L.special) return { move: -toward };
 
+      const high = highGround(seen, dist, toward);
+      if (high) return high;
       // Platforms: follow a foe up onto one, or drop down after a foe below.
       const chase = CHASE + L.jump * 2;
       if (self.grounded && seen.grounded && seen.y < self.y - HIGHER && dist < CHASE_UP && rand() < chase) {
@@ -94,8 +144,10 @@
     }
 
     // Called once per frame by the controller.
-    return function readHeld() {
+    function readHeld() {
       const seen = see();
+      upFor = self.platform != null ? upFor + 1 : 0;
+      if (restFor > 0) restFor--;
       if (frame++ % L.think === 0) {
         plan = choose(seen);
         tap = plan.tap || null;
@@ -108,6 +160,8 @@
       const held = { left: move < 0, right: move > 0, down: Boolean(step.down) };
       if (tap) { held[tap] = true; tap = null; } // a tap is held for one frame only
       return held;
-    };
+    }
+    readHeld.likesHigh = likesHigh;
+    return readHeld;
   };
 })(window.AR = window.AR || {});
