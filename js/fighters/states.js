@@ -22,8 +22,22 @@
     f.state = 'air';
   }
 
+  // Down tapped twice quickly while standing on a platform: drop through it.
+  const DROP_TAP = 14;   // frames allowed between the two taps
+  const DROP_FRAMES = 10; // frames the dropping fighter ignores platforms
+  function dropTapped(f, input) {
+    if (!input.pressed.down) return false;
+    const again = f.lastDown !== null && f.age - f.lastDown <= DROP_TAP;
+    f.lastDown = again ? null : f.age;
+    return again && f.platform != null;
+  }
+  function drop(f) {
+    Object.assign(f, { grounded: false, platform: null, drop: DROP_FRAMES, vy: 1, vx: 0, state: 'air' });
+  }
+
   function onGround(f, input, world) {
     if (AR.actions.tryStart(f, input, world)) { if (f.state === 'attack') f.vx = 0; return; }
+    if (dropTapped(f, input)) return drop(f);
     if (input.held.down) { f.vx = 0; f.state = 'block'; return; }
     const dash = AR.dash.tapped(f, input); // left or right tapped twice (js/fighters/dash.js)
     if (dash) return AR.dash.start(f, dash);
@@ -82,4 +96,7 @@
 
   // States in which a fighter automatically turns to face the opponent.
   AR.FACING_STATES = new Set(['idle', 'walk', 'block']);
+  // States that turn into falling when the fighter walks off a platform.
+  AR.FALL_STATES = new Set(['idle', 'walk', 'block', 'dash']);
+  AR.DROP = Object.freeze({ TAP: DROP_TAP, FRAMES: DROP_FRAMES });
 })(window.AR = window.AR || {});
