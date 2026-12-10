@@ -13,6 +13,7 @@
   const COOLING = '#9c8a80';
   const HELP = 'A/D move (twice: dash)  W jump  S block (twice: drop)  F punch  G kick  R/T specials  H ultimate';
   const COMBO_Y = 250;
+  const INJURY_COLOR = '#ff7a6b';
   const COMBO_COLOR = '#ffd23c';
 
   // overHint: what to press after the match (Arcade has its own), or null.
@@ -70,9 +71,14 @@
       AR.draw.bar(ctx, right ? edge - BAR_W : edge, 32, BAR_W, 30, ratio, { fill: HEALTH_COLOR, trail: trail[i], fromRight: right });
       AR.draw.bar(ctx, right ? edge - METER_W : edge, 74, METER_W, 10, f.meter / METER_MAX, { fill: METER_COLOR, fromRight: right });
       AR.draw.text(ctx, f.name, edge, 118, { size: 24, align });
-      skillLines(f, keys[i], touch).forEach((line, n) => {
-        AR.draw.text(ctx, line.text, edge, 142 + n * (touch ? 26 : 22), { size: touch ? 20 : 15, align, fill: line.ready ? READY : COOLING });
+      const lines = skillLines(f, keys[i], touch);
+      const step = touch ? 26 : 22;
+      lines.forEach((line, n) => {
+        AR.draw.text(ctx, line.text, edge, 142 + n * step, { size: touch ? 20 : 15, align, fill: line.ready ? READY : COOLING });
       });
+      // This round's injuries (js/combat/injuries.js), under the skills.
+      const hurt = f.injury?.has.map((id) => AR.INJURIES[id].name).join('  ');
+      if (hurt) AR.draw.text(ctx, hurt, edge, 142 + lines.length * step + 2, { size: touch ? 18 : 15, align, fill: INJURY_COLOR });
 
       for (let r = 0; r < m.roundsToWin; r++) {
         const px = right ? W / 2 + 90 + r * 30 : W / 2 - 90 - r * 30;
