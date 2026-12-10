@@ -11,7 +11,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, OUTLINE, WHITE, RIG } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, OUTLINE, WHITE, RIG } = AR.shapes3d;
   const { surface, eye, onSurface, outward } = AR.faceKit3d;
   const BODY = surface([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz]);
   // A flat patch lying on the body's skin, in direction dir from its middle.
@@ -79,6 +79,15 @@
         return cone(onHead(-12, -y * 32 + 4, z * 32), 12, 22, [-0.35, y, z], c.accent);
       }),
     ], 0, 0.4)),
+    // A lion's muzzle: two whisker pads dotted with whisker roots, and a dark nose.
+    lionMuzzle: P('head', (c) => [
+      ...pair((s) => [
+        ball(onHead(25, 12, s * 7), [10, 8, 9], c.belly),
+        ...[[22, 10], [27, 13], [24, 16]].map(([dx, dy]) => ball(onHead(dx + 6, dy, s * 13), 1.2, OUTLINE, { ink: false })),
+      ]),
+      cone(onHead(35, 1), 7, 8, [0, -1, 0], c.detail, { seg: 3 }),
+      ball(onHead(32, 18), [7, 5, 7], c.belly), // the chin
+    ]),
     catEars: P('head', (c) => pair((s) => swing('ear', onHead(-4, -24, s * 15), [
       ball(onHead(-4, -28, s * 15), [10, 12, 5], c.body),
       ball(onHead(-3, -28, s * 18), [5, 7, 2], c.belly),
@@ -86,6 +95,13 @@
 
     // --- Turtle ---
     turtleTail: P('tail', (c) => [cone(at2d(-28, -40), 6, 24, [-1, 0.1, 0], c.body)]),
+    // A turtle's horny beak: the upper half hooked down over the lower.
+    turtleBeak: P('head', (c) => [
+      ball(onHead(24, 8), [12, 9, 12], c.detail),
+      cone(onHead(30, 6), 7, 12, [0.6, -1, 0], c.detail),
+      ball(onHead(23, 16), [9, 4, 9], AR.color.adjust(c.detail, (h) => ({ ...h, l: h.l * 0.8 }))),
+      ...pair((s) => [ball(onHead(32, 1, s * 4), 1.5, OUTLINE, { ink: false })]),
+    ]),
     shell: P('body', (c) => [
       ball(at2d(-18, -78), [30, 46, 36], c.accent),
       ball(at2d(-20, -78), [33, 49, 20], c.detail), // the rim, showing round the edge
@@ -103,6 +119,9 @@
       ...[-0.6, -0.3, 0, 0.3, 0.6].flatMap((y) => [-1, 1].map((s) => onBody([0.8, y, s * 0.5], [9, 1.3, 1],
         AR.color.adjust(c.belly, (h) => ({ ...h, l: h.l * 0.82 })), BELLY))),
     ]),
+    // Plates across the belly, like a crocodile's (the dragon's).
+    bellyPlates: P('body', (c) => [-0.62, -0.36, -0.1, 0.16, 0.42].flatMap((y) => [-0.45, 0, 0.45].map((z) =>
+      onBody([0.85, y, z], [9, 1.5, 1], AR.color.adjust(c.belly, (h) => ({ ...h, l: h.l * 0.72 })), BELLY)))),
     // A cobra's hood: spread wide behind the head, pale inside, with two eye spots on the back.
     hood: P('head', (c) => [
       ball(onHead(-12, 4), [9, 40, 38], c.body),
@@ -126,6 +145,16 @@
     sharkTail: P('tail', (c) => [fin([[-28, 56], [-80, 104], [-62, 60], [-80, 22]], 0, 8, c.accent)]),
     // The tall fin of a shark: up from the back, swept back behind the head.
     dorsalFin: P('body', (c) => [...backFin([[-10, 112], [-64, 158], [-52, 122], [-36, 86]], c.accent, 8), ...sideFins(c.accent)]),
+    // A shark's long pointed snout, a pale jaw under it, and gill slits on each side.
+    sharkSnout: P('head', (c) => [
+      cone(onHead(6, 4), 20, 40, [1, -0.12, 0], c.body),
+      ball(onHead(10, 4), [16, 18, 20], c.body),
+      ball(onHead(20, 13), [22, 6, 15], c.belly),
+      ...pair((s) => [
+        ball(onHead(38, 4, s * 5), 1.6, OUTLINE, { ink: false }),
+        ...[-14, -8, -2].map((dx) => tube([onHeadSkin(dx, 0, s), onHeadSkin(dx - 1, 8, s), onHeadSkin(dx - 3, 16, s)], 1.4, c.accent, { ink: false })),
+      ]),
+    ]),
     teeth: P('head', () => pair((s) => [6, 14, 22].map((dx) => cone(onHead(dx, 12, s * 13), 2.8, 10, [0, -1, 0], WHITE)))),
 
     // --- Frog ---
