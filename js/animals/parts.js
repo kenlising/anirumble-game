@@ -23,6 +23,14 @@
 
   const part = (layer, draw) => Object.freeze({ layer, draw });
 
+  // Adds more parts to a set of them. Two animals' parts with the same name would
+  // quietly replace one another, so that is an error.
+  AR.addParts = function (parts, more) {
+    const clash = Object.keys(more).filter((name) => name in parts);
+    if (clash.length) throw new Error(`Part names used twice: ${clash.join(', ')}`);
+    return Object.freeze({ ...parts, ...more });
+  };
+
   AR.PARTS = Object.freeze({
     // --- Pig ---
     curlyTail: part('back', (ctx, R, c) =>
