@@ -56,6 +56,12 @@
         D.stroke(ctx, c.body, 5, (p) => { p.moveTo(-20, -84 + dy); p.lineTo(-52, -96 + dy * 1.4); p.lineTo(-62, -60 + dy * 1.4); });
       }
     }),
+    // A crab's wide, flat shell over its body, spiked along the front edge.
+    carapace: part('mid', (ctx, R, c) => {
+      for (const x of [-34, -20, 26, 38]) D.poly(ctx, [[x - 5, -98], [x + (x > 0 ? 9 : -9), -108], [x + 5, -100]], c.body);
+      D.ellipse(ctx, 2, -96, 46, 20, c.body);
+      for (const [x, y, r] of [[-14, -100, 4], [4, -104, 5], [20, -98, 3.5]]) D.circle(ctx, x, y, r, c.accent);
+    }),
     eyeStalks: part('mid', (ctx, { head: H }, c) => {
       for (const [bx, tx] of [[H.x + 2, H.x - 4], [H.x + 18, H.x + 22]]) {
         D.line(ctx, bx, H.y - 22, tx, H.y - 52, c.body, 5);
