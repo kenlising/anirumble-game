@@ -74,6 +74,24 @@
       ctx.stroke();
     },
 
+    // The floating platforms (AR.config.PLATFORMS), in the stage's own colours:
+    // a slab with a bright top edge, a darker underside and a dark outline so
+    // they read clearly against any background.
+    platforms(ctx, { top, side, under, outline = '#2b0f15' }) {
+      for (const p of AR.config.PLATFORMS) {
+        const w = p.x2 - p.x1;
+        ctx.fillStyle = outline;
+        ctx.fillRect(p.x1 - 3, p.y - 3, w + 6, 27);
+        ctx.fillStyle = side;
+        ctx.fillRect(p.x1, p.y, w, 21);
+        ctx.fillStyle = top;
+        ctx.fillRect(p.x1, p.y, w, 7);
+        ctx.fillStyle = under;
+        ctx.fillRect(p.x1, p.y + 15, w, 6);
+        for (let x = p.x1 + 40; x < p.x2 - 20; x += 60) ctx.fillRect(x, p.y + 7, 3, 8); // planks / blocks
+      }
+    },
+
     // A repeatable "random" number from 0 to 1 for item i (stars, snowflakes...),
     // so a stage looks the same every time it is painted.
     jitter: (i, salt = 1) => {
