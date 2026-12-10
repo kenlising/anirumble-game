@@ -24,7 +24,7 @@
   });
   // This device's player: keyboard and touch together. (The other fighter is
   // the CPU, or a friend online.)
-  const controllers = [AR.createController(AR.combineSources(AR.keyboardSource(keyboard, AR.BINDINGS), touch.held))];
+  const controllers = [AR.createController(AR.combineSources(AR.keyboardSource(keyboard, () => AR.bindingsFor(director.env.controls)), touch.held))];
   // Mode, CPU difficulty and sound: set on the title screen, remembered on this device.
   const saved = AR.createSavedSettings(AR.browserStorage());
   const settings = saved.load();
