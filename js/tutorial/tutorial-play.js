@@ -20,7 +20,8 @@
   const WALK = Object.freeze({ [-1]: { held: { left: true }, pressed: {} }, 1: { held: { right: true }, pressed: {} } });
 
   // What the player has done in this lesson.
-  const fresh = () => ({ walked: 0, dashes: 0, jumps: 0, punches: 0, kicks: 0, blocks: 0, special1: 0, special2: 0, ultimates: 0 });
+  const fresh = () => ({ walked: 0, dashes: 0, jumps: 0, platforms: 0, drops: 0, punches: 0, kicks: 0, blocks: 0,
+    special1: 0, special2: 0, ultimates: 0 });
 
   AR.createTutorialPlay = function (director, match) {
     const practice = AR.createPractice(match);
@@ -29,7 +30,8 @@
     let counts = fresh();
     let nice = 0;  // frames of "NICE!" left
     let frame = 0;
-    let was = { state: me.state, x: me.x, dummyHp: dummy.hp };
+    const now = () => ({ state: me.state, x: me.x, dummyHp: dummy.hp, platform: me.grounded ? me.platform : null });
+    let was = now();
 
     const lesson = () => AR.LESSONS[step];
     const touch = () => Boolean(director.env.touch?.active);
@@ -55,6 +57,8 @@
       if (me.state === 'walk') counts.walked += Math.abs(me.x - was.x);
       if (entered === 'dash') counts.dashes++;
       if (entered === 'air' && me.vy < 0) counts.jumps++;
+      if (me.grounded && me.platform != null && was.platform == null) counts.platforms++; // landed on one
+      if (was.platform != null && me.drop > 0) counts.drops++; // dropped through it on purpose
       if (entered === 'blockstun') counts.blocks++;
       if (entered === 'special') {
         const skill = me.action.skill;
@@ -103,7 +107,7 @@
         }
         if (lesson().fullMeter && !counts.ultimates && me.state !== 'special') me.meter = METER_MAX;
         practice.played();
-        was = { state: me.state, x: me.x, dummyHp: dummy.hp };
+        was = now();
       },
       // The lesson panel under the timer: what to do, and how far along.
       drawOver(ctx) {
