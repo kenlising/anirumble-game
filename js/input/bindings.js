@@ -2,7 +2,7 @@
 // Which keyboard keys control the player. Each action can have several keys:
 // moving works with W A S D or the arrow keys. Two sets:
 //   AR.BINDINGS       - side-on fights: W / up jumps and aims up, S / down blocks and aims low
-//   AR.FP_BINDINGS    - first person: W / S walk forward and back, A / D step round the foe,
+//   AR.ROAM_BINDINGS  - first and third person: W / S walk forward and back, A / D step round the foe,
 //                       so jumping and blocking get keys of their own (Space, V)
 // Space jumps and V blocks in both, so one habit works everywhere.
 (function (AR) {
@@ -14,12 +14,12 @@
     jump: ['ArrowUp', 'KeyW', 'Space'], block: ['KeyV', 'ArrowDown', 'KeyS'],
     light: ['KeyF'], heavy: ['KeyG'], special1: ['KeyR'], special2: ['KeyT'], ultimate: ['KeyH'],
   });
-  AR.FP_BINDINGS = Object.freeze({
+  AR.ROAM_BINDINGS = Object.freeze({
     ...AR.BINDINGS, jump: ['Space'], block: ['KeyV'],
   });
 
-  // The key set for a control scheme ('firstPerson', or anything else for side-on).
-  AR.bindingsFor = (scheme) => (scheme === 'firstPerson' ? AR.FP_BINDINGS : AR.BINDINGS);
+  // The key set for a control scheme ('roam': first or third person; anything else: side-on).
+  AR.bindingsFor = (scheme) => (scheme === 'roam' ? AR.ROAM_BINDINGS : AR.BINDINGS);
 
   const NAMES = Object.freeze({ Space: 'SPACE', ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT' });
   // The key shown on screen for an action, e.g. 'KeyR' -> 'R'.
@@ -29,5 +29,5 @@
   };
 
   // Every key the game uses, so the page can stop arrows/space from scrolling.
-  AR.allBoundKeys = () => new Set([...Object.values(AR.BINDINGS), ...Object.values(AR.FP_BINDINGS)].flat());
+  AR.allBoundKeys = () => new Set([...Object.values(AR.BINDINGS), ...Object.values(AR.ROAM_BINDINGS)].flat());
 })(window.AR = window.AR || {});
