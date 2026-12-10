@@ -29,7 +29,7 @@
       id: 'crab', name: 'Crab', adjective: 'Pinching', blurb: "Cancer, the Moon's crab. Catches attacks in its pincers.",
       stats: { hp: 104, power: 1, speed: 4.2, jump: 15 },
       colors: { body: '#e0482f', belly: '#f7b48a', accent: '#b52a1c', detail: '#2b0f15' },
-      parts: ['crabLegs', 'eyeStalks', 'pincers'], signature: ['pincers', 'eyeStalks'],
+      parts: ['crabLegs', 'carapace', 'eyeStalks', 'pincers'], signature: ['pincers', 'eyeStalks'],
       special: 'clawClamp', trait: 'crabShell', ult: ['Lunar', 'Tide'],
     }),
     animal({
@@ -50,7 +50,7 @@
       id: 'scorpion', name: 'Scorpion', adjective: 'Stinging', blurb: 'The Scorpio sting poisons. Deadly against poisoned foes.',
       stats: { hp: 105, power: 1, speed: 5.2, jump: 16 },
       colors: { body: '#c47a2c', belly: '#e8b26a', accent: '#5a2e12', detail: '#ff4f4f' },
-      parts: ['stingerTail', 'armorBands', 'scorpionClaws'], signature: ['stingerTail'],
+      parts: ['crabLegs', 'stingerTail', 'armorBands', 'scorpionClaws'], signature: ['stingerTail'],
       special: 'tailSting', trait: 'lethal', ult: ['Scorpio', 'Venom'],
     }),
     animal({
