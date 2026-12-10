@@ -1,15 +1,15 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // A stage in 3D (its data: js/render3d/stages-3d.js): a gradient sky, fog that
 // fades the distance into it, a soft sky light plus a sun, the floor, the
-// floating platforms (AR.config.PLATFORMS, in the stage's platform colours) and
+// floating platforms (AR.config.PLATFORMS, in the stage's own platform style:
+// js/render3d/platforms-3d.js) and
 // the scenery, built from simple flat-shaded shapes.
 (function (AR) {
   'use strict';
 
   const { U, toWorld } = AR.camera3d;
-  const { WIDTH: W, GROUND_Y } = AR.config;
+  const { WIDTH: W } = AR.config;
   const FLOOR = Object.freeze({ width: 9000, depth: 6000, front: 600 }); // game pixels
-  const PLATFORM = Object.freeze({ thick: 21, depth: 150, top: 7 });
   const FOG = Object.freeze({ near: 18, far: 46 });   // world units
   const LIGHT = Object.freeze({ sky: 2.4, sun: 1.8 });
 
@@ -52,10 +52,14 @@
       return mesh;
     };
     // Platforms are drawn after the scenery and never hide a fighter (as in 2D,
-    // where they are part of the background): fighters stand on them and pass in front.
+    // where they are part of the background): fighters stand on them and pass in
+    // front. Their pieces don't hide each other either, so they are drawn in
+    // order, back to front.
+    let drawn = 0;
     const addPlatform = (shape) => {
       const mesh = AR.mesh3d(T, shape, (s) => mats.get(s.color, { under: true }), geo);
-      mesh.renderOrder = AR.RENDER_ORDER.platform;
+      const order = AR.RENDER_ORDER.platform + (drawn++) * 1e-4;
+      mesh.traverse((m) => { m.renderOrder = order; });
       world.add(mesh);
     };
     const { box } = AR.shapes3d;
@@ -63,15 +67,8 @@
     // The floor: its top level with the 2D floor, reaching far back and a little forward.
     add(box([W / 2, -30, (FLOOR.front - FLOOR.depth) / 2], [FLOOR.width, 60, FLOOR.depth], data.floor.top));
     add(box([W / 2, -64, FLOOR.front], [FLOOR.width, 8, 8], data.floor.side));
-    // The platforms: a slab with a bright top, in the 2D stage's platform colours.
-    for (const p of AR.config.PLATFORMS) {
-      const y = GROUND_Y - p.y; // its top, above the floor
-      const w = p.x2 - p.x1;
-      const x = (p.x1 + p.x2) / 2;
-      addPlatform(box([x, y - PLATFORM.thick / 2, 0], [w, PLATFORM.thick, PLATFORM.depth], look.side));
-      addPlatform(box([x, y - PLATFORM.top / 2 + 0.5, 0], [w + 2, PLATFORM.top, PLATFORM.depth + 2], look.top));
-      addPlatform(box([x, y - PLATFORM.thick + 3, PLATFORM.depth / 2 + 0.5], [w, 6, 1], look.under)); // a dark strip along its front
-    }
+    // The platforms, in the stage's own style.
+    for (const p of AR.config.PLATFORMS) for (const shape of AR.platform3d(p, look)) addPlatform(shape);
     for (const shape of data.props()) add(shape);
 
     return {
