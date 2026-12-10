@@ -4,7 +4,8 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, box, onHead, at2d, pair, band, eyes, OUTLINE, WHITE } = AR.shapes3d;
+  const { ball, cone, tube, ring, box, onHead, at2d, pair, band, OUTLINE, WHITE } = AR.shapes3d;
+  const { surface, eyes, smile } = AR.faceKit3d;
   const P = AR.part3d;
 
   const nostrils = (dx, dy) => pair((s) => [ball(onHead(dx, dy, s * 5), 2.5, OUTLINE)]);
@@ -71,8 +72,11 @@
       ball(onHead(-4, 0, s * 30), [12, 12, 4], c.body),
       ball(onHead(-4, 0, s * 32), [6, 6, 2], c.belly),
     ])),
-    // A pale face patch with its own eyes on top (see AR.EYE_PARTS).
-    monkeyFace: P('head', (c) => [ball(onHead(22, 4), [12, 19, 15], c.belly), ...eyes()]),
+    // A pale face patch with its own eyes and smile on it.
+    monkeyFace: P('head', (c) => {
+      const patch = surface(onHead(22, 4), [12, 19, 15]);
+      return [ball(patch.at, patch.r, c.belly), ...eyes(patch, { dir: [0.6, 0.35, 0.72], size: 0.85 }), ...smile(patch, { y: -0.5, width: 0.35 })];
+    }),
     monkeyTail: P('tail', (c) => [tube([at2d(-30, -48), at2d(-70, -44), at2d(-80, -100), at2d(-56, -110)], 3, c.body)]),
 
     // --- Dog ---
