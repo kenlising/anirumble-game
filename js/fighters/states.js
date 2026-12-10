@@ -22,6 +22,15 @@
     f.state = 'air';
   }
 
+  // A jump leaves the ground a few frames after up is pressed. Punch or kick in
+  // that moment (up still held) makes an uppercut or high kick instead, so the
+  // two buttons don't have to be pressed on the very same frame.
+  const TAKE_OFF = 3;
+  function takeOff(f, input, world) {
+    if (AR.actions.tryStart(f, input, world)) { if (f.state === 'attack') f.vx = 0; return; }
+    if (++f.squat >= TAKE_OFF) jump(f, 1);
+  }
+
   // Down tapped twice quickly while standing on a platform: drop through it.
   const DROP_TAP = 14;   // frames allowed between the two taps
   const DROP_FRAMES = 10; // frames the dropping fighter ignores platforms
@@ -43,7 +52,7 @@
     if (dash) return AR.dash.start(f, dash);
     const dir = axis(input.held);
     f.vx = dir * f.stats.speed;
-    if (input.pressed.up) return jump(f, 1);
+    if (input.pressed.up) { f.state = 'takeoff'; f.squat = 0; return; }
     f.state = dir ? 'walk' : 'idle';
   }
 
@@ -90,13 +99,14 @@
   }
 
   AR.FIGHTER_STATES = Object.freeze({
-    idle: onGround, walk: onGround, dash: AR.dash.update, air: inAir, block, attack, special,
+    idle: onGround, walk: onGround, takeoff: takeOff, dash: AR.dash.update, air: inAir, block, attack, special,
     hitstun: stunned, blockstun: stunned, ko: knockedOut,
   });
 
   // States in which a fighter automatically turns to face the opponent.
   AR.FACING_STATES = new Set(['idle', 'walk', 'block']);
   // States that turn into falling when the fighter walks off a platform.
-  AR.FALL_STATES = new Set(['idle', 'walk', 'block', 'dash']);
+  AR.FALL_STATES = new Set(['idle', 'walk', 'takeoff', 'block', 'dash']);
   AR.DROP = Object.freeze({ TAP: DROP_TAP, FRAMES: DROP_FRAMES });
+  AR.TAKE_OFF = TAKE_OFF;
 })(window.AR = window.AR || {});
