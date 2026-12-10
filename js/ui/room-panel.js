@@ -1,12 +1,15 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// The online room panel (in index.html): shows the codes to copy and the box to
-// paste into. Only sets text (textContent / value), never HTML.
+// The online room panel (in index.html): the consent box, Quick play, Create a
+// private room, a box for a friend's room code, and (once hosting) the room code
+// with its invite link. Only sets text (textContent / value), never HTML.
 // view: {
 //   help     - instructions at the top
-//   choose   - show the "Create a room" / "Join a room" buttons
-//   code     - a code to copy (or null to hide that part)
-//   codeLabel, paste (label for the paste box, or null to hide it), goLabel
-//   busy     - disable the buttons while working
+//   choose   - show the consent box, Quick play / Create and the code box
+//   consent  - whether the consent box starts ticked
+//   joinCode - a code to put in the code box (from a #join= link)
+//   code     - the room code to show (or null to hide that part)
+//   link     - the invite link that Copy / Share send
+//   busy     - working on something: only Back works
 // }
 (function (AR) {
   'use strict';
@@ -15,54 +18,65 @@
     const $ = (id) => doc.getElementById(id);
     const panel = $('room');
     const el = {
-      help: $('room-help'), choose: $('room-choose'), out: $('room-out'), code: $('room-code'),
-      codeLabel: $('room-code-label'), copy: $('room-copy'), share: $('room-share'), in: $('room-in'),
-      paste: $('room-paste'), pasteLabel: $('room-paste-label'), go: $('room-go'), status: $('room-status'),
-      back: $('room-back'), create: $('room-create'), join: $('room-join'),
+      help: $('room-help'), choose: $('room-choose'), consent: $('room-consent'), quick: $('room-quick'),
+      create: $('room-create'), joinCode: $('room-join-code'), join: $('room-join'), out: $('room-out'),
+      code: $('room-code'), copy: $('room-copy'), share: $('room-share'), status: $('room-status'), back: $('room-back'),
     };
     let handlers = {};
-    const on = (button, name) => button.addEventListener('click', () => handlers[name]?.());
+    let view = null;
+    let link = '';
+    const on = (button, name, arg = () => undefined) => button.addEventListener('click', () => handlers[name]?.(arg()));
+    on(el.quick, 'quick');
     on(el.create, 'create');
-    on(el.join, 'join');
-    on(el.go, 'go');
+    on(el.join, 'join', () => el.joinCode.value);
     on(el.back, 'back');
+    el.consent.addEventListener('change', () => handlers.consent?.(el.consent.checked));
+    el.joinCode.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handlers.join?.(el.joinCode.value);
+    });
 
-    // Copy: the clipboard if allowed, otherwise select the text so it can be copied by hand.
+    // Copy: the clipboard if allowed, otherwise show the link so it can be copied by hand.
     el.copy.addEventListener('click', async () => {
       try {
-        await window.navigator.clipboard.writeText(el.code.value);
-        el.status.textContent = 'Code copied. Paste it into a chat with your friend.';
+        await window.navigator.clipboard.writeText(link);
+        el.status.textContent = 'Invite link copied. Paste it into a chat with your friend.';
       } catch {
-        el.code.select();
-        el.status.textContent = 'Press Ctrl+C (or long-press and Copy) to copy the code.';
+        el.status.textContent = `Copy this link by hand: ${link}`;
       }
     });
-    // Share (phones): send the code straight to a chat app.
+    // Share (phones): send the link straight to a chat app.
     el.share.hidden = typeof window.navigator?.share !== 'function';
-    el.share.addEventListener('click', () => { window.navigator.share({ text: el.code.value }).catch(() => {}); });
+    el.share.addEventListener('click', () => {
+      window.navigator.share({ text: `Fight me in AniRumble! Room code ${el.code.textContent}`, url: link }).catch(() => {});
+    });
 
     return {
-      // handlers: { create, join, go(pastedText), back }
-      show(view, newHandlers) {
-        handlers = { ...newHandlers, go: () => newHandlers.go?.(el.paste.value) };
+      get view() { return view; },
+      // handlers: { quick, create, join(codeText), consent(ticked), back }
+      show(newView, newHandlers) {
+        view = newView;
+        handlers = newHandlers;
         panel.hidden = false;
         el.help.textContent = view.help || '';
         el.choose.hidden = !view.choose;
+        if (view.choose) {
+          el.consent.checked = Boolean(view.consent);
+          if (view.joinCode) el.joinCode.value = view.joinCode;
+        }
         el.out.hidden = !view.code;
-        el.code.value = view.code || '';
-        el.codeLabel.textContent = view.codeLabel || '';
-        el.in.hidden = !view.paste;
-        el.pasteLabel.textContent = view.paste || '';
-        el.go.textContent = view.goLabel || 'Connect';
-        for (const b of [el.create, el.join, el.go, el.copy, el.share]) b.disabled = Boolean(view.busy);
-        if (!view.keepPaste) el.paste.value = '';
+        el.code.textContent = view.code || '';
+        link = view.link || '';
+        el.copy.hidden = !link;
+        for (const b of [el.quick, el.create, el.join, el.copy, el.share]) b.disabled = Boolean(view.busy);
+        el.status.textContent = '';
       },
       status(text) { el.status.textContent = text; },
       hide() {
         panel.hidden = true;
         handlers = {};
-        el.paste.value = '';
-        el.code.value = '';
+        view = null;
+        link = '';
+        el.code.textContent = '';
         el.status.textContent = '';
         doc.activeElement?.blur?.(); // give the keyboard back to the game
       },
