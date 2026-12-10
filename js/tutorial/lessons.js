@@ -31,7 +31,7 @@
     }),
     lesson({
       title: 'Jump', stat: 'jumps', goal: 2,
-      say: (k, touch) => [touch ? 'Push the stick up to jump.' : `Press ${k('up')} to jump.`],
+      say: (k, touch) => [touch ? 'Tap JUMP to jump.' : `Press ${k('jump')} (or W) to jump.`, 'In the air, press it again if you can double jump.'],
     }),
     lesson({
       title: 'Platforms', stat: 'platforms', goal: 1,
@@ -58,7 +58,7 @@
     lesson({
       title: 'Block', stat: 'blocks', goal: 3, dummy: 'attack',
       say: (k, touch) => ['The dummy fights back now!',
-        touch ? 'Hold BLOCK (or pull the stick down) to block its punches.' : `Hold ${k('down')} to block its punches.`],
+        touch ? 'Hold BLOCK to block its punches.' : `Hold ${k('block')} (or S) to block its punches.`],
     }),
     lesson({
       title: 'Special move', stat: 'special1', goal: 1,
