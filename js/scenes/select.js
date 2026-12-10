@@ -24,6 +24,9 @@
     const training = settings.mode === 'training';
     const cpuPicker = arcade ? null : AR.createCpuPicker(pickers[1], director.env.rand);
     const view = AR.createSelectView();
+    // The 3D modes: the cards show each fighter's 3D model (js/render3d/preview-3d.js).
+    const in3d = settings.mode === 'rumble3d' || settings.mode === 'firstPerson';
+    const preview3d = in3d ? (director.env.create3dPreview || AR.create3dPreview)() : null;
     let countdown = null;
     const info = AR.createAbilityInfo(pickers, director.emit); // ability details on the cards
     let frame = 0;
@@ -70,7 +73,8 @@
         if (arcade) {
           director.go('arcade', { run: AR.createArcadeRun({ pick: myPick(), rand: director.env.rand }) });
         } else {
-          director.go('fight', { picks: [myPick(), pickers[1].preview()], training, view3d: settings.mode === 'rumble3d' });
+          director.go('fight', { picks: [myPick(), pickers[1].preview()], training, view3d: in3d,
+            firstPerson: settings.mode === 'firstPerson' });
         }
       },
       draw(ctx) {
@@ -84,6 +88,7 @@
           arcade,
           info: info.open,
           scroll,
+          preview3d,
         });
       },
       // Touch or mouse (player 1): tap a tile to select it, tap it again or
@@ -98,6 +103,7 @@
         const tile = AR.selectTileAt(x, y, scroll);
         if (tile) watch(pickers[0], () => pickers[0].tapTile(tile.index, tile.group));
       },
+      leave: () => preview3d?.dispose(), // frees the 3D models (the fight builds its own)
       // Esc / BACK: undo player 1's last pick, or leave when there is none.
       escape() {
         director.emit('menuBack');
