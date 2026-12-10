@@ -23,6 +23,7 @@
       ball([RIG.head.x, RIG.head.y, 0], RIG.head.r, c.body, { bone: 'head' }),
       ...AR.face3d(look),
       ...parts.flatMap(({ name, colors }) => AR.PARTS_3D[name](colors)),
+      ...(AR.build3d(look.animal).coil ? AR.coil3d(c) : []), // a snake rests on its coiled tail
     ].map((s) => (s.bone ? s : Object.freeze({ ...s, bone: 'body' })));
     return Object.freeze({
       shapes: Object.freeze(shapes),
@@ -50,13 +51,14 @@
       return Object.freeze({ from: [hx * 0.4, RIG.hipY, z], to: up(foot, z) });
     });
     // Arms: the near one punches and throws; the far one rests, or guards too.
-    const farHand = GUARDING.has(f.state) ? up(p.hand, 0) : [REST_HAND[0], REST_HAND[1], 0];
+    const farHand = GUARDING.has(f.state) || p.both ? up(p.hand, 0) : [REST_HAND[0], REST_HAND[1], 0];
     const arms = [-1, 1].map((side) => {
       const z = side * RIG.shoulderZ;
       const hand = side > 0 ? up(p.hand, z) : [farHand[0], farHand[1], z];
       return Object.freeze({ from: [RIG.shoulder[0], RIG.shoulder[1], z], to: hand });
     });
     return Object.freeze({
+      kicking: Boolean(p.kick), // a snake's tail only shows whipping out to kick
       lean: p.lean,
       bob: -p.bob,       // 2D bob is downwards
       spin: p.spin,
