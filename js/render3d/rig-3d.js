@@ -88,6 +88,10 @@
       return { rod, end };
     };
     const legs = [0, 1].map(() => limb(model.limbs.leg, LEG_R, FOOT));
+    // A snake has no legs: it rests on its coil (part of the model), and its
+    // tail whips out as the near "leg" when it kicks.
+    const coiled = Boolean(AR.build3d(fighter.look.animal).coil);
+    const COIL_FRONT = Object.freeze([8, 22, 26]); // leg marks and the leg wrap go on the coil
     const arms = [0, 1].map(() => limb(model.limbs.arm, ARM_R, HAND));
 
     // Fight marks (js/render3d/marks-3d.js): rebuilt whenever the fighter's list changes
@@ -121,6 +125,36 @@
         }
       }
       marksShown = [...marks];
+    }
+
+    // Bandages on injured parts (marks-3d.js), rebuilt when the injuries change.
+    let bandagesFor = '';
+    const bandageObjects = [];
+    const legWrap = new T.Group(); // around the near leg, turned along it every frame
+    inner.add(legWrap);
+    const UP = new T.Vector3(0, 1, 0);
+    const legDir = new T.Vector3();
+    function syncBandages(f) {
+      const has = f.injury?.has || [];
+      const key = has.join();
+      if (key === bandagesFor) return;
+      bandagesFor = key;
+      for (const obj of bandageObjects) obj.parent.remove(obj);
+      bandageObjects.length = 0;
+      for (const id of has) {
+        const shapes = id === 'legs' ? AR.legBandageShapes3d(LEG_R) : AR.bandageShapes3d(id)?.shapes || [];
+        const bone = id === 'legs' ? null : AR.bandageShapes3d(id).bone;
+        for (const shape of shapes) {
+          const mesh = AR.mesh3d(T, shape, look, geo, false, mats.ink());
+          if (bone) {
+            mesh.position.x -= PIVOTS[bone][0];
+            mesh.position.y -= PIVOTS[bone][1];
+            mesh.position.z -= PIVOTS[bone][2];
+            bones[bone].add(mesh);
+          } else legWrap.add(mesh);
+          bandageObjects.push(mesh);
+        }
+      }
     }
 
     const shadow = new T.Mesh(new T.CircleGeometry(1, 24),
@@ -160,11 +194,20 @@
         bones.wingNear.rotation.x = -p.flap;
         bones.wingFar.rotation.x = p.flap;
         p.legs.forEach((l, i) => {
-          AR.placeRod3d(T, legs[i].rod, l.from, l.to, LEG_R);
+          const shown = !coiled || (i === 1 && p.kicking);
+          legs[i].rod.visible = legs[i].end.visible = shown;
+          if (!shown) return;
+          const from = coiled ? [-6, 20, l.from[2]] : l.from; // out of the coil
+          AR.placeRod3d(T, legs[i].rod, from, l.to, LEG_R);
           legs[i].end.position.set(l.to[0] + 3, l.to[1] + 2, l.to[2]);
         });
         syncMarks(f);
-        const near = p.legs[1];
+        syncBandages(f);
+        const near = coiled && !p.kicking ? { from: COIL_FRONT, to: [COIL_FRONT[0] + 10, COIL_FRONT[1], COIL_FRONT[2]] } : p.legs[1];
+        // The leg wrap: partway down the near leg, turned to run along it.
+        legWrap.position.set(...near.from.map((v, k) => v + (near.to[k] - v) * 0.46));
+        legDir.set(near.to[0] - near.from[0], near.to[1] - near.from[1], near.to[2] - near.from[2]);
+        if (legDir.lengthSq() > 0) legWrap.quaternion.setFromUnitVectors(UP, legDir.normalize());
         for (const { group, t } of legMarks) group.position.set(...near.from.map((v, k) => v + (near.to[k] - v) * t));
         p.arms.forEach((a, i) => {
           AR.placeRod3d(T, arms[i].rod, a.from, a.to, ARM_R);
