@@ -20,12 +20,13 @@
     // Floating platforms, the same on every stage (stages only change their look),
     // so every fight plays the same anywhere. Fighters jump up through them, land
     // on them, walk off their ends, and tap down twice to drop through.
-    // y is the top surface; the side ones are 96 above the floor (the lowest
-    // jumper still reaches them), the middle one twice that.
+    // y is the top surface. Every fighter, even the slowest, lowest jumper,
+    // can jump onto a side one from the floor and hop across from there onto
+    // the middle one (tests/platforms.test.js checks every fusion).
     PLATFORMS: Object.freeze([
-      Object.freeze({ x1: 150, x2: 400, y: 504 }),
-      Object.freeze({ x1: 530, x2: 750, y: 408 }),
-      Object.freeze({ x1: 880, x2: 1130, y: 504 }),
+      Object.freeze({ x1: 150, x2: 400, y: 512 }),
+      Object.freeze({ x1: 460, x2: 820, y: 428 }),
+      Object.freeze({ x1: 880, x2: 1130, y: 512 }),
     ]),
   });
 })(window.AR = window.AR || {});
