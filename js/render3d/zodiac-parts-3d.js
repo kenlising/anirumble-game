@@ -4,7 +4,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, box, onHead, at2d, pair, band, swing, maneLocks, OUTLINE, WHITE } = AR.shapes3d;
+  const { ball, cone, tube, ring, box, onHead, onHeadSkin, at2d, pair, band, swing, maneLocks, OUTLINE, WHITE } = AR.shapes3d;
   const { surface, eyes, smile } = AR.faceKit3d;
   const P = AR.part3d;
 
@@ -19,11 +19,15 @@
       ball(onHead(-2, -32, s * 18), [17, 17, 4], c.body, { rot: [0, s * 0.3, 0] }),
       ball(onHead(-1, -32, s * 21), [10, 10, 2], c.accent, { rot: [0, s * 0.3, 0] }),
     ], s, 0.7))),
-    whiskers: P('head', (c) => [
-      ball(onHead(30, 6), 5, c.accent),
-      ...pair((s) => swing('whisker', onHead(24, 8, s * 10), [-6, 1, 8].map((dy) =>
-        tube([onHead(22, 8, s * 10), onHead(40, (dy + 8) / 2, s * 18), onHead(54, dy, s * 24)], 0.9, c.detail)), s)),
+    // A long pointed snout, with a pink nose on the tip.
+    ratSnout: P('head', (c) => [
+      cone(onHead(8, 4), 16, 40, [1, -0.15, 0], c.body),
+      ball(onHead(10, 5), [14, 15, 17], c.body),
+      ball(onHead(47, 10), 5.5, c.accent),
     ]),
+    // Long whiskers fanning out from the snout.
+    whiskers: P('head', (c) => pair((s) => swing('whisker', onHead(36, 8, s * 6), [-6, 1, 8].map((dy) =>
+      tube([onHead(34, 8, s * 7), onHead(48, (dy + 8) / 2, s * 17), onHead(62, dy, s * 25)], 0.9, c.detail)), s))),
     ratTail: P('tail', (c) => [
       tube([at2d(-30, -44), at2d(-62, -40), at2d(-70, -16), at2d(-96, -14)], 2.6, c.accent),
       tube([at2d(-96, -14), at2d(-112, -26)], 1.6, c.accent),
@@ -40,7 +44,17 @@
       ...[40, 58, 76, 94, 110].map((y, i) => band(y, 3.6, c.accent, i % 2 ? 0.3 : -0.3)),
       ...[49, 85].map((y) => band(y, 2.4, c.accent, 0.05)),
     ]),
-    tigerMuzzle: P('head', (c) => [ball(onHead(21, 11), [14, 10, 13], c.belly), ball(onHead(32, 3), [4, 3, 4], c.accent)]),
+    // A pale muzzle with whisker dots and a nose; dark stripes over the brow and down the cheeks.
+    tigerMuzzle: P('head', (c) => [
+      ball(onHead(21, 11), [14, 10, 13], c.belly),
+      cone(onHead(33, 1), 5, 6, [0, -1, 0], c.accent, { seg: 3 }),
+      ...pair((s) => [
+        ...[[20, 10], [24, 13], [20, 15]].map(([dx, dy]) => ball(onHead(dx + 4, dy, s * 11), 1.1, OUTLINE, { ink: false })),
+        ...[[[-4, -27], [-1, -21], [2, -15]], [[-14, -22], [-10, -17], [-6, -12]], [[-20, 4], [-13, 4], [-6, 2]], [[-18, 14], [-12, 12], [-6, 9]]]
+          .map((pts) => tube(pts.map(([dx, dy]) => onHeadSkin(dx, dy, s)), 2, c.accent, { ink: false })),
+      ]),
+      tube([[-2, -29], [5, -27], [12, -28]].map(([dx, dy]) => onHeadSkin(dx, dy, 1)), 2, c.accent, { ink: false }),
+    ]),
     tigerTail: P('tail', (c) => [
       tube([at2d(-28, -50), at2d(-62, -46), at2d(-68, -94)], 4, c.body),
       ...[[-50, -48], [-64, -62], [-67, -80]].map(([x, y]) => ring(at2d(x, y), 4.2, 1.4, [1, 0.3, 0], c.accent)),
@@ -53,7 +67,10 @@
       ball(onHead(2, -62, s * 11), [10, 36, 6], c.body, { rot: [s * -0.15, 0, -0.1] }),
       ball(onHead(4, -60, s * 15), [6, 26, 2], c.accent, { rot: [s * -0.15, 0, -0.1] }),
     ], s))),
-    buckTeeth: P('head', (c) => [ball(onHead(28, 4), 5, c.accent), box(onHead(25, 19), [3, 11, 9], WHITE)]),
+    buckTeeth: P('head', (c) => [
+      ball(onHead(28, 4), 5, c.accent), box(onHead(25, 19), [3, 11, 9], WHITE),
+      ...pair((s) => swing('whisker', onHead(28, 6, s * 6), [0, 7].map((dy) => tube([onHead(27, 6, s * 7), onHead(50, dy, s * 18)], 0.7, c.detail)), s)),
+    ]),
     puffTail: P('tail', (c) => [ball(at2d(-38, -50), 15, c.belly), ball(at2d(-46, -54, 4), 8, c.belly)]),
 
     // --- Dragon ---
@@ -67,6 +84,28 @@
     dragonWhiskers: P('head', (c) => pair((s) => swing('whisker', onHead(26, 6, s * 8), [
       tube([onHead(26, 6, s * 8), onHead(50, 2, s * 20), onHead(62, 26, s * 26), onHead(54, 46, s * 28)], 1.8, c.detail),
     ], s))),
+    // A long crocodile-like snout: bony brow ridges, flared nostrils on the
+    // tip, a pale lower jaw with fangs.
+    dragonSnout: P('head', (c) => [
+      ball(onHead(30, 6), [28, 12, 17], c.body),
+      ball(onHead(28, 16), [22, 6, 14], c.belly),
+      ...pair((s) => [
+        ball(onHead(52, 0, s * 6), [7, 6, 6], c.body),
+        ball(onHead(57, 0, s * 6), 2, OUTLINE, { ink: false }),
+        cone(onHead(40, 15, s * 9), 2.6, 9, [0, -1, 0], WHITE),
+        ball(onHead(12, -15, s * 13), [11, 4, 6], c.accent, { rot: [0, 0, -0.15] }),
+      ]),
+    ]),
+    // A flowing mane: flame-shaped tufts streaming back from the head, swaying.
+    dragonMane: P('head', (c) => swing('hair', onHead(-20, 0), [[-18, -22, -2.5, 30], [-26, -6, -2.85, 34], [-26, 12, 2.95, 32], [-18, 28, 2.6, 26]]
+      .flatMap(([dx, dy, a, len]) => [-1, 1].map((s) => cone(onHead(dx, dy, s * 10), 8, len, [Math.cos(a), -Math.sin(a), s * 0.3], c.accent))), 0, 0.5)),
+    // A long tail sweeping back and up, ridged with spikes, ending in a tuft.
+    dragonTail: P('tail', (c) => [
+      tube([at2d(-24, -44), at2d(-60, -32), at2d(-88, -46), at2d(-96, -78)], 7, c.body),
+      tube([at2d(-96, -78), at2d(-97, -92)], 4.5, c.body),
+      ...[[-52, -38, -1.9], [-76, -42, -2.3], [-93, -64, -2.8]].map(([x, y, a]) => cone(at2d(x, y), 5, 16, [Math.cos(a), -Math.sin(a), 0], c.accent)),
+      ...[-2.2, -1.6, -1.0].flatMap((a) => [-1, 1].map((s) => cone(at2d(-97, -92, s * 3), 5, 22, [Math.cos(a), -Math.sin(a), s * 0.2], c.accent))),
+    ]),
     dragonSpines: P('body', (c) => [[-24, 116], [-32, 96], [-36, 74], [-34, 52], [-28, 32]].map(([x, y], i) =>
       cone([x + 4, y, 0], 9 - i * 0.6, 26 - i * 2, [-1, 0.25, 0], c.accent))),
 
