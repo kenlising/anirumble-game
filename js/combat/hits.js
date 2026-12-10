@@ -8,7 +8,7 @@
   // Blocked specials and projectiles still "chip" a little health (never the last point).
   const CHIP = 0.25;
   AR.CHIP = CHIP;
-  const isSpecial = (hit) => !hit.name; // punches and kicks have a name (light/heavy)
+  const isSpecial = (hit) => !hit.name; // punches and kicks have a name (light, uppercut, sweep...)
 
   const isActive = (atk) =>
     atk.frame >= atk.move.startup && atk.frame < atk.move.startup + atk.move.active;
@@ -57,7 +57,11 @@
     worldBox,
     currentHitbox,
 
-    hurtbox: (f) => ({ x: f.x - f.w / 2, y: f.y - f.h, w: f.w, h: f.h }),
+    // A fighter crouching for a low punch or sweep is shorter, so high attacks pass over them.
+    hurtbox(f) {
+      const h = f.state === 'attack' && f.attack.move.crouch && f.grounded ? Math.min(f.h, AR.CROUCH_HEIGHT) : f.h;
+      return { x: f.x - f.w / 2, y: f.y - h, w: f.w, h };
+    },
 
     activeHitbox(f) {
       const hb = currentHitbox(f);
