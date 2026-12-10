@@ -134,9 +134,9 @@
       D.stroke(ctx, c.body, 6, (p) => { p.moveTo(-30, -48); p.bezierCurveTo(-82, -40, -82, -112, -56, -110); })),
 
     // --- Dog ---
-    floppyEars: part('mid', (ctx, { head: H }, c) => {
-      D.ellipse(ctx, H.x - 20, H.y - 2, 10, 24, c.accent, 0.35);
-      D.ellipse(ctx, H.x + 2, H.y - 22, 9, 16, c.accent, -0.6);
+    // Seen side-on, the near ear hangs down over the side of the head.
+    floppyEars: part('face', (ctx, { head: H }, c) => {
+      D.ellipse(ctx, H.x - 14, H.y + 2, 11, 25, c.accent, 0.3);
     }),
     dogSnout: part('face', (ctx, { head: H }, c) => {
       D.ellipse(ctx, H.x + 24, H.y + 10, 15, 11, c.belly);
