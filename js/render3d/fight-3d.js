@@ -9,7 +9,11 @@
 // The HUD and menus are then drawn over it as usual (js/scenes/fight.js).
 // firstPerson: the camera is in player 1's head, looking at the foe; player 1
 // shows only as arms and legs punching and kicking in front, and each 2D
-// extra is drawn at its own place, smaller when farther away.
+// extra is drawn at its own place, smaller when farther away. Stepping left or
+// right (step()) walks round the foe: the stage turns under the fight's line
+// (js/render3d/roam-3d.js), and the view bobs as you walk and leans as you sidestep.
+// Winning a round, the view leaves the player's head and swings round in front
+// to watch them celebrate (js/animals/victory.js), until the next round.
 // Three.js loads on first use (three-loader.js); until it has, or if this
 // device can't draw 3D (no WebGL), draw() returns false and the fight is
 // drawn in 2D instead, with a note saying why.
@@ -18,6 +22,12 @@
 
   const { WIDTH: W, HEIGHT: H } = AR.config;
   const CAM = AR.camera3d;
+  const ROAMING = new Set(['idle', 'walk', 'air', 'takeoff', 'dash']); // states that can sidestep
+  const BOB = Object.freeze({ step: 0.32, walk: 4, side: 3 });         // how the view bobs (game pixels)
+  const LEAN = Object.freeze({ most: 0.045, ease: 0.15 });             // tilting into a sidestep (radians)
+  // Watching the winner celebrate: from this far in front, this high, swinging slowly round (game pixels, radians).
+  const CHEER_CAM = Object.freeze({ dist: 270, height: 110, look: 85, from: 0.35, swing: 0.004, ease: 0.06 });
+  const OVERHEAD = Object.freeze({ reach: 90, above: 40 }); // a platform this near (sideways) and this far above the feet is "overhead"
   const NEAR_EXTRAS = 0.3;     // first person: extras closer than this (world units) aren't drawn
   const MAX_EXTRA_SCALE = 3;   // nor blown up more than this
   const MESSAGES = Object.freeze({
@@ -32,11 +42,16 @@
     let cam = CAM.target(match.fighters);
     let eyes = null; // first person: { from, to }, eased
     let disposed = false;
+    const roam = firstPerson ? AR.createRoam() : null;
+    let strafing = 0; // this frame's sidestep: -1, 0 or 1
+    let lean = 0;
+    let stride = 0;   // walking, for the bob
+    let cheering = 0; // frames of watching player 1 celebrate (0: in its head)
 
     function build(T) {
       const renderer = AR.renderer3d(T, doc); // shared with the menu previews (renderer-3d.js)
       const geo = AR.createGeometries3d(T);
-      const stage = AR.createStage3d(T, stageId, doc, geo);
+      const stage = AR.createStage3d(T, stageId, doc, geo, { roam: firstPerson });
       const camera = new T.PerspectiveCamera(firstPerson ? CAM.EYES.fov : CAM.FOV, W / H, firstPerson ? 0.05 : 0.1, 200);
       const rigs = match.fighters.map((f) => AR.createRig3d(T, f, geo));
       for (const rig of rigs) stage.scene.add(rig.root, rig.shadow);
@@ -55,13 +70,47 @@
     }, () => { state = 'failed'; });
 
     // First person: the camera follows player 1's eyes (eased, so hits don't shake it about).
+    // First person: a platform overhead is see-through, so it doesn't fill the view like a ceiling.
+    const overhead = AR.config.PLATFORMS.map(() => false);
+    function seeThroughOverhead(stage) {
+      const me = match.fighters[0];
+      AR.config.PLATFORMS.forEach((p, i) => {
+        const on = cheering === 0 && p.y < me.y - OVERHEAD.above && me.x > p.x1 - OVERHEAD.reach && me.x < p.x2 + OVERHEAD.reach;
+        if (on !== overhead[i]) stage.seeThrough(i, on);
+        overhead[i] = on;
+      });
+    }
+
+    // Player 1 won the round (or the match): watch it celebrate from in front.
+    const iWon = () => (match.phase === 'roundEnd' ? match.roundWinner : match.phase === 'over' ? match.winner : null) === 0;
+    function watchCheer(camera, me) {
+      const a = CHEER_CAM.from + cheering * CHEER_CAM.swing;
+      const goal = {
+        from: CAM.toWorld(me.x + me.facing * Math.cos(a) * CHEER_CAM.dist, me.y - CHEER_CAM.height, Math.sin(a) * CHEER_CAM.dist),
+        to: CAM.toWorld(me.x, me.y - CHEER_CAM.look),
+      };
+      const ease = (from, to) => from.map((v, i) => v + (to[i] - v) * CHEER_CAM.ease);
+      eyes = { from: ease(eyes.from, goal.from), to: ease(eyes.to, goal.to) };
+      camera.position.set(...eyes.from);
+      camera.lookAt(...eyes.to);
+    }
+
     function aimEyes(camera) {
       const [me, foe] = match.fighters;
-      const goal = CAM.eyes(me, foe, AR.animalPose(me).bob);
+      const watching = iWon();
+      if (watching !== cheering > 0) built.rigs[0].firstPerson(!watching); // show our own body while watching it
+      cheering = watching ? cheering + 1 : 0;
+      if (watching && eyes) return watchCheer(camera, me);
+      const walking = me.grounded && (me.state === 'walk' || strafing !== 0);
+      if (walking) stride += BOB.step;
+      const bob = walking ? Math.abs(Math.sin(stride)) * (strafing ? BOB.side : BOB.walk) : 0;
+      const goal = CAM.eyes(me, foe, AR.animalPose(me).bob + bob);
       const ease = (a, b) => a.map((v, i) => v + (b[i] - v) * CAM.EYES.ease);
       eyes = eyes ? { from: ease(eyes.from, goal.from), to: ease(eyes.to, goal.to) } : goal;
       camera.position.set(...eyes.from);
       camera.lookAt(...eyes.to);
+      lean += (-strafing * LEAN.most - lean) * LEAN.ease;
+      camera.rotateZ(lean);
     }
 
     // First person: where game point (x, y) shows on screen, and how big
@@ -117,6 +166,14 @@
       get state() { return state; },
       // A line to show under the timer while 3D isn't showing, or null.
       get note() { return MESSAGES[state] || null; },
+      roam, // first person: where the fight's line lies on the stage (null otherwise)
+
+      // First person, once per fight frame: sidestep round the foe (-1 left, 1 right, 0).
+      step(strafe) {
+        const [me, foe] = match.fighters;
+        strafing = roam && match.phase === 'fight' && ROAMING.has(me.state) ? strafe : 0;
+        if (strafing) roam.step(strafing, me, foe);
+      },
 
       // Draws the fight in 3D. Returns false if it can't (yet): draw it in 2D then.
       draw(ctx, showBoxes = false) {
@@ -129,7 +186,11 @@
           camera.updateProjectionMatrix();
         }
         rigs.forEach((rig, i) => rig.update(match.fighters[i], match.battle.platforms));
-        if (firstPerson) aimEyes(camera);
+        if (firstPerson) {
+          built.stage.roam(roam.place());
+          seeThroughOverhead(built.stage);
+          aimEyes(camera);
+        }
         else {
           cam = CAM.ease(cam, CAM.target(match.fighters));
           camera.position.set(cam.x, cam.y, cam.d);
