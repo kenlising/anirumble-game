@@ -1,5 +1,5 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// Title screen options: game mode (vs CPU, Arcade, Training, How to play, online, or
+// Title screen options: game mode (vs CPU, 3D vs CPU, Arcade, Training, How to play, online, or
 // the Fusion Dex to browse), CPU difficulty (vs CPU only), the stage (vs CPU and online:
 // Arcade picks its own) and sound on/off. Changes `settings`
 // in place (it lives in director.env, so every screen sees it).
@@ -9,6 +9,7 @@
 
   AR.MODES = Object.freeze([
     Object.freeze({ id: 'cpu', name: '1 PLAYER vs CPU' }),
+    Object.freeze({ id: 'rumble3d', name: '3D RUMBLE vs CPU' }),
     Object.freeze({ id: 'arcade', name: 'ARCADE: beat 6 rivals' }),
     Object.freeze({ id: 'training', name: 'TRAINING' }),
     Object.freeze({ id: 'tutorial', name: 'HOW TO PLAY' }),
@@ -19,7 +20,8 @@
   AR.defaultSettings = () => ({ mode: 'cpu', level: 'normal', stage: 'random', sound: true });
 
   // Which rows each mode shows.
-  const ROWS = { cpu: ['mode', 'level', 'stage', 'sound'], training: ['mode', 'stage', 'sound'], online: ['mode', 'stage', 'sound'] };
+  const ROWS = { cpu: ['mode', 'level', 'stage', 'sound'], rumble3d: ['mode', 'level', 'stage', 'sound'],
+    training: ['mode', 'stage', 'sound'], online: ['mode', 'stage', 'sound'] };
 
   const cycle = (list, value, dir) => list[(list.indexOf(value) + dir + list.length) % list.length];
 
