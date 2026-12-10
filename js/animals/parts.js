@@ -76,6 +76,13 @@
       const a = (i / 24) * TAU;
       return [H.x - 4 + Math.cos(a) * r, H.y + Math.sin(a) * r];
     }), c.accent)),
+    // A lion's muzzle: two whisker pads with whisker dots, a dark nose above them.
+    lionMuzzle: part('face', (ctx, { head: H }, c) => {
+      D.ellipse(ctx, H.x + 18, H.y + 13, 10, 8, c.belly);
+      D.ellipse(ctx, H.x + 30, H.y + 12, 10, 8, c.belly);
+      for (const [dx, dy] of [[15, 12], [20, 15], [28, 11], [33, 14]]) D.circle(ctx, H.x + dx, H.y + dy, 1.3, D.OUTLINE);
+      D.poly(ctx, [[H.x + 27, H.y + 1], [H.x + 39, H.y + 2], [H.x + 33, H.y + 8]], c.detail);
+    }),
     catEars: part('mid', (ctx, { head: H }, c) => {
       D.ellipse(ctx, H.x - 16, H.y - 24, 10, 10, c.body);
       D.ellipse(ctx, H.x + 10, H.y - 28, 10, 10, c.body);
@@ -83,6 +90,12 @@
 
     // --- Turtle ---
     turtleTail: part('back', (ctx, R, c) => D.poly(ctx, [[-28, -46], [-50, -40], [-28, -34]], c.body)),
+    // A turtle's horny beak: the upper half hooked over the lower, a nostril above.
+    turtleBeak: part('face', (ctx, { head: H }, c) => {
+      D.poly(ctx, [[H.x + 20, H.y + 8], [H.x + 36, H.y + 12], [H.x + 20, H.y + 18]], c.detail);
+      D.poly(ctx, [[H.x + 18, H.y - 1], [H.x + 34, H.y + 4], [H.x + 37, H.y + 13], [H.x + 20, H.y + 10]], c.detail);
+      D.circle(ctx, H.x + 31, H.y + 2, 1.5, D.OUTLINE);
+    }),
     shell: part('mid', (ctx, R, c) => {
       D.ellipse(ctx, -16, -78, 32, 46, c.accent);
       ctx.strokeStyle = c.detail;
@@ -144,6 +157,21 @@
     // --- Shark ---
     sharkTail: part('back', (ctx, R, c) => D.poly(ctx, [[-28, -52], [-66, -86], [-54, -52], [-66, -20]], c.accent)),
     dorsalFin: part('back', (ctx, R, c) => D.poly(ctx, [[-26, -96], [-44, -150], [0, -110]], c.accent)),
+    // A shark's pointed snout, a pale underside to the jaw, and gill slits behind.
+    sharkSnout: part('face', (ctx, { head: H }, c) => {
+      ctx.strokeStyle = c.accent; // thin gill slits, no outline
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      for (const dx of [-12, -6, 0]) {
+        ctx.beginPath();
+        ctx.moveTo(H.x + dx, H.y + 4);
+        ctx.quadraticCurveTo(H.x + dx - 3, H.y + 11, H.x + dx - 1, H.y + 18);
+        ctx.stroke();
+      }
+      D.ellipse(ctx, H.x + 24, H.y + 16, 16, 6, c.belly);
+      D.poly(ctx, [[H.x + 21, H.y + 2], [H.x + 54, H.y + 9], [H.x + 16, H.y + 16]], c.body); // below the eye
+      D.circle(ctx, H.x + 44, H.y + 8, 1.6, D.OUTLINE);
+    }),
     teeth: part('face', (ctx, { head: H }) => D.poly(ctx, [
       [H.x + 2, H.y + 10], [H.x + 7, H.y + 19], [H.x + 12, H.y + 11], [H.x + 17, H.y + 20],
       [H.x + 22, H.y + 11], [H.x + 27, H.y + 18], [H.x + 30, H.y + 8],
