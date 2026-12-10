@@ -13,6 +13,7 @@
   const BREAK_SHAKE = 8;
   const HEAVY_SHAKE = 4;   // a little shake for hits of 10+ damage
   const KO_FLASH = 10;     // frames of white flash on a knockout
+  AR.KO_FLASH = KO_FLASH;
   const COMBO_SOUND_FROM = 3; // combos this long make a rising sound
   const FIRST_HIT_COLOR = '#ffd23c';
 
@@ -25,15 +26,17 @@
     return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
   }
 
-  AR.createBattle = function ({ fighters, events = AR.createEvents(), effects = AR.createEffects() }) {
+  // platforms: the floating platforms (a match uses AR.config.PLATFORMS; none by default).
+  AR.createBattle = function ({ fighters, events = AR.createEvents(), effects = AR.createEffects(), platforms = [] }) {
     const [a, b] = fighters;
     const tags = AR.config.PLAYER_COLORS.map((color, i) => ({ text: `P${i + 1}`, color }));
     const battle = { fighters, tags, events, effects, hitstop: 0, slowmo: 0, projectiles: [], banner: null, shake: 0,
-      combos: AR.createComboTracker(), flash: 0, firstHit: false };
+      combos: AR.createComboTracker(), flash: 0, firstHit: false, platforms };
 
     // What a fighter's skills are allowed to do to the world.
     const worldFor = (self, opponent) => Object.freeze({
       opponent,
+      platforms,
       spawn: (p) => {
         battle.projectiles.push(AR.createProjectile(p));
         events.emit('throw', { kind: p.kind });
@@ -156,7 +159,7 @@
     };
 
     battle.draw = function (ctx, showBoxes) {
-      fighters.forEach((f, i) => AR.drawFighter(ctx, f, showBoxes, battle.tags[i]));
+      fighters.forEach((f, i) => AR.drawFighter(ctx, f, showBoxes, battle.tags[i], platforms));
       for (const p of battle.projectiles) AR.drawProjectile(ctx, p);
       effects.draw(ctx);
       if (battle.flash > 0) AR.draw.cover(ctx, `rgba(255, 255, 255, ${(0.5 * battle.flash) / KO_FLASH})`);
