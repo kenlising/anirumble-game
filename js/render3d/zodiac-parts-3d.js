@@ -4,11 +4,10 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, box, onHead, onHeadSkin, at2d, pair, band, swing, maneLocks, OUTLINE, WHITE } = AR.shapes3d;
+  const { ball, cone, tube, ring, box, onHead, onHeadSkin, at2d, pair, band, swing, maneLocks, darker, line, dot, OUTLINE, WHITE } = AR.shapes3d;
   const { surface, eyes, smile } = AR.faceKit3d;
   const P = AR.part3d;
 
-  const nostrils = (dx, dy) => pair((s) => [ball(onHead(dx, dy, s * 5), 2.5, OUTLINE)]);
   // A tail hanging from the rump with a tuft on the end (the ox's).
   const tuft = (c) => [tube([at2d(-30, -52), at2d(-50, -36), at2d(-56, -24)], 3, c.body), ball(at2d(-58, -20), [8, 12, 8], c.accent)];
 
@@ -34,8 +33,20 @@
     ]),
 
     // --- Ox ---
-    oxHorns: P('head', (c) => pair((s) => [tube([onHead(0, -22, s * 14), onHead(0, -28, s * 40), onHead(4, -60, s * 38)], 4.5, c.accent)])),
-    noseRing: P('head', (c) => [ball(onHead(24, 10), [15, 12, 13], c.belly), ...nostrils(36, 8), ring(onHead(34, 21), 6, 1.8, [0, 0, 1], c.detail)]),
+    // Thick horns out to the sides and up, ridged at the base, tapering to dark tips.
+    oxHorns: P('head', (c) => pair((s) => [
+      tube([onHead(0, -22, s * 14), onHead(0, -27, s * 30)], 6, c.accent),
+      tube([onHead(0, -27, s * 30), onHead(1, -30, s * 40), onHead(4, -48, s * 40)], 4.4, c.accent),
+      cone(onHead(4, -47, s * 40), 4.4, 15, [0.25, 1, -s * 0.1], darker(c.accent, 0.55)),
+      ...[19, 24].map((z) => ring(onHead(0, -24.5, s * z), 6.2, 1.1, [0, 0.2, s], darker(c.accent, 0.8), { ink: false })),
+    ])),
+    // A broad muzzle with a wet, darker nose pad and wide nostrils, a ring through it.
+    noseRing: P('head', (c) => [
+      ball(onHead(24, 10), [16, 13, 14], c.belly),
+      ball(onHead(34, 8), [8, 8, 11], darker(c.belly, 0.72)),
+      ...pair((s) => [ball(onHead(41, 7, s * 5), [1.6, 2.6, 2.4], OUTLINE, { ink: false })]),
+      ring(onHead(40, 18), 6, 1.8, [0, 0, 1], c.detail),
+    ]),
     tuftTail: P('tail', tuft),
 
     // --- Tiger ---
@@ -114,10 +125,14 @@
       ...pair((s) => swing('ear', onHead(2, -22, s * 10), [cone(onHead(2, -22, s * 10), 6, 24, [0.1, 1, s * 0.2], c.body)], s, 0.6)),
       ...maneLocks([c.accent, c.accent]),
     ]),
+    // A long face: a white blaze down the front, a long muzzle ending in a
+    // soft darker nose with big nostrils, and the line of the mouth under it.
     longMuzzle: P('head', (c) => [
       ball(onHead(20, -12), [4, 12, 6], c.detail), // blaze
-      ball(onHead(27, 10), [18, 13, 14], c.belly),
-      ...nostrils(38, 8),
+      ball(onHead(27, 8), [20, 13, 14], c.belly),
+      ball(onHead(40, 10), [11, 12, 12], darker(c.belly, 0.85)),
+      ...pair((s) => [ball(onHead(49, 6, s * 5), [1.6, 3, 2.4], OUTLINE, { ink: false })]),
+      line([onHead(36, 19, 9), onHead(48, 17), onHead(36, 19, -9)], 1),
     ]),
     // A long flowing tail: three strands, fanned.
     horseTail: P('tail', (c) => [-6, 0, 6].map((z, i) =>
@@ -128,12 +143,18 @@
     curledHorns: P('head', (c) => pair((s) => [
       tube([onHead(-2, -24, s * 12), onHead(-16, -48, s * 18), onHead(-36, -44, s * 24), onHead(-42, -22, s * 26), onHead(-30, -10, s * 26)], 5.5, c.accent),
       ...[[-10, -40], [-24, -50], [-38, -36]].map(([dx, dy], i) => ring(onHead(dx, dy, s * (16 + i * 4)), 5.6, 1.2, [1, i === 1 ? 0 : 0.8, 0], c.detail)),
+      // and a goat's ear sticking out sideways below each horn
+      ...swing('ear', onHead(-4, -10, s * 24), [ball(onHead(-6, -8, s * 36), [7, 4, 14], c.body, { rot: [s * 0.3, 0, 0] })], s, 0.7),
     ])),
-    // A long pointed beard.
-    goatBeard: P('head', (c) => swing('hair', onHead(20, 16), [
-      cone(onHead(18, 18), 8, 34, [-0.15, -1, 0], c.detail),
-      cone(onHead(24, 16), 5, 24, [0.1, -1, 0], c.detail),
-    ])),
+    // A narrow muzzle with slit nostrils, and a long pointed beard under the chin.
+    goatBeard: P('head', (c) => [
+      ball(onHead(24, 9), [13, 10, 11], c.body),
+      ...pair((s) => [ball(onHead(36, 6, s * 4), [1.4, 2.6, 1.4], OUTLINE, { ink: false, rot: [0, 0, 0.5] })]),
+      ...swing('hair', onHead(20, 16), [
+        cone(onHead(18, 18), 8, 34, [-0.15, -1, 0], c.detail),
+        cone(onHead(24, 16), 5, 24, [0.1, -1, 0], c.detail),
+      ]),
+    ]),
     goatTail: P('tail', (c) => [cone(at2d(-28, -80), 6, 22, [-0.6, 0.8, 0], c.body)]),
 
     // --- Monkey ---
@@ -144,7 +165,11 @@
     // A pale face patch with its own eyes and smile on it.
     monkeyFace: P('head', (c) => {
       const patch = surface(onHead(22, 4), [12, 19, 15]);
-      return [ball(patch.at, patch.r, c.belly), ...eyes(patch, { dir: [0.6, 0.35, 0.72], size: 0.85 }), ...smile(patch, { y: -0.5, width: 0.35 })];
+      return [
+        ball(patch.at, patch.r, c.belly), ...eyes(patch, { dir: [0.6, 0.35, 0.72], size: 0.85 }), ...smile(patch, { y: -0.5, width: 0.35 }),
+        ball(onHead(26, -10), [6, 3, 16], darker(c.belly, 0.9)), // the brow ridge over the eyes
+        ...pair((s) => [dot(onHead(33, 5, s * 3), 1.2)]), // nostrils
+      ];
     }),
     // A long tail curling up behind like a question mark.
     monkeyTail: P('tail', (c) => [
@@ -157,7 +182,16 @@
     floppyEars: P('head', (c) => pair((s) => swing('ear', onHead(-4, -18, s * 22), [
       ball(onHead(-6, 4, s * 30), [12, 27, 5], c.accent, { rot: [0, 0, 0.25] }),
     ], s))),
-    dogSnout: P('head', (c) => [ball(onHead(24, 10), [15, 11, 13], c.belly), ball(onHead(37, 6), [6, 5, 6], c.detail)]),
+    // A muzzle with a big wet nose (nostrils and all), the mouth line, and loose jowls.
+    dogSnout: P('head', (c) => [
+      ball(onHead(26, 10), [18, 11, 13], c.belly),
+      ball(onHead(42, 6), [7, 5.5, 7.5], c.detail),
+      ...pair((s) => [
+        dot(onHead(48, 7, s * 2.6), 1.2),
+        line([onHead(43, 11), onHead(42, 18), onHead(32, 19, s * 9)]),
+        ball(onHead(30, 19, s * 9), [8, 6, 5], c.belly), // a jowl
+      ]),
+    ]),
     waggyTail: P('wag', (c) => [ball(at2d(-38, -78), [7, 22, 7], c.body, { rot: [0, 0, 0.9] }), ball(at2d(-50, -92), [5, 8, 5], c.belly, { rot: [0, 0, 0.9] })]),
   };
 
