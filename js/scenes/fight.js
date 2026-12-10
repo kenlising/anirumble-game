@@ -31,14 +31,17 @@
   }
 
   // args: { picks, online (a room, see js/net/online-play.js), arcade (a run, js/arcade/ladder.js),
-  //   training (true: practise on a dummy), tutorial (true: How to play, js/tutorial/) }
-  AR.SCENES.fight = function (director, { picks, online = null, arcade = null, training = false, tutorial = false }) {
+  //   training (true: practise on a dummy), tutorial (true: How to play, js/tutorial/),
+  //   view3d (true: the 3D Rumble mode, drawn in 3D by js/render3d/fight-3d.js) }
+  AR.SCENES.fight = function (director, { picks, online = null, arcade = null, training = false, tutorial = false, view3d = false }) {
     const { env } = director;
     const fighters = picks.map((p) => AR.buildFighter(p));
     const match = AR.createMatch({ fighters, events: env.events });
     const mode = createMode(director, match, picks, { online, arcade, training, tutorial });
     // The stage: the Arcade rival's, the online host's, or the title screen's choice (Random picks one).
     env.arena.use(arcade ? arcade.rival.stageId : online?.stage ?? AR.pickStage(env.settings?.stage ?? 'random'));
+    // The same fight, drawn in 3D (2D until it has loaded, or if this device can't).
+    const scene3d = view3d ? (env.create3dFight || AR.create3dFight)({ match, stageId: env.arena.stage }) : null;
     let paused = null; // the pause menu while open
     let reported = false; // this match's result has been recorded
     let newInDex = false; // this match's win discovered a fusion for the Fusion Dex
@@ -127,9 +130,12 @@
         const s = paused && mode.pauseStops ? 0 : match.battle.shake;
         ctx.save();
         if (s) ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
-        env.arena.draw(ctx);
-        match.battle.draw(ctx, env.showBoxes);
+        if (!scene3d?.draw(ctx, env.showBoxes)) {
+          env.arena.draw(ctx);
+          match.battle.draw(ctx, env.showBoxes);
+        }
         ctx.restore();
+        if (scene3d?.note) D.text(ctx, scene3d.note, W / 2, 124, { size: 18, fill: '#5ad8ff' });
         env.hud.draw(ctx, match, { keys: mode.keys, note: mode.note, touch: Boolean(env.touch?.active),
           overHint: mode.overHint?.(match.winner) });
         if (mode.info) D.text(ctx, mode.info(), W / 2, 124, { size: 18, fill: '#5ad8ff' });
@@ -161,6 +167,7 @@
         else pause();
       },
       pause,
+      leave: () => scene3d?.dispose(),
     };
   };
 })(window.AR = window.AR || {});
