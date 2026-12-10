@@ -2,7 +2,7 @@
 // Switches between screens (scenes): title, select, fight.
 // Each scene file adds a factory to AR.SCENES: (director, args) -> scene, where
 // a scene has update(inputs), draw(ctx) and optionally escape(), tap(x, y),
-// scroll(dy)
+// scroll(dy), leave() (called when another screen takes over)
 // and usesPad (true when it needs the on-screen touch pad).
 // director.env holds things every scene shares (arena, HUD, debug options).
 (function (AR) {
@@ -18,6 +18,7 @@
       get scene() { return scene; },
       go(name, args = {}) {
         if (!scenes[name]) throw new Error(`Unknown scene: ${name}`);
+        scene?.leave?.(); // the old screen tidies up (a 3D fight frees its 3D things)
         d.name = name;
         scene = scenes[name](d, args);
       },
