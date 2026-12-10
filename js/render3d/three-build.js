@@ -1,9 +1,12 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Turns the 3D mode's shapes (plain data, js/render3d/shapes-3d.js) into
 // Three.js meshes. T is the THREE library (js/render3d/three-loader.js).
-// Animals use smooth shading (soft and round); scenery uses flat shading
-// (a toy, low-poly look). Shapes with the same colour and look share one
-// material, and spheres share one geometry, which keeps phones fast.
+// Animals get a cartoon look: shading in 3 steps (light, middle, dark) instead
+// of a smooth blend, and a dark ink outline, made by drawing a slightly bigger,
+// inside-out copy of each part behind it so only its edge shows. Tiny bits
+// (eyes, cheeks, nostrils, thin stripes) get no outline, so they stay clean.
+// Scenery uses flat shading (a toy, low-poly look). Shapes with the same colour
+// and look share one material, and spheres share one geometry, which keeps phones fast.
 (function (AR) {
   'use strict';
 
@@ -13,23 +16,60 @@
   const UP = [0, 1, 0];
   const Z_AXIS = [0, 0, 1];
   const TUBE_STEPS = 16;
+  const TOON_STEPS = Object.freeze([150, 205, 255]); // the 3 shading steps, dark to light (of 255)
+  AR.INK_3D = Object.freeze({ width: 2.4, color: AR.shapes3d.OUTLINE }); // outline thickness, game pixels
 
-  // Materials by colour and look. flat: scenery; glow: lit-up things (sun, lanterns);
-  // under: never hides what is drawn after it (the platforms, which fighters pass in front of).
+  // Whether a shape gets an outline: not eyes, cheeks or other tiny or flat bits.
+  AR.inked3d = function (s) {
+    if (s.ink === false || s.eye || s.face || s.show) return false;
+    if (s.shape === 'ball') return Math.max(...(Array.isArray(s.r) ? s.r : [s.r])) >= 4.5;
+    if (s.shape === 'tube') return s.r >= 2;
+    if (s.shape === 'cone') return s.r >= 3;
+    if (s.shape === 'ring') return s.tube >= 3;
+    if (s.shape === 'box') return Math.min(...s.size) >= 4;
+    return true; // fins
+  };
+
+  // Materials by colour and look. toon: an animal's cartoon shading; flat: scenery;
+  // glow: lit-up things (sun, lanterns, eyes); under: never hides what is drawn
+  // after it (the platforms, which fighters pass in front of).
   AR.createMaterials3d = function (T) {
     const made = new Map();
-    const get = (color, { flat = false, glow = false, under = false } = {}) => {
-      const key = `${color}|${flat}|${glow}|${under}`;
-      if (!made.has(key)) {
-        made.set(key, glow ? new T.MeshBasicMaterial({ color, fog: false })
-          : new T.MeshLambertMaterial({ color, flatShading: flat, depthWrite: !under }));
+    let steps = null; // the toon shading's steps, as a tiny picture
+    const toonSteps = () => {
+      if (!steps) {
+        steps = new T.DataTexture(new Uint8Array(TOON_STEPS), TOON_STEPS.length, 1, T.RedFormat);
+        steps.minFilter = T.NearestFilter;
+        steps.magFilter = T.NearestFilter;
+        steps.needsUpdate = true;
       }
+      return steps;
+    };
+    const build = (color, { flat, glow, under, toon }) => {
+      if (glow) return new T.MeshBasicMaterial({ color, fog: false });
+      if (toon) return new T.MeshToonMaterial({ color, gradientMap: toonSteps() });
+      return new T.MeshLambertMaterial({ color, flatShading: flat, depthWrite: !under });
+    };
+    const get = (color, { flat = false, glow = false, under = false, toon = false } = {}) => {
+      const key = `${color}|${flat}|${glow}|${under}|${toon}`;
+      if (!made.has(key)) made.set(key, build(color, { flat, glow, under, toon }));
       return made.get(key);
+    };
+    // The outline: dark, and only its inside (back faces) drawn.
+    const ink = () => {
+      if (!made.has('ink')) made.set('ink', new T.MeshBasicMaterial({ color: AR.INK_3D.color, side: T.BackSide }));
+      return made.get('ink');
     };
     return {
       get,
+      ink,
       all: () => [...made.values()],
-      dispose() { for (const m of made.values()) m.dispose(); made.clear(); },
+      dispose() {
+        for (const m of made.values()) m.dispose();
+        made.clear();
+        steps?.dispose();
+        steps = null;
+      },
     };
   };
 
@@ -65,63 +105,90 @@
     aim(T, mesh, dir);
   };
 
+  // Outlines on stretched meshes (a ball, or a limb's rod): a copy inside it,
+  // stretched by `grow` on each axis so the edge is `width` thick all round.
+  AR.addInk3d = function (T, mesh, geometry, ink, grow) {
+    const hull = new T.Mesh(geometry, ink);
+    hull.scale.set(...grow);
+    mesh.add(hull);
+    return hull;
+  };
+  const growBy = (radii, w) => radii.map((r) => (r + w) / r);
+
+  // Each builder: (T, shape, material, geometries, flat, ink) where ink is the
+  // outline material, or null for none.
+  const W = () => AR.INK_3D.width;
   const BUILD = {
-    ball(T, s, mat, geo, flat) {
+    ball(T, s, mat, geo, flat, ink) {
       const m = new T.Mesh(geo.sphere(flat), mat);
       const r = Array.isArray(s.r) ? s.r : [s.r, s.r, s.r];
       m.scale.set(...r);
       m.position.set(...s.at);
       if (s.rot) m.rotation.set(...s.rot);
+      if (s.face) aim(T, m, s.face, Z_AXIS); // lie flat against the surface
+      if (ink) AR.addInk3d(T, m, geo.sphere(flat), ink, growBy(r, W()));
       return m;
     },
-    cone(T, s, mat, geo) {
-      const m = new T.Mesh(geo.keep(new T.ConeGeometry(s.r, s.h, s.seg || 12)), mat);
+    cone(T, s, mat, geo, flat, ink) {
+      const seg = s.seg || 12;
+      const m = new T.Mesh(geo.keep(new T.ConeGeometry(s.r, s.h, seg)), mat);
       const d = vec(T, s.dir).normalize();
       m.position.set(s.at[0] + d.x * s.h / 2, s.at[1] + d.y * s.h / 2, s.at[2] + d.z * s.h / 2);
       aim(T, m, s.dir);
+      if (ink) m.add(new T.Mesh(geo.keep(new T.ConeGeometry(s.r + W(), s.h + W() * 2, seg)), ink));
       return m;
     },
-    tube(T, s, mat, geo) {
+    tube(T, s, mat, geo, flat, ink) {
       const group = new T.Group();
       if (s.path.length === 2) {
         const rod = new T.Mesh(geo.cylinder, mat);
         AR.placeRod3d(T, rod, s.path[0], s.path[1], s.r);
+        if (ink) AR.addInk3d(T, rod, geo.cylinder, ink, [(s.r + W()) / s.r, 1, (s.r + W()) / s.r]);
         group.add(rod);
       } else {
         const curve = new T.CatmullRomCurve3(s.path.map((p) => vec(T, p)));
         group.add(new T.Mesh(geo.keep(new T.TubeGeometry(curve, TUBE_STEPS, s.r, 8, false)), mat));
+        if (ink) group.add(new T.Mesh(geo.keep(new T.TubeGeometry(curve, TUBE_STEPS, s.r + W(), 8, false)), ink));
       }
       for (const end of [s.path[0], s.path[s.path.length - 1]]) { // rounded ends
         const cap = new T.Mesh(geo.sphere(false), mat);
         cap.scale.set(s.r, s.r, s.r);
         cap.position.set(...end);
+        if (ink) AR.addInk3d(T, cap, geo.sphere(false), ink, growBy([s.r, s.r, s.r], W()));
         group.add(cap);
       }
       return group;
     },
-    box(T, s, mat, geo) {
+    box(T, s, mat, geo, flat, ink) {
       const m = new T.Mesh(geo.keep(new T.BoxGeometry(...s.size)), mat);
       m.position.set(...s.at);
       if (s.rot) m.rotation.set(...s.rot);
+      if (ink) m.add(new T.Mesh(geo.keep(new T.BoxGeometry(...s.size.map((v) => v + W() * 2))), ink));
       return m;
     },
-    ring(T, s, mat, geo) {
+    ring(T, s, mat, geo, flat, ink) {
       const m = new T.Mesh(geo.keep(new T.TorusGeometry(s.r, s.tube, 8, 24)), mat);
       m.position.set(...s.at);
       aim(T, m, s.axis, Z_AXIS);
+      if (ink) m.add(new T.Mesh(geo.keep(new T.TorusGeometry(s.r, s.tube + W(), 8, 24)), ink));
       return m;
     },
-    fin(T, s, mat, geo) {
+    fin(T, s, mat, geo, flat, ink) {
       const outline = new T.Shape(s.pts.map(([x, y]) => new T.Vector2(x, y)));
       const m = new T.Mesh(geo.keep(new T.ExtrudeGeometry(outline, { depth: s.depth, bevelEnabled: false })), mat);
       m.position.set(0, 0, s.z - s.depth / 2);
+      if (ink) { // the same outline, bevelled out by the ink's width on every side
+        const bevel = { depth: s.depth, bevelEnabled: true, bevelThickness: W(), bevelSize: W(), bevelSegments: 1 };
+        m.add(new T.Mesh(geo.keep(new T.ExtrudeGeometry(outline, bevel)), ink));
+      }
       return m;
     },
   };
 
-  // One shape as a mesh (or a small group). matFor(shape) picks its material.
-  AR.mesh3d = function (T, shape, matFor, geo, flat = false) {
-    const obj = BUILD[shape.shape](T, shape, matFor(shape), geo, flat);
+  // One shape as a mesh (or a small group). matFor(shape) picks its material;
+  // ink: the outline material, for shapes that get one (AR.inked3d), or null.
+  AR.mesh3d = function (T, shape, matFor, geo, flat = false, ink = null) {
+    const obj = BUILD[shape.shape](T, shape, matFor(shape), geo, flat, ink && AR.inked3d(shape) ? ink : null);
     obj.userData.show = shape.show || null;
     return obj;
   };
