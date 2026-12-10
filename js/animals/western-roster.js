@@ -64,7 +64,7 @@
       id: 'fish', name: 'Fish', adjective: 'Finned', blurb: 'One of the two fish of Pisces. Grabs slide right off it.',
       stats: { hp: 85, power: 1, speed: 5.6, jump: 18 },
       colors: { body: '#ff9f2e', belly: '#fff3e0', accent: '#ff5f3a', detail: '#ffffff' },
-      parts: ['fishTail', 'dorsalFin', 'fishLips'], signature: ['fishTail', 'dorsalFin'],
+      parts: ['fishTail', 'fishFin', 'fishLips'], signature: ['fishTail', 'fishFin'],
       special: 'bubbleBurst', trait: 'slippery', ult: ['Pisces', 'Splash'],
     }),
   ];
