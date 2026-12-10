@@ -34,6 +34,15 @@
       say: (k, touch) => [touch ? 'Push the stick up to jump.' : `Press ${k('up')} to jump.`],
     }),
     lesson({
+      title: 'Platforms', stat: 'platforms', goal: 1,
+      say: () => ['Jump up onto a floating platform.', 'You jump up through it from below, and land on top.'],
+    }),
+    lesson({
+      title: 'Drop down', stat: 'drops', goal: 1,
+      say: (k, touch) => [touch ? 'On a platform, pull the stick down twice, quickly, to drop through it.'
+        : `On a platform, tap ${k('down')} twice, quickly, to drop through it.`, 'Or just walk off the end.'],
+    }),
+    lesson({
       title: 'Punch', stat: 'punches', goal: 3,
       say: (k) => [`Walk up to the dummy and punch it with ${k('light')}.`, 'Punches are quick.'],
     }),
