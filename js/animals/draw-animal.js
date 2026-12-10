@@ -16,24 +16,40 @@
   });
   const FLASH = Object.freeze({ body: '#fff', belly: '#fff', accent: '#fff', detail: '#fff' });
 
+  const CROUCH_DROP = 30; // how far a crouching attack lowers the body
+  // Body lean while winding up and while the hit is out, by where the attack aims.
+  const LEANS = Object.freeze({ mid: [0.04, 0.12], up: [-0.04, -0.2], low: [0.08, 0.22] });
+
+  // Where a leg's foot goes (posed coordinates, facing right): i 0 is the far leg, 1 the near (kicking) one.
+  function footOf(p, hx, i) {
+    if (p.kick && i === 1) return p.kick;
+    if (p.tuck) return [hx + 10, -16];
+    if (p.crouch) return [hx + (i ? 20 : -16), -p.crouch]; // knees bent, feet still on the floor
+    return [hx + p.swing * (i === 0 ? -1 : 1), 0];
+  }
+
   // How the body is posed this frame.
   function poseOf(f) {
-    const p = { lean: 0, bob: 0, swing: 0, tuck: false, lying: false, hand: RIG.hand, kick: null, spin: 0 };
+    const p = { lean: 0, bob: 0, swing: 0, tuck: false, lying: false, hand: RIG.hand, kick: null, spin: 0, crouch: 0 };
     switch (f.state) {
       case 'idle': p.bob = Math.sin(f.age * 0.08) * 2; break;
       case 'walk': p.swing = Math.sin(f.age * 0.25) * 12; p.bob = -Math.abs(Math.sin(f.age * 0.25)) * 3; break;
       case 'dash': p.lean = f.dash.dir === f.facing ? 0.35 : -0.2; p.swing = Math.sin(f.age * 0.6) * 16; break; // in, or backing off
       case 'air': p.tuck = true; break;
+      case 'takeoff': p.crouch = p.bob = 8; break; // bends its knees to jump
       case 'block':
       case 'blockstun': p.hand = [30, -112]; p.lean = -0.05; break;
       case 'hitstun': p.lean = -0.25; break;
       case 'ko': p.lying = f.grounded; p.lean = -0.4; p.tuck = !f.grounded; break;
       case 'attack': {
-        const { box, name } = f.attack.move;
+        const { box, kind, aim, crouch } = f.attack.move;
         const active = AR.combat.activeHitbox(f) !== null;
-        const target = [box.x + box.w * (active ? 1 : 0.45), -(box.y - box.h / 2)];
-        if (name === 'heavy') p.kick = target; else p.hand = target;
-        p.lean = active ? 0.12 : 0.04;
+        // Crouching moves lower the whole body; the hand or foot still reaches the hitbox.
+        p.crouch = crouch && f.grounded ? CROUCH_DROP : 0;
+        p.bob = p.crouch;
+        const target = [box.x + box.w * (active ? 1 : 0.45), -(box.y - box.h / 2) - p.bob];
+        if (kind === 'kick') p.kick = target; else p.hand = target;
+        p.lean = (LEANS[aim] || LEANS.mid)[active ? 1 : 0]; // uppercuts and high kicks lean back
         p.tuck = !f.grounded;
         break;
       }
@@ -63,17 +79,52 @@
   AR.SKILL_POSES = SKILL_POSES;
   // The same pose drives the 3D models (js/render3d/animal-model.js).
   AR.animalPose = poseOf;
+  AR.animalFoot = footOf;
   AR.ANIMAL_RIG = RIG;
 
   function drawLegs(ctx, p, c) {
     RIG.hips.forEach((hx, i) => {
-      const side = i === 0 ? -1 : 1;
-      let foot = p.tuck ? [hx + 10, -16] : [hx + p.swing * side, 0];
-      if (p.kick && i === 1) foot = p.kick;
+      const foot = footOf(p, hx, i);
       D.line(ctx, hx, RIG.hipY, foot[0], foot[1], c.body, 14);
       D.ellipse(ctx, foot[0] + 5, foot[1] - 2, 11, 6, c.accent);
     });
   }
+
+  // Fight marks (js/combat/injuries.js), each where its hit landed: on the
+  // head, the body or the near leg. u, v (-1 to 1) spread them over that part.
+  const MARK_AREAS = Object.freeze({ head: { x: 2, y: -118, w: 10, h: 8 }, body: { x: 2, y: -76, w: 14, h: 18 } });
+  function markSpot(m, p) {
+    if (m.zone !== 'legs') { const a = MARK_AREAS[m.zone]; return [a.x + m.u * a.w, a.y + m.v * a.h]; }
+    const hx = RIG.hips[1];
+    const foot = footOf(p, hx, 1);
+    const t = 0.45 + m.v * 0.15; // partway down the near leg
+    return [hx + (foot[0] - hx) * t, RIG.hipY + (foot[1] - RIG.hipY) * t];
+  }
+  // Marks are soft, without the game's dark outline (they are on the skin, not things).
+  const blot = (ctx, x, y, rx, ry, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); };
+  const thin = (ctx, x1, y1, x2, y2, color, width) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  };
+  function drawMark(ctx, m, [x, y]) {
+    const s = m.size;
+    if (m.kind === 'bruise') {
+      blot(ctx, x, y, 7 * s, 5 * s, 'rgba(112, 58, 150, 0.42)');
+      blot(ctx, x, y, 4 * s, 3 * s, 'rgba(84, 36, 120, 0.4)');
+    } else if (m.kind === 'scrape') { // a ragged row of raw patches, darker in the middle
+      blot(ctx, x - 4 * s, y - 1 * s, 4.5 * s, 3 * s, 'rgba(214, 86, 86, 0.55)');
+      blot(ctx, x + 1 * s, y + 0.5 * s, 5 * s, 3.5 * s, 'rgba(214, 86, 86, 0.55)');
+      blot(ctx, x + 5.5 * s, y + 2 * s, 3 * s, 2.2 * s, 'rgba(214, 86, 86, 0.55)');
+      blot(ctx, x, y, 2.2 * s, 1.6 * s, 'rgba(170, 52, 50, 0.6)');
+    } else { // scratch: three thin claw lines
+      for (const k of [-1, 0, 1]) thin(ctx, x - 5 * s + k * 3, y - 5 * s, x + 4 * s + k * 3, y + 5 * s, '#b3263b', 1.6);
+    }
+  }
+  function drawMarks(ctx, f, zone, p) {
+    if (f.flash > 0 || !f.injury) return;
+    for (const m of f.injury.marks) if (m.zone === zone) drawMark(ctx, m, markSpot(m, p));
+  }
+  AR.markSpot2d = markSpot;
 
   function drawEye(ctx, f) {
     const { x, y } = RIG.head;
@@ -101,10 +152,13 @@
 
     drawLayer(ctx, look, 'back', f);
     drawLegs(ctx, p, c);
+    drawMarks(ctx, f, 'legs', p);
     D.ellipse(ctx, RIG.body.x, RIG.body.y, RIG.body.rx, RIG.body.ry, c.body);
     D.ellipse(ctx, RIG.body.x + 10, RIG.body.y + 6, 18, 28, c.belly);
+    drawMarks(ctx, f, 'body', p);
     drawLayer(ctx, look, 'mid', f);
     D.ellipse(ctx, RIG.head.x, RIG.head.y, RIG.head.r, RIG.head.r, c.body);
+    drawMarks(ctx, f, 'head', p);
     if (!look.ownEyes) drawEye(ctx, f);
     drawLayer(ctx, look, 'face', f);
     D.line(ctx, RIG.shoulder[0], RIG.shoulder[1], p.hand[0], p.hand[1], c.body, 13);
