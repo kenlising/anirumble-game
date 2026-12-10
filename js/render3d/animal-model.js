@@ -9,24 +9,34 @@
 // bend every frame, so they are listed as limbs, not shapes. The pose comes
 // from the same rules as the 2D drawing (AR.animalPose), so a punch, kick,
 // block or knockout looks the same in both.
+// Each shape carries its coat (js/render3d/coat-3d.js): the body's fur,
+// feathers or scales, or a part's own (horn, shell, fin); eyes, teeth and
+// other small or shiny bits stay bare.
 (function (AR) {
   'use strict';
 
-  const { ball, RIG } = AR.shapes3d;
+  const { ball, RIG, WHITE, OUTLINE } = AR.shapes3d;
+
+  const bare = (s) => s.eye || s.shine || s.face || s.show || s.ink === false || s.color === WHITE || s.color === OUTLINE;
+  const withCoat = (coat) => (s) => (bare(s) ? s : Object.freeze({ ...s, coat }));
 
   AR.animalModel3d = function (look) {
     const c = look.colors;
     const parts = ['back', 'mid', 'face'].flatMap((layer) => look.layers[layer]);
+    const coat = AR.coatOf(look.animal);
     const shapes = [
-      ball([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz], c.body),
-      ball([RIG.body.x + 14, RIG.body.y - 6, 0], [22, 30, 25], c.belly),
-      ball([RIG.head.x, RIG.head.y, 0], RIG.head.r, c.body, { bone: 'head' }),
-      ...AR.face3d(look),
-      ...parts.flatMap(({ name, colors }) => AR.PARTS_3D[name](colors)),
-      ...(AR.build3d(look.animal).coil ? AR.coil3d(c) : []), // a snake rests on its coiled tail
+      ...[
+        ball([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz], c.body),
+        ball([RIG.body.x + 14, RIG.body.y - 6, 0], [22, 30, 25], c.belly),
+        ball([RIG.head.x, RIG.head.y, 0], RIG.head.r, c.body, { bone: 'head' }),
+        ...AR.face3d(look),
+        ...(AR.build3d(look.animal).coil ? AR.coil3d(c) : []), // a snake rests on its coiled tail
+      ].map(withCoat(coat)),
+      ...parts.flatMap(({ name, colors }) => AR.PARTS_3D[name](colors).map(withCoat(AR.coatOfPart(name) || coat))),
     ].map((s) => (s.bone ? s : Object.freeze({ ...s, bone: 'body' })));
     return Object.freeze({
       shapes: Object.freeze(shapes),
+      coat, // the arms' and legs' coat
       // Limb colours: legs and arms in the body colour, with feet in the accent.
       limbs: Object.freeze({ leg: c.body, foot: c.accent, arm: c.body, hand: c.body }),
       // Its own feet and hands (hooves, paws, bird feet...) and limb thickness (builds-3d.js).
