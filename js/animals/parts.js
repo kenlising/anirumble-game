@@ -95,25 +95,49 @@
     }),
 
     // --- Snake ---
-    stripes: part('mid', (ctx, R, c) => onBody(ctx, R, () => {
-      ctx.fillStyle = c.accent;
-      for (let y = -110; y < -20; y += 22) {
-        ctx.beginPath();
-        ctx.moveTo(-40, y); ctx.lineTo(40, y - 16); ctx.lineTo(40, y - 8); ctx.lineTo(-40, y + 8);
-        ctx.fill();
-      }
-    })),
+    // Scales: diamond saddles down the back, each edged darker (like a
+    // python's), and pale plates across the belly.
+    stripes: part('mid', (ctx, R, c) => {
+      onBody(ctx, R, () => {
+        for (let y = -108; y < -30; y += 17) {
+          const x = -24 + Math.abs(y + 72) * 0.12; // following the curve of the back
+          D.poly(ctx, [[x, y - 9], [x + 9, y], [x, y + 9], [x - 9, y]], c.detail);
+          ctx.fillStyle = c.accent;
+          ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 5, y); ctx.fill();
+        }
+      });
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(R.body.x + 10, R.body.y + 6, 17, 27, 0, 0, TAU); // the belly
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(43, 15, 21, 0.28)';
+      ctx.lineWidth = 2;
+      for (let y = R.body.y - 16; y < R.body.y + 32; y += 8) { ctx.beginPath(); ctx.moveTo(R.body.x - 8, y); ctx.lineTo(R.body.x + 30, y - 3); ctx.stroke(); }
+      ctx.restore();
+    }),
+    // A cobra's hood, spread behind the head, with an eye spot on the back.
+    hood: part('back', (ctx, { head: H }, c) => {
+      D.ellipse(ctx, H.x - 15, H.y + 14, 31, 46, c.body, -0.12);
+      D.ellipse(ctx, H.x - 33, H.y + 4, 4, 10, c.accent, -0.12);
+      D.ellipse(ctx, H.x - 30, H.y + 32, 3.5, 7, c.accent, -0.12);
+    }),
+    // A snake's long, flat head: the jaw and nose stretched forward, a nostril at the tip.
+    snakeSnout: part('face', (ctx, { head: H }, c) => {
+      D.ellipse(ctx, H.x + 23, H.y + 13, 19, 9, c.body);
+      D.ellipse(ctx, H.x + 22, H.y + 19, 14, 4, c.belly);
+      D.circle(ctx, H.x + 37, H.y + 9, 1.8, D.OUTLINE);
+    }),
     fangs: part('face', (ctx, { head: H }) => {
-      D.poly(ctx, [[H.x + 12, H.y + 12], [H.x + 16, H.y + 24], [H.x + 20, H.y + 12]], '#fff');
-      D.poly(ctx, [[H.x + 22, H.y + 11], [H.x + 25, H.y + 21], [H.x + 28, H.y + 10]], '#fff');
+      D.poly(ctx, [[H.x + 24, H.y + 20], [H.x + 27, H.y + 29], [H.x + 30, H.y + 20]], '#fff');
+      D.poly(ctx, [[H.x + 32, H.y + 19], [H.x + 34, H.y + 26], [H.x + 36, H.y + 18]], '#fff');
     }),
     tongue: part('face', (ctx, { head: H }, c, f) => {
       if (f.age % 90 > 25) return; // flicks now and then
       ctx.strokeStyle = c.detail;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(H.x + 28, H.y + 8); ctx.lineTo(H.x + 46, H.y + 8);
-      ctx.lineTo(H.x + 54, H.y + 2); ctx.moveTo(H.x + 46, H.y + 8); ctx.lineTo(H.x + 54, H.y + 14);
+      ctx.moveTo(H.x + 38, H.y + 15); ctx.lineTo(H.x + 54, H.y + 15);
+      ctx.lineTo(H.x + 62, H.y + 9); ctx.moveTo(H.x + 54, H.y + 15); ctx.lineTo(H.x + 62, H.y + 21);
       ctx.stroke();
     }),
 
