@@ -11,13 +11,12 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, OUTLINE, WHITE, RIG } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, onHeadPatch, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, darker, line, dot, OUTLINE, WHITE, RIG } = AR.shapes3d;
   const { surface, eye, onSurface, outward } = AR.faceKit3d;
   const BODY = surface([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz]);
   // A flat patch lying on the body's skin, in direction dir from its middle.
   const BELLY = surface([RIG.body.x + 14, RIG.body.y - 6, 0], [22, 30, 25]);
   const onBody = (dir, r, color, s = BODY) => ball(onSurface(s, dir, -0.6), r, color, { face: outward(s, dir), ink: false });
-
   // A part whose shapes all hang off `bone` (unless a shape says otherwise).
   AR.part3d = (bone, build) => (c) => Object.freeze(build(c).map((s) => (s.bone ? s : Object.freeze({ ...s, bone }))));
   const P = AR.part3d;
@@ -47,10 +46,14 @@
       cone(onHead(-4, -22, s * 13), 12, 26, [0.45, 1, s * 0.5], c.accent),
       cone(onHead(-2, -23, s * 15), 6, 16, [0.45, 1, s * 0.5], c.detail),
     ], s))),
-    // A big round nose disc, with two oval nostrils.
+    // A big round nose disc with a raised rim and two oval nostrils, and heavy jowls below.
     snout: P('head', (c) => [
       ball(onHead(27, 10), [10, 12, 14], c.accent),
-      ...pair((s) => [ball(onHead(36, 10, s * 4.5), [2, 4, 2.6], OUTLINE)]),
+      ring(onHead(35, 10), 10, 2.2, [1, 0, 0], darker(c.accent, 0.88)),
+      ...pair((s) => [
+        ball(onHead(36, 10, s * 4.5), [2, 4, 2.6], OUTLINE),
+        ball(onHead(14, 19, s * 13), [11, 7, 9], c.body), // a jowl
+      ]),
     ]),
 
     // --- Chicken ---
@@ -61,8 +64,10 @@
     beak: P('head', (c) => [
       cone(onHead(22, 3), 8, 26, [1, -0.1, 0], c.accent),
       cone(onHead(22, 9), 5, 18, [1, -0.35, 0], c.accent), // the lower half
+      ...pair((s) => [dot(onHead(29, 1, s * 4), 1.1)]), // nostrils
     ]),
-    wattle: P('head', (c) => swing('hair', onHead(24, 12), [ball(onHead(25, 21), [6, 10, 5], c.detail)])),
+    // Two fleshy lobes hanging under the beak.
+    wattle: P('head', (c) => swing('hair', onHead(24, 12), pair((s) => [ball(onHead(25, 21, s * 3.5), [5, 10, 4], c.detail)]))),
 
     // --- Lion ---
     lionTail: P('tail', (c) => [
@@ -160,12 +165,18 @@
     // --- Frog ---
     frogSpots: P('body', (c) => pair((s) => [[-18, 96, 8], [6, 52, 7], [-22, 58, 6], [12, 94, 6], [-28, 78, 5]]
       .map(([x, y, r]) => ball([x, y, bodySurfaceZ(x, y, s)], [r, r, 2.5], c.accent)))),
-    // Bulging golden eyes on top of the head, with a sideways bar pupil (like a real frog's).
+    // Bulging golden eyes on top of the head, with a sideways bar pupil (like a
+    // real frog's), and the round eardrum behind each one.
     bigEyes: P('head', (c) => pair((s) => {
       const bulge = surface(onHead(2, -26, s * 13), 14);
-      return [ball(bulge.at, 14, c.body), ...eye(bulge, [0.5, 0.25, 0.83 * s], 'bar', 1.35)];
+      return [ball(bulge.at, 14, c.body), ...eye(bulge, [0.5, 0.25, 0.83 * s], 'bar', 1.35), onHeadPatch(-5, 5, s, [8.5, 8.5, 3], darker(c.body, 0.62))];
     })),
-    wideMouth: P('head', () => [tube([onHead(18, 10, 22), onHead(29, 6, 10), onHead(31, 6, 0), onHead(29, 6, -10), onHead(18, 10, -22)], 1.6, OUTLINE)]),
+    // A wide mouth from cheek to cheek, two nostrils above it and a pale throat pouch below.
+    wideMouth: P('head', (c) => [
+      tube([onHead(18, 10, 22), onHead(29, 6, 10), onHead(31, 6, 0), onHead(29, 6, -10), onHead(18, 10, -22)], 1.6, OUTLINE),
+      ...pair((s) => [dot(onHead(28, -4, s * 6))]),
+      ball(onHead(10, 25), [15, 7, 16], c.belly),
+    ]),
 
     // --- Porcupine ---
     // Long quills bristling over the back in three rows, each with a pale tip.
@@ -178,7 +189,12 @@
       const tip = base.map((v, k) => v + dir[k] * len * 0.62);
       return [cone(base, 4.5, len * 0.66, dir, i % 2 ? c.accent : c.detail), cone(tip, 2.6, len * 0.4, dir, WHITE, { ink: false })];
     }).flat())),
-    nose: P('head', (c) => [ball(onHead(29, 4), [8, 7, 7], c.detail)]),
+    // A blunt pale snout with a big dark nose and a few whiskers.
+    nose: P('head', (c) => [
+      ball(onHead(20, 8), [16, 12, 14], c.belly),
+      ball(onHead(33, 5), [8, 7, 7], c.detail),
+      ...pair((s) => swing('whisker', onHead(30, 9, s * 6), [3, 10].map((dy) => line([onHead(30, 9, s * 7), onHead(46, dy, s * 16)], 0.7)), s)),
+    ]),
 
     // --- Elephant ---
     elephantTail: P('tail', (c) => [tube([at2d(-30, -56), at2d(-50, -28)], 2.8, c.body), ball(at2d(-52, -24), [6, 9, 6], c.accent)]),
@@ -187,11 +203,15 @@
       ball(onHead(-14, -2, s * 27), [26, 34, 4], c.body, { rot: [0, s * 0.35, 0] }),
       ball(onHead(-14, -2, s * 30), [17, 24, 2], c.accent, { rot: [0, s * 0.35, 0] }),
     ], s, 0.6))),
-    // A long trunk, thick at the face and thinner to the curled-up tip.
+    // A long trunk, thick at the face and thinner to the curled-up tip,
+    // wrinkled in rings along its length, with two nostrils at the end.
     trunk: P('head', (c) => swing('trunk', onHead(24, 6), [
       tube([onHead(22, 4), onHead(40, 8), onHead(48, 22)], 8, c.body),
       tube([onHead(48, 22), onHead(50, 36), onHead(56, 44)], 6, c.body),
+      ...[[30, 6, 7.9, [1, -0.25, 0]], [37, 8, 7.7, [1, -0.5, 0]], [45, 15, 7.4, [0.6, -1, 0]], [49, 28, 6.4, [0.15, -1, 0]], [52, 38, 6, [0.6, -1, 0]]]
+        .map(([dx, dy, r, axis]) => ring(onHead(dx, dy), r, 1, axis, darker(c.body, 0.82), { ink: false })),
       ball(onHead(57, 46), [7, 5, 7], c.belly),
+      ...pair((s) => [dot(onHead(58, 50, s * 2.5), 1.4)]),
     ])),
     tusks: P('head', (c) => pair((s) => [cone(onHead(18, 14, s * 11), 4, 28, [0.7, -0.5, s * 0.15], c.detail)])),
 
