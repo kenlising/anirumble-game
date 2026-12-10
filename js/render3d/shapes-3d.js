@@ -13,7 +13,8 @@
 //   fin   { pts: [[x, y], ...], z, depth }                    a flat shape, `depth` thick, at z
 // Optional: show: 'tongue' (only now and then); face [x, y, z]: a flat shape's thin side
 // (its z) turned to lie against a surface facing that way; eye / shine: part of an eye
-// (js/render3d/face-3d.js); ink: false for no outline.
+// (js/render3d/face-3d.js); ink: false for no outline; sway, root, side, gain: a loose
+// part that swings on a spring (see swing below).
 (function (AR) {
   'use strict';
 
@@ -60,5 +61,24 @@
   const band = (y, tube, color, tilt = 0) =>
     S.ring([RIG.body.x, y, 0], bodyRadiusAt(y) * 0.99, tube, [Math.sin(tilt), Math.cos(tilt), 0], color);
 
-  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, at2d, bodySurfaceZ, bodyRadiusAt, pair, band });
+  // A loose part (js/animals/sway.js): its shapes turn together on `kind`'s
+  // spring (tail, ear, whisker, hair, trunk, antenna, fin) about `root`, a
+  // point in the model; side +1 / -1 for one of a pair (so ears tip outwards);
+  // gain: the share of the spring's swing it takes (big, heavy parts move less).
+  const swing = (kind, root, shapes, side = 0, gain = 1) => shapes.map((s) => freeze({ ...s, sway: kind, root, side, gain }));
+
+  // Fins (sharks, dolphins, fish), swaying from their bases: one standing up
+  // from the back and swept back behind the head, and one lying flat against
+  // each side (so a fin still shows when a big mane hides the back).
+  const backFin = (pts, color, depth = 7) => swing('fin', [-24, 100, 0], [S.fin(pts, 0, depth, color)]);
+  const SIDE_FIN = Object.freeze([[2, 84], [-12, 90], [-44, 62], [-28, 64], [-14, 72]]);
+  const sideFins = (color) => pair((s) => swing('fin', [2, 84, s * 31], [S.fin(SIDE_FIN, s * 31, 4, color)], s));
+
+  // A flowing mane down the back of the head (horses, unicorns): locks of hair
+  // from a forelock on the crown to the neck, in turn in each of `colors`.
+  const MANE = Object.freeze([[6, -32, 0.5], [-6, -34, 0.1], [-18, -28, -0.3], [-28, -16, -0.6], [-34, 0, -0.9], [-34, 16, -1.1], [-30, 30, -1.3]]);
+  const maneLocks = (colors) => swing('hair', onHead(-14, -22), MANE.map(([dx, dy, rot], i) =>
+    S.ball(onHead(dx, dy), [9 + (i % 2) * 2, 17, 10], colors[i % colors.length], { rot: [0, 0, rot] })), 0, 0.6);
+
+  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
 })(window.AR = window.AR || {});
