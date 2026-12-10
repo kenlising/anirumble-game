@@ -17,5 +17,15 @@
     METER_MAX: 100,         // ultimate meter size
     ULT_FREEZE: 45,         // frames the action pauses while an ultimate is announced
     PLAYER_COLORS: Object.freeze(['#ff6b5a', '#5ab4ff']), // player 1 red, player 2 blue
+    // Floating platforms, the same on every stage (stages only change their look),
+    // so every fight plays the same anywhere. Fighters jump up through them, land
+    // on them, walk off their ends, and tap down twice to drop through.
+    // y is the top surface; the side ones are 96 above the floor (the lowest
+    // jumper still reaches them), the middle one twice that.
+    PLATFORMS: Object.freeze([
+      Object.freeze({ x1: 150, x2: 400, y: 504 }),
+      Object.freeze({ x1: 530, x2: 750, y: 408 }),
+      Object.freeze({ x1: 880, x2: 1130, y: 504 }),
+    ]),
   });
 })(window.AR = window.AR || {});
