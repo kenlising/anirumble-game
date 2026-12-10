@@ -45,6 +45,10 @@
   // A point from the 2D drawings' coordinates (x, y down) at depth z.
   const at2d = (x, y, z = 0) => [x, -y, z];
 
+  // A point just on the head's skin, from the 2D drawings' offsets (dx forward,
+  // dy down), on side `side` (+1 near the camera, -1 far): for stripes and slits.
+  const onHeadSkin = (dx, dy, side = 1) => onHead(dx, dy, side * Math.sqrt(Math.max(0, (RIG.head.r + 0.6) ** 2 - dx * dx - dy * dy)));
+
   // How far out the body's surface is at (x, y), on side `side` (+1 near, -1 far).
   function bodySurfaceZ(x, y, side = 1) {
     const B = RIG.body;
@@ -80,5 +84,5 @@
   const maneLocks = (colors) => swing('hair', onHead(-14, -22), MANE.map(([dx, dy, rot], i) =>
     S.ball(onHead(dx, dy), [9 + (i % 2) * 2, 17, 10], colors[i % colors.length], { rot: [0, 0, rot] })), 0, 0.6);
 
-  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
+  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
 })(window.AR = window.AR || {});
