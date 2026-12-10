@@ -37,7 +37,7 @@
   AR.addStage({
     id: 'snow',
     name: 'Snowy Peak',
-    platform: { top: '#ffffff', side: '#a9d4ef', under: '#6f9cc4' }, // ice ledges
+    platform: { kind: 'ice', top: '#ffffff', side: '#a9d4ef', under: '#6f9cc4' },
     paint(ctx, v) {
       S.sky(ctx, v, [[0, '#5d7fb8'], [0.6, '#b8d3f0'], [1, '#eaf4ff']]);
       S.disc(ctx, W * 0.6, 175, 38, '#fffbea', 'rgba(255, 255, 240, 0.35)');
