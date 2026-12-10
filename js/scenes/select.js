@@ -70,7 +70,7 @@
         if (arcade) {
           director.go('arcade', { run: AR.createArcadeRun({ pick: myPick(), rand: director.env.rand }) });
         } else {
-          director.go('fight', { picks: [myPick(), pickers[1].preview()], training });
+          director.go('fight', { picks: [myPick(), pickers[1].preview()], training, view3d: settings.mode === 'rumble3d' });
         }
       },
       draw(ctx) {
