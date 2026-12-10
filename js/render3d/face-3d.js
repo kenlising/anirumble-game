@@ -1,7 +1,10 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // Cute 3D faces, as plain shapes (js/render3d/shapes-3d.js):
-//   eyes   - small shiny beads set INTO the head, so only a little shows,
-//            each with a white sparkle. Some animals have their own kind:
+//   eyes   - shiny beads set INTO the head, so only a little shows, each
+//            with a white sparkle, on a coloured iris lying flat on the head
+//            (amber for cats, icy blue for the wolf...; birds keep plain
+//            black beads), under a slanted, determined brow (as in 2D).
+//            Some animals have their own kind:
 //            goats and rams a golden eye with a sideways bar pupil, snakes
 //            and dragons a golden eye with a slit. (Big white cartoon eyes
 //            with big pupils stick out of the face and look scary.)
@@ -21,6 +24,14 @@
   const SMILE_R = 1.3;
   const EYE_DIR = Object.freeze([0.69, 0.16, 0.69]);   // where the eyes look out of the head (near side)
   const CHEEK_DIR = Object.freeze([0.62, -0.3, 0.72]);
+  // Iris colours by animal (a flat ring around the bead); animals not listed keep a plain bead.
+  AR.IRIS_3D = Object.freeze({
+    lion: '#e9a83b', tiger: '#e9a83b', wolf: '#8fd0e6', dog: '#8b5a2b', monkey: '#8b5a2b', porcupine: '#8b5a2b',
+    pig: '#8a5a44', horse: '#6b4026', ox: '#6b4026', unicorn: '#b07ce8', rabbit: '#d86a8a', rat: '#d9465c',
+    elephant: '#7a5a3a', shark: '#5aa0b8', dolphin: '#4a7ad0', fish: '#3a3a3a', turtle: '#c08a2a',
+  });
+  const IRIS_RING = Object.freeze({ r: 6.9, flat: 1.4 });
+  const BROW = Object.freeze({ r: 1.7, lift: [0.3, 0.42], spread: 0.2 });
 
   // Each animal's own kind of eye (the rest have beads).
   AR.EYE_KINDS_3D = Object.freeze({ goat: 'bar', ram: 'bar', snake: 'slit', dragon: 'slit' });
@@ -59,6 +70,10 @@
     const shine = ball(add(at, times(unit([out[0] * 0.4, 0.75, out[2]]), (kind === 'bead' ? BEAD.r : IRIS.r) * size * 0.8)),
       SHINE_R * size, WHITE, { ...tag, shine: true });
     if (kind === 'bead') return [ball(at, BEAD.r * size, BEAD.color, tag), shine];
+    if (kind.startsWith('#')) { // a bead on a coloured iris (kind is the iris colour)
+      const ring = ball(onSurface(s, dir, -0.2), [IRIS_RING.r * size, IRIS_RING.r * size, IRIS_RING.flat], kind, { ...tag, face: outward(s, dir) });
+      return [ring, ball(at, BEAD.r * size, BEAD.color, tag), shine];
+    }
     const pupil = kind === 'bar' ? [3.8, 1.3, 1] : [1.2, 3.8, 1];
     return [
       ball(at, IRIS.r * size, IRIS.color, tag),
@@ -70,6 +85,13 @@
   // A pair of eyes on a surface (both sides).
   const eyes = (s = HEAD, { kind = 'bead', size = 1, dir = EYE_DIR } = {}) =>
     [1, -1].flatMap((side) => eye(s, [dir[0], dir[1], dir[2] * side], kind, size));
+
+  // A slanted brow above each eye, lower at the front: a determined look.
+  const brows = (s = HEAD, dir = EYE_DIR) => [1, -1].map((side) => {
+    const [front, back] = [[dir[0] + BROW.spread, dir[1] + BROW.lift[0], dir[2] * 0.75], [dir[0] - BROW.spread, dir[1] + BROW.lift[1], dir[2] * 1.2]]
+      .map((d) => onSurface(s, [d[0], d[1], d[2] * side], -0.6));
+    return tube([front, back], BROW.r, OUTLINE, { bone: 'head', ink: false });
+  });
 
   const cheeks = (s = HEAD) => [1, -1].map((side) => {
     const dir = [CHEEK_DIR[0], CHEEK_DIR[1], CHEEK_DIR[2] * side];
@@ -86,13 +108,14 @@
   // The face for a fighter's look: eyes (unless a part brings its own), cheeks and a smile.
   AR.face3d = function (look) {
     const parts = ['back', 'mid', 'face'].flatMap((layer) => look.layers[layer]).map((p) => p.name);
-    const kind = AR.EYE_KINDS_3D[look.animal] || 'bead';
+    const kind = AR.EYE_KINDS_3D[look.animal] || AR.IRIS_3D[look.animal] || 'bead';
+    const ownEyes = parts.some((p) => OWN_EYES.has(p)) || look.animal === 'crab';
     return [
-      ...(parts.some((p) => OWN_EYES.has(p)) || look.animal === 'crab' ? [] : eyes(HEAD, { kind })),
+      ...(ownEyes ? [] : [...eyes(HEAD, { kind }), ...brows()]),
       ...cheeks(),
       ...(parts.some((p) => COVERS_MOUTH.has(p)) ? [] : smile()),
     ];
   };
 
-  AR.faceKit3d = Object.freeze({ HEAD, BEAD, surface, onSurface, outward, eye, eyes, cheeks, smile });
+  AR.faceKit3d = Object.freeze({ HEAD, BEAD, surface, onSurface, outward, eye, eyes, brows, cheeks, smile });
 })(window.AR = window.AR || {});
