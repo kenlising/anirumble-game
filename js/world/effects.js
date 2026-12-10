@@ -52,29 +52,40 @@
 
       clear() { sparks = []; rings = []; labels = []; },
 
-      draw(ctx) {
+      draw(ctx) { this.drawEach(ctx, (x, y, drawIt) => drawIt()); },
+
+      // Draws every effect through around(x, y, drawIt, kind): it calls drawIt()
+      // to draw the effect at its place (x, y), after moving the picture there
+      // (the first-person view shrinks far-away sparks). kind: 'ring', 'spark' or 'label'.
+      drawEach(ctx, around) {
         ctx.lineCap = 'round';
         for (const r of rings) {
-          const t = 1 - r.life / RING_LIFE; // 0 -> 1 as it grows and fades
-          ctx.globalAlpha = 1 - t;
-          ctx.strokeStyle = r.color;
-          ctx.lineWidth = 6 * (1 - t) + 1;
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, r.size * (0.3 + t), 0, Math.PI * 2);
-          ctx.stroke();
+          around(r.x, r.y, () => {
+            const t = 1 - r.life / RING_LIFE; // 0 -> 1 as it grows and fades
+            ctx.globalAlpha = 1 - t;
+            ctx.strokeStyle = r.color;
+            ctx.lineWidth = 6 * (1 - t) + 1;
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, r.size * (0.3 + t), 0, Math.PI * 2);
+            ctx.stroke();
+          }, 'ring');
         }
         for (const p of sparks) {
-          ctx.globalAlpha = p.life / SPARK_LIFE;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - p.vx * 2, p.y - p.vy * 2); // streak along its path
-          ctx.stroke();
+          around(p.x, p.y, () => {
+            ctx.globalAlpha = p.life / SPARK_LIFE;
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.vx * 2, p.y - p.vy * 2); // streak along its path
+            ctx.stroke();
+          }, 'spark');
         }
         for (const l of labels) {
-          ctx.globalAlpha = Math.min(1, l.life / 15);
-          AR.draw.text(ctx, l.text, l.x, l.y, { size: l.size, fill: l.color });
+          around(l.x, l.y, () => {
+            ctx.globalAlpha = Math.min(1, l.life / 15);
+            AR.draw.text(ctx, l.text, l.x, l.y, { size: l.size, fill: l.color });
+          }, 'label');
         }
         ctx.globalAlpha = 1;
       },
