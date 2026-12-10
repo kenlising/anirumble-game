@@ -13,8 +13,10 @@
   const STARTS = [[0.3, 1], [0.7, -1]]; // [x as share of width, facing] per player
 
   // events (optional): where to report 'round', 'fight', 'roundEnd' and 'matchOver' for sound.
-  AR.createMatch = function ({ fighters, roundsToWin = 2, roundSeconds = 99, events = AR.createEvents() }) {
-    const battle = AR.createBattle({ fighters, events });
+  // platforms: the floating platforms (every real fight has them; [] for a flat floor).
+  AR.createMatch = function ({ fighters, roundsToWin = 2, roundSeconds = 99, events = AR.createEvents(),
+    platforms = AR.config.PLATFORMS }) {
+    const battle = AR.createBattle({ fighters, events, platforms });
     const NO_INPUT = [AR.NO_INPUT, AR.NO_INPUT];
     const m = { battle, fighters, roundsToWin, wins: [0, 0], round: 0, timer: 0,
       phase: 'intro', phaseFrames: 0, endReason: null, roundWinner: null, perfect: false, winner: null };
