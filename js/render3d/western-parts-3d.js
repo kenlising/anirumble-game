@@ -4,8 +4,9 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, at2d, pair, band, RIG, OUTLINE, WHITE } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, at2d, pair, band, RIG, OUTLINE } = AR.shapes3d;
   const P = AR.part3d;
+  const { surface, eye } = AR.faceKit3d;
 
   // Nostrils on a muzzle (two dark dots), dx forward and dy down from the head's centre.
   const nostrils = (dx, dy) => pair((s) => [ball(onHead(dx, dy, s * 5), 2.5, OUTLINE)]);
@@ -44,11 +45,11 @@
     // --- Crab (Cancer) ---
     crabLegs: P('body', (c) => pair((s) => [0, 14, 28].map((dy) =>
       tube([[-12, 84 - dy, s * 18], [-28, 96 - dy * 1.4, s * 44], [-34, 60 - dy * 1.4, s * 56]], 2.6, c.body)))),
-    eyeStalks: P('head', (c) => pair((s) => [
-      tube([onHead(8, -22, s * 8), onHead(8, -52, s * 13)], 2.6, c.body),
-      ball(onHead(8, -54, s * 13), 7, WHITE),
-      ball(onHead(12, -54, s * 15), 3, OUTLINE, { show: 'eyes' }),
-    ])),
+    // Bead eyes on little stalks (instead of eyes on the head).
+    eyeStalks: P('head', (c) => pair((s) => {
+      const tip = surface(onHead(8, -54, s * 13), 6);
+      return [tube([onHead(8, -22, s * 8), onHead(8, -50, s * 13)], 2.6, c.body), ball(tip.at, 6, c.body), ...eye(tip, [0.6, 0.35, 0.72 * s], 'bead', 0.85)];
+    })),
     pincers: P('body', (c) => pair((s) => [
       ball([54, 90, s * 22], [17, 9, 9], c.body, { rot: [0, 0, -0.35] }),
       ball([54, 108, s * 22], [19, 12, 10], c.body, { rot: [0, 0, 0.35] }),
