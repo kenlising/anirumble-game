@@ -19,7 +19,7 @@
   ];
 
   // The screen each mode starts on.
-  const STARTS = { cpu: 'select', arcade: 'select', training: 'select', online: 'online', dex: 'dex' };
+  const STARTS = { cpu: 'select', rumble3d: 'select', arcade: 'select', training: 'select', online: 'online', dex: 'dex' };
 
   function rowText(row, settings, progress) {
     if (row === 'mode' && settings.mode === 'dex') return `FUSION DEX (${progress.found()}/${progress.total()})`;
