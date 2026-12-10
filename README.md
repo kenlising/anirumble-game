@@ -7,7 +7,7 @@ A free browser fighting game: pick an animal, fuse it with a second one, and rum
 - Play alone against the CPU (3 difficulty levels), take on Arcade mode (6 rivals and a
   boss), or play online: Quick play finds an opponent, or make a private room and send
   your friend its 5-letter code or invite link (your stage and colours go with you).
-- Fight side-on in 2D, in 3D, or in FIRST PERSON: walk up to your foe, step round it,
+- Fight side-on in 2D, in 3D, or in FIRST or THIRD PERSON: walk up to your foe, step round it,
   and see the whole stage around you.
 - Dash by tapping left or right twice. Aim punches and kicks high or low.
 - Hits leave bruises and scrapes; too many to one spot injure it (a hurt leg limps)
