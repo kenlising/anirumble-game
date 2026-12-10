@@ -37,8 +37,7 @@
         if (left) return;
         left = true;
         const reason = play.problem() || 'You left the room.';
-        session.leave();
-        director.go('online', { reason });
+        director.go('online', session.handOff(reason, !feed.outOfSync)); // out of sync: both start afresh
       },
     };
     return play;
