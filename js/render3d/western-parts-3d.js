@@ -54,6 +54,12 @@
     // --- Crab (Cancer) ---
     crabLegs: P('body', (c) => pair((s) => [0, 14, 28].map((dy) =>
       tube([[-12, 84 - dy, s * 18], [-28, 96 - dy * 1.4, s * 44], [-34, 60 - dy * 1.4, s * 56]], 2.8, c.body)))),
+    // A crab's wide, flat shell over its body, spiked round the front edge, knobbly on top.
+    carapace: P('body', (c) => [
+      ball([2, 100, 0], [52, 20, 46], c.accent),
+      ...[-1.2, -0.7, -0.25, 0.25, 0.7, 1.2].map((a) => cone([2 + Math.cos(a) * 49, 100, Math.sin(a) * 43], 5, 14, [Math.cos(a), 0.2, Math.sin(a)], c.accent)),
+      ...[[-14, 112, 12], [6, 116, -8], [20, 110, 16], [-6, 114, -20]].map(([x, y, z]) => ball([x, y, z], [6, 3, 6], c.accent)),
+    ]),
     // Bead eyes on little stalks (instead of eyes on the head), bobbing like antennae.
     eyeStalks: P('head', (c) => pair((s) => {
       const tip = surface(onHead(8, -56, s * 13), 7);
