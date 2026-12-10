@@ -20,7 +20,7 @@
   const WALK = Object.freeze({ [-1]: { held: { left: true }, pressed: {} }, 1: { held: { right: true }, pressed: {} } });
 
   // What the player has done in this lesson.
-  const fresh = () => ({ walked: 0, dashes: 0, jumps: 0, platforms: 0, drops: 0, punches: 0, kicks: 0, blocks: 0,
+  const fresh = () => ({ walked: 0, dashes: 0, jumps: 0, platforms: 0, drops: 0, punches: 0, kicks: 0, aimed: 0, blocks: 0,
     special1: 0, special2: 0, ultimates: 0 });
 
   AR.createTutorialPlay = function (director, match) {
@@ -66,7 +66,10 @@
         else if (skill === AR.SPECIALS[me.skills.special1]) counts.special1++;
         else if (skill === AR.SPECIALS[me.skills.special2]) counts.special2++;
       }
-      if (dummy.hp < was.dummyHp && me.state === 'attack') counts[me.attack.move.name === 'light' ? 'punches' : 'kicks']++;
+      if (dummy.hp < was.dummyHp && me.state === 'attack') {
+        counts[me.attack.move.kind === 'punch' ? 'punches' : 'kicks']++;
+        if (me.attack.move.aim !== 'mid') counts.aimed++; // an uppercut, high kick, crouch jab or sweep
+      }
     }
 
     // The dummy stands still, except in the Block lesson: it walks up and punches.
