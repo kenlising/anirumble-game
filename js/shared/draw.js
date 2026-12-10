@@ -57,6 +57,17 @@
       c.lineTo(x2, y2);
     }),
 
+    // A thin line with no outline (whiskers, gill slits).
+    hair: (ctx, x1, y1, x2, y2, color, width = 1.6) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    },
+
     // Dark see-through box with rounded corners, behind menu text.
     panel: (ctx, x, y, w, h, fill = 'rgba(43, 15, 21, 0.72)') =>
       shape(ctx, fill, (c) => c.roundRect(x, y, w, h, 16)),
