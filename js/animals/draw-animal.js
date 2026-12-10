@@ -1,6 +1,10 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
 // One shared skeleton for every animal: legs, body, belly, head, eye, arm.
 // The fighter's state picks a pose; the animal's parts are layered on top.
+// Its build (js/animals/builds.js) gives it its own feet and hands (hooves,
+// paws, bird toes, flippers, claws...) and limb thickness; a snake has no
+// legs but rests on its coiled tail, and whips the tail out to kick.
+// Soft shading and a shine give the round shapes some depth.
 (function (AR) {
   'use strict';
 
@@ -21,19 +25,41 @@
   const LEANS = Object.freeze({ mid: [0.04, 0.12], up: [-0.04, -0.2], low: [0.08, 0.22] });
 
   // Where a leg's foot goes (posed coordinates, facing right): i 0 is the far leg, 1 the near (kicking) one.
+  // A hurt leg (js/combat/injuries.js): short steps on it, a dip each time it takes the weight.
+  const LIMP = Object.freeze({ step: 0.45, lift: 7, dip: 6, sway: 0.07 });
+  AR.LIMP = LIMP;
+
   function footOf(p, hx, i) {
     if (p.kick && i === 1) return p.kick;
     if (p.tuck) return [hx + 10, -16];
     if (p.crouch) return [hx + (i ? 20 : -16), -p.crouch]; // knees bent, feet still on the floor
+    if (p.limp === 'walk' && i === 1) return [hx + p.swing * LIMP.step, 0]; // short steps on the hurt leg
+    if (p.limp === 'stand' && i === 1) return [hx + 6, -LIMP.lift]; // standing, the hurt foot is held up
     return [hx + p.swing * (i === 0 ? -1 : 1), 0];
   }
 
   // How the body is posed this frame.
   function poseOf(f) {
-    const p = { lean: 0, bob: 0, swing: 0, tuck: false, lying: false, hand: RIG.hand, kick: null, spin: 0, crouch: 0 };
+    const p = { lean: 0, bob: 0, swing: 0, tuck: false, lying: false, hand: RIG.hand, kick: null, spin: 0, crouch: 0, limp: null, // limp: 'walk' or 'stand' with a hurt leg
+      both: false, // both arms up (the far arm shows too)
+      raised: false, // an arm up behind the head (celebrating), drawn before the head
+      coil: Boolean(AR.buildOf(f.look?.animal).coil) }; // a snake, on its coiled tail
+    const cheering = AR.victoryPose(f); // the round's winner celebrating (js/animals/victory.js)
+    if (cheering) return Object.assign(p, cheering);
+    const hurtLeg = Boolean(f.injury?.has.includes('legs'));
     switch (f.state) {
-      case 'idle': p.bob = Math.sin(f.age * 0.08) * 2; break;
-      case 'walk': p.swing = Math.sin(f.age * 0.25) * 12; p.bob = -Math.abs(Math.sin(f.age * 0.25)) * 3; break;
+      case 'idle': p.bob = Math.sin(f.age * 0.08) * 2; if (hurtLeg) { p.limp = 'stand'; p.lean = -LIMP.sway; } break;
+      case 'walk': {
+        const s = Math.sin(f.age * 0.25);
+        p.swing = s * 12;
+        p.bob = -Math.abs(s) * 3;
+        if (hurtLeg) { // limping: dips and leans when the hurt leg takes the weight
+          p.limp = 'walk';
+          p.bob += Math.max(0, -s) * LIMP.dip;
+          p.lean = s < 0 ? -s * LIMP.sway * 2 : 0;
+        }
+        break;
+      }
       case 'dash': p.lean = f.dash.dir === f.facing ? 0.35 : -0.2; p.swing = Math.sin(f.age * 0.6) * 16; break; // in, or backing off
       case 'air': p.tuck = true; break;
       case 'takeoff': p.crouch = p.bob = 8; break; // bends its knees to jump
@@ -82,12 +108,117 @@
   AR.animalFoot = footOf;
   AR.ANIMAL_RIG = RIG;
 
-  function drawLegs(ctx, p, c) {
+  const HOOF = '#3b2a24';
+  const NAIL = '#f1e7d4';
+  const CLAW = '#fbf4e8';
+  const SHADE = 'rgba(43, 15, 21, 0.16)';
+  const SHINE = 'rgba(255, 255, 255, 0.32)';
+  const BLUSH = 'rgba(255, 110, 140, 0.45)';
+  const LIMB_WIDTH = 1.6; // 2D limb width per unit of the build's limb radius
+
+  // Feet, standing at (x, y), facing right. c: the animal's colours.
+  const toeLines = (ctx, x, y, n, gap) => {
+    ctx.strokeStyle = D.OUTLINE; ctx.lineWidth = 1.6;
+    for (let k = 1; k < n; k++) { ctx.beginPath(); ctx.moveTo(x + 6 + k * gap, y - 6); ctx.lineTo(x + 7 + k * gap, y - 1); ctx.stroke(); }
+  };
+  const claws = (ctx, x, y, n) => {
+    for (let k = 0; k < n; k++) D.poly(ctx, [[x + 13, y - 7 + k * 4], [x + 21, y - 4 + k * 4], [x + 13, y - 3 + k * 4]], CLAW);
+  };
+  const FEET_2D = Object.freeze({
+    paw: (ctx, x, y, c) => { D.ellipse(ctx, x + 5, y - 3, 12, 7, c.accent); toeLines(ctx, x, y, 3, 3.5); },
+    hoof: (ctx, x, y, c) => {
+      D.ellipse(ctx, x + 3, y - 9, 10, 5, c.body);
+      D.poly(ctx, [[x - 6, y - 8], [x + 12, y - 8], [x + 15, y], [x - 8, y]], HOOF);
+    },
+    bird: (ctx, x, y, c) => {
+      for (const [dx, dy] of [[16, 0], [13, -5], [-9, -1]]) D.line(ctx, x, y - 2, x + dx, y + dy, c.accent, 3);
+    },
+    flipper: (ctx, x, y, c) => D.ellipse(ctx, x + 8, y - 3, 17, 5, c.accent, -0.08),
+    claw: (ctx, x, y, c) => { D.ellipse(ctx, x + 4, y - 4, 11, 7, c.accent); claws(ctx, x, y, 2); },
+    stump: (ctx, x, y, c) => {
+      D.ellipse(ctx, x + 3, y - 8, 15, 9, c.body);
+      for (const dx of [6, 12, 17]) D.ellipse(ctx, x + dx, y - 3, 3.4, 2.6, NAIL);
+    },
+    tailTip: (ctx, x, y, c) => D.poly(ctx, [[x - 8, y - 7], [x + 14, y], [x - 8, y + 7]], c.body),
+  });
+  // Hands: the end of the arm (a punch lands with it).
+  const HANDS_2D = Object.freeze({
+    paw: (ctx, x, y, c) => D.ellipse(ctx, x, y, 9, 9, c.body),
+    hoof: (ctx, x, y, c) => { D.ellipse(ctx, x, y, 8.5, 8.5, c.body); D.ellipse(ctx, x + 6, y, 5, 7.5, HOOF); },
+    wing: (ctx, x, y, c) => {
+      D.ellipse(ctx, x + 2, y, 14, 8, c.body, -0.3);
+      ctx.strokeStyle = D.OUTLINE; ctx.lineWidth = 1.5;
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x - 6, y + k * 2); ctx.lineTo(x + 10, y + k * 4 - 2); ctx.stroke(); }
+    },
+    fin: (ctx, x, y, c) => D.ellipse(ctx, x + 2, y, 12, 6, c.body, 0.3),
+    claw: (ctx, x, y, c) => { D.ellipse(ctx, x, y, 9, 9, c.body); claws(ctx, x - 6, y + 3, 2); },
+    stump: (ctx, x, y, c) => D.ellipse(ctx, x, y, 11, 11, c.body),
+  });
+
+  function drawLegs(ctx, p, c, build) {
     RIG.hips.forEach((hx, i) => {
       const foot = footOf(p, hx, i);
-      D.line(ctx, hx, RIG.hipY, foot[0], foot[1], c.body, 14);
-      D.ellipse(ctx, foot[0] + 5, foot[1] - 2, 11, 6, c.accent);
+      D.line(ctx, hx, RIG.hipY, foot[0], foot[1], c.body, build.leg * LIMB_WIDTH);
+      if (i === 0) shadeLine(ctx, hx, RIG.hipY, foot[0], foot[1], build.leg * LIMB_WIDTH); // the far leg is in shadow
+      FEET_2D[build.feet](ctx, foot[0], foot[1], c);
     });
+  }
+
+  // A snake: no legs, but a coiled tail under the body, sliding as it moves,
+  // with the end curling out behind; a kick whips the tail out to the target.
+  function drawCoil(ctx, p, c) {
+    const slide = p.swing * 0.35;
+    const squash = p.crouch ? 0.7 : p.tuck ? 0.85 : 1;
+    const coil = (x, y, rx, ry, width, color) => D.stroke(ctx, color, width, (k) => k.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2));
+    D.stroke(ctx, c.body, 9, (k) => { k.moveTo(-30, -10); k.quadraticCurveTo(-56, -6, -58, -22); k.quadraticCurveTo(-58, -30, -50, -32); });
+    coil(slide - 2, -11 * squash, 30, 7, 15, c.body);
+    coil(-slide + 2, -27 * squash, 24, 6, 14, c.body);
+    D.stroke(ctx, c.belly, 3, (k) => k.ellipse(slide - 2, -11 * squash + 5, 24, 3, 0, 0.2, Math.PI - 0.2)); // the pale underside
+    if (p.kick) { // the tail whips out, thinning to its tip
+      const [tx, ty] = p.kick;
+      const mid = [(tx - 10) / 2, Math.min(ty, -20) - 18];
+      D.stroke(ctx, c.body, 13, (k) => { k.moveTo(-6, -22); k.quadraticCurveTo(mid[0], mid[1], tx - 8, ty); });
+      FEET_2D.tailTip(ctx, tx - 6, ty, c);
+    }
+  }
+
+  // A limb's shadow: a see-through dark line over it (no outline).
+  function shadeLine(ctx, x1, y1, x2, y2, width) {
+    ctx.strokeStyle = SHADE;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  function drawArm(ctx, p, c, build) {
+    D.line(ctx, RIG.shoulder[0], RIG.shoulder[1], p.hand[0], p.hand[1], c.body, build.arm * LIMB_WIDTH + 1);
+    HANDS_2D[build.hands](ctx, p.hand[0], p.hand[1], c);
+  }
+
+  // Both arms up (celebrating): the far arm too, behind the body, in shadow.
+  function drawFarArm(ctx, p, c, build) {
+    const hand = [p.hand[0] - 16, p.hand[1] + 4];
+    D.line(ctx, RIG.shoulder[0] - 10, RIG.shoulder[1], hand[0], hand[1], c.body, build.arm * LIMB_WIDTH + 1);
+    shadeLine(ctx, RIG.shoulder[0] - 10, RIG.shoulder[1], hand[0], hand[1], build.arm * LIMB_WIDTH + 1);
+    HANDS_2D[build.hands](ctx, hand[0], hand[1], c);
+  }
+
+  // Soft shading inside an ellipse: darker towards the back and bottom, a shine at the top front.
+  function shade(ctx, x, y, rx, ry) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx - 2, ry - 2, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = SHADE;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + rx * 0.22, y - ry * 0.18, rx * 0.95, ry * 0.92, 0, 0, Math.PI * 2);
+    ctx.fill('evenodd');
+    ctx.fillStyle = SHINE;
+    ctx.beginPath();
+    ctx.ellipse(x + rx * 0.28, y - ry * 0.55, rx * 0.3, ry * 0.16, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   // Fight marks (js/combat/injuries.js), each where its hit landed: on the
@@ -95,6 +226,7 @@
   const MARK_AREAS = Object.freeze({ head: { x: 2, y: -118, w: 10, h: 8 }, body: { x: 2, y: -76, w: 14, h: 18 } });
   function markSpot(m, p) {
     if (m.zone !== 'legs') { const a = MARK_AREAS[m.zone]; return [a.x + m.u * a.w, a.y + m.v * a.h]; }
+    if (p.coil) return [-6 + m.u * 16, -16 + m.v * 8]; // on the coil
     const hx = RIG.hips[1];
     const foot = footOf(p, hx, 1);
     const t = 0.45 + m.v * 0.15; // partway down the near leg
@@ -126,12 +258,43 @@
   }
   AR.markSpot2d = markSpot;
 
+  // Bandages on injured parts (js/combat/injuries.js): a headband when dazed,
+  // wraps round the chest for cracked ribs, a wrap on the hurt leg.
+  const BANDAGE = '#f4efe2';
+  const TAPE = '#c9bfa8';
+  function drawBandages(ctx, f, part, p) {
+    const has = f.injury?.has;
+    if (!has || f.flash > 0) return;
+    if (part === 'legs' && has.includes('legs') && p.coil) D.line(ctx, 6, -36, 12, -3, BANDAGE, 10); // round the coil
+    else if (part === 'legs' && has.includes('legs')) {
+      const hx = RIG.hips[1];
+      const foot = footOf(p, hx, 1);
+      const at = (t) => [hx + (foot[0] - hx) * t, RIG.hipY + (foot[1] - RIG.hipY) * t];
+      const [a, b] = [at(0.3), at(0.62)];
+      D.line(ctx, a[0], a[1], b[0], b[1], BANDAGE, 12);
+      for (const t of [0.4, 0.52]) { const [x, y] = at(t); D.line(ctx, x - 6, y - 1, x + 6, y + 2, TAPE, 1); }
+    }
+    if (part === 'body' && has.includes('ribs')) {
+      D.line(ctx, -30, -82, 30, -76, BANDAGE, 9);
+      D.line(ctx, -27, -66, 27, -72, BANDAGE, 9); // two wraps, crossing a little
+    }
+    if (part === 'head' && has.includes('dazed')) {
+      D.line(ctx, -16, -155, 36, -150, BANDAGE, 9); // across the forehead, above the eye
+      D.ellipse(ctx, -20, -153, 5, 4, BANDAGE); // the knot, with its two ends
+      D.line(ctx, -22, -151, -32, -141, BANDAGE, 4);
+      D.line(ctx, -22, -153, -34, -153, BANDAGE, 4);
+    }
+  }
+
   function drawEye(ctx, f) {
     const { x, y } = RIG.head;
     if (f.state === 'ko') { D.text(ctx, 'x', x + 13, y + 3, { size: 20 }); return; }
     D.ellipse(ctx, x + 13, y - 4, 8, 9, '#fff');
     D.circle(ctx, x + 16, y - 3, 4.5, D.OUTLINE);
+    D.circle(ctx, x + 17.5, y - 5, 1.7, '#fff'); // a shine, so it looks alive
     D.line(ctx, x + 2, y - 18, x + 22, y - 12, D.OUTLINE, 1); // determined brow
+    ctx.fillStyle = BLUSH;
+    ctx.beginPath(); ctx.ellipse(x + 8, y + 10, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill(); // a rosy cheek
   }
 
   const drawLayer = (ctx, look, layer, f) => {
@@ -142,6 +305,8 @@
     const { look } = f;
     const c = f.flash > 0 ? FLASH : look.colors;
     const p = poseOf(f);
+    const build = AR.buildOf(look.animal);
+    const plain = f.flash > 0; // flashing white: no shading
 
     ctx.save();
     ctx.translate(f.x, f.y);
@@ -151,18 +316,25 @@
     if (p.spin) { ctx.translate(0, -75); ctx.rotate(p.spin); ctx.translate(0, 75); }
 
     drawLayer(ctx, look, 'back', f);
-    drawLegs(ctx, p, c);
+    if (build.coil) drawCoil(ctx, p, c);
+    else drawLegs(ctx, p, c, build);
+    if (p.both) drawFarArm(ctx, p, c, build);
     drawMarks(ctx, f, 'legs', p);
+    drawBandages(ctx, f, 'legs', p);
     D.ellipse(ctx, RIG.body.x, RIG.body.y, RIG.body.rx, RIG.body.ry, c.body);
+    if (!plain) shade(ctx, RIG.body.x, RIG.body.y, RIG.body.rx, RIG.body.ry);
     D.ellipse(ctx, RIG.body.x + 10, RIG.body.y + 6, 18, 28, c.belly);
     drawMarks(ctx, f, 'body', p);
+    drawBandages(ctx, f, 'body', p);
     drawLayer(ctx, look, 'mid', f);
+    if (p.raised) drawArm(ctx, p, c, build);
     D.ellipse(ctx, RIG.head.x, RIG.head.y, RIG.head.r, RIG.head.r, c.body);
+    if (!plain) shade(ctx, RIG.head.x, RIG.head.y, RIG.head.r, RIG.head.r);
     drawMarks(ctx, f, 'head', p);
     if (!look.ownEyes) drawEye(ctx, f);
     drawLayer(ctx, look, 'face', f);
-    D.line(ctx, RIG.shoulder[0], RIG.shoulder[1], p.hand[0], p.hand[1], c.body, 13);
-    D.ellipse(ctx, p.hand[0], p.hand[1], 9, 9, c.body);
+    drawBandages(ctx, f, 'head', p);
+    if (!p.raised) drawArm(ctx, p, c, build);
 
     ctx.restore();
   };
