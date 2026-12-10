@@ -29,6 +29,7 @@
       hp: f.stats.hp, grounded: true, airJumpsLeft: f.stats.airJumps,
       state: 'idle', attack: null, action: null, actionQueue: [], stun: 0, flash: 0, age: 0,
       cooldowns: { special1: 0, special2: 0 }, poison: null, guard: 0, guardRest: 0, dash: null, lastTap: null,
+      platform: null, drop: 0, lastDown: null,
     });
     return f;
   };
@@ -57,6 +58,15 @@
     AR.FIGHTER_STATES[f.state](f, input, world);
     AR.guard.tick(f);
     for (const t of f.traits) t.update?.(f, input);
-    if (AR.physics.step(f)) onLand(f);
+    const wasGrounded = f.grounded;
+    if (AR.physics.step(f, world.platforms)) onLand(f);
+    else if (wasGrounded && !f.grounded) onFall(f);
   };
+
+  // Walked (or dashed, or got pushed) off the end of a platform.
+  function onFall(f) {
+    if (!AR.FALL_STATES.has(f.state)) return; // attacks and specials play out, then settle
+    f.state = 'air';
+    f.dash = null;
+  }
 })(window.AR = window.AR || {});
