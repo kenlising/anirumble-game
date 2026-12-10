@@ -18,7 +18,9 @@
   // online fights share the stage and both players' colour skins.
   // 4: rooms with short codes through PeerJS (and the "full" message).
   // 5: floating platforms (the fight rules changed, so older games can't join).
-  const VERSION = 5;
+  // 6: the platforms moved, so every animal can reach them, and six animals were
+  //    rebalanced (older games can't join).
+  const VERSION = 6;
   const MAX_LENGTH = 300; // characters; real messages are far smaller
   const MAX_FRAME = 60 * 60 * 60; // an hour of frames
   const MAX_DELAY = 15;
