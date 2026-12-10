@@ -68,7 +68,7 @@
     }),
     animal({
       id: 'dog', name: 'Dog', adjective: 'Loyal', blurb: 'The loyal guard Dog. Slowly heals.',
-      stats: { hp: 120, power: 1.1, speed: 5.4, jump: 17 },
+      stats: { hp: 126, power: 1.1, speed: 5.4, jump: 17 },
       colors: { body: '#d9a066', belly: '#fff1d8', accent: '#7a4a2a', detail: '#2b0f15' },
       parts: ['waggyTail', 'floppyEars', 'dogSnout'], signature: ['floppyEars', 'waggyTail'],
       special: 'bark', trait: 'loyalHeart', ult: ['Guardian', 'Howl'],
