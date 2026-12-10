@@ -37,6 +37,7 @@
   AR.SCENES.fight = function (director, { picks, online = null, arcade = null, training = false, tutorial = false, view3d = false,
     firstPerson = false }) {
     const { env } = director;
+    env.controls = firstPerson ? 'firstPerson' : null; // which keys do what (js/input/bindings.js)
     const fighters = picks.map((p) => AR.buildFighter(p));
     const match = AR.createMatch({ fighters, events: env.events });
     const mode = createMode(director, match, picks, { online, arcade, training, tutorial });
@@ -81,7 +82,7 @@
     function drawPause(ctx) {
       D.cover(ctx, 'rgba(26, 18, 32, 0.6)');
       fighters.forEach((f, n) => AR.drawMoveList(ctx, f, MOVE_LISTS[n], {
-        keys: mode.keys[n], tag: mode.tags[n], touch: Boolean(env.touch?.active), color: AR.config.PLAYER_COLORS[n],
+        keys: mode.keys[n], tag: mode.tags[n], touch: Boolean(env.touch?.active), color: AR.config.PLAYER_COLORS[n], scheme: env.controls,
       }));
       D.panel(ctx, W / 2 - 230, PAUSE_Y - 130, 460, 330);
       D.text(ctx, mode.pauseStops ? 'PAUSED' : 'MENU', W / 2, PAUSE_Y - 60, { size: 56 });
@@ -118,7 +119,11 @@
         }
         let both = mode.frame(inputs);
         if (!both) return; // waiting for the friend's buttons
-        if (firstPerson) both = [AR.forwardInput(both[0], fighters[0].facing), both[1]]; // right: towards the foe
+        if (firstPerson) { // forward walks towards the foe; left and right step round it
+          const fp = AR.firstPersonInput(both[0], fighters[0].facing);
+          scene3d?.step(fp.strafe);
+          both = [fp.input, both[1]];
+        }
         if (match.awaitingChoice() && mode.afterMatch) {
           // Arcade: punch or kick moves on (no rematch here).
           if (both.some((i) => i.pressed.light || i.pressed.heavy)) return mode.afterMatch(match.winner);
@@ -140,7 +145,7 @@
         }
         ctx.restore();
         if (scene3d?.note) D.text(ctx, scene3d.note, W / 2, 124, { size: 18, fill: '#5ad8ff' });
-        env.hud.draw(ctx, match, { keys: mode.keys, note: mode.note, touch: Boolean(env.touch?.active),
+        env.hud.draw(ctx, match, { keys: mode.keys, note: mode.note, touch: Boolean(env.touch?.active), scheme: env.controls,
           overHint: mode.overHint?.(match.winner) });
         if (mode.info) D.text(ctx, mode.info(), W / 2, 124, { size: 18, fill: '#5ad8ff' });
         mode.drawOver?.(ctx); // a mode's own panel (How to play's lessons)
@@ -171,7 +176,10 @@
         else pause();
       },
       pause,
-      leave: () => scene3d?.dispose(),
+      leave: () => {
+        env.controls = null;
+        scene3d?.dispose();
+      },
     };
   };
 })(window.AR = window.AR || {});
