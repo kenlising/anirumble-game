@@ -11,7 +11,11 @@
   const METER_COLOR = '#5ad8ff';
   const READY = '#ffe9a8';
   const COOLING = '#9c8a80';
-  const HELP = 'A/D move (twice: dash)  W jump  S block (twice: drop)  F punch  G kick  R/T specials  H ultimate';
+  // The help line along the bottom, for each control scheme (js/input/bindings.js).
+  const HELP = Object.freeze({
+    sideOn: 'A/D move (twice: dash)  W/Space jump  S/V block  W/S + hit: high/low  F punch  G kick  R/T specials  H ult',
+    firstPerson: 'W/S forward/back  A/D step round  Space jump  V block  W/S + hit: high/low  F punch  G kick  R/T specials  H ult',
+  });
   const COMBO_Y = 250;
   const INJURY_COLOR = '#ff7a6b';
   const COMBO_COLOR = '#ffd23c';
@@ -92,7 +96,7 @@
       // note: a line under the help ("vs CPU (Hard)"), or null.
       // touch: touch controls are showing (keyboard help is hidden).
       // overHint: replaces "Punch: play again..." after the match, or null.
-      draw(ctx, m, { keys = [true, false], note = null, touch = false, overHint = null } = {}) {
+      draw(ctx, m, { keys = [true, false], note = null, touch = false, overHint = null, scheme = null } = {}) {
         drawSide(ctx, m, 0, { keys, touch });
         drawSide(ctx, m, 1, { keys, touch });
         drawCombo(ctx, m, 0);
@@ -112,7 +116,7 @@
         if (small === 'PERFECT!') AR.draw.text(ctx, small, W / 2, H / 2 + 30, { size: 64, fill: COMBO_COLOR });
         else if (small) AR.draw.text(ctx, small, W / 2, H / 2 + 5, { size: 30 });
 
-        const help = touch ? [] : [HELP, note].filter(Boolean);
+        const help = touch ? [] : [HELP[scheme === 'firstPerson' ? 'firstPerson' : 'sideOn'], note].filter(Boolean);
         help.forEach((line, i) => AR.draw.text(ctx, line, W / 2, H - 46 + i * 28, { size: 18 }));
       },
     };
