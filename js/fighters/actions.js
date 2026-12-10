@@ -6,7 +6,7 @@
   const SLOTS = ['special1', 'special2'];
 
   // A kick's box stretches with the fighter's kick reach (the Flamingo's long legs).
-  const reachOf = (f, move) => (move.name === 'heavy' && f.stats.kickReach !== 1
+  const reachOf = (f, move) => (move.kind === 'kick' && f.stats.kickReach !== 1
     ? { ...move.box, w: move.box.w * f.stats.kickReach } : move.box);
 
   function startAttack(f, name) {
@@ -45,9 +45,11 @@
           return true;
         }
       }
-      const name = p.heavy ? 'heavy' : p.light ? 'light' : null;
-      if (name) startAttack(f, name);
-      return name !== null;
+      // Up or down held with the button picks an uppercut, crouch punch, high kick or sweep.
+      const kind = p.heavy ? 'kick' : p.light ? 'punch' : null;
+      if (!kind) return false;
+      startAttack(f, AR.pickMove(kind, input.held));
+      return true;
     },
 
     // A special ended: run the next queued step of an ultimate, or go back to normal.
