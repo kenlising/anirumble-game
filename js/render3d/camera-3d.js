@@ -9,6 +9,8 @@
 // First person (eyes()): the camera is inside the player's head instead,
 // looking at the foe, so the picture is no longer flat: the 2D effects are
 // then placed one by one (js/render3d/fight-3d.js).
+// Third person (behind()): the same, but from behind the player's shoulder,
+// so the player's own animal shows in front, fighting the foe beyond it.
 (function (AR) {
   'use strict';
 
@@ -28,6 +30,10 @@
   // centre the camera sits (so the arms show), where on the foe it looks, and
   // the nearest the foe counts as "ahead" (closer, it looks straight on).
   const EYES = Object.freeze({ fov: 70, height: 128, back: 48, aim: 95, ahead: 70, ease: 0.3 });
+  // Third person, in game pixels: how far behind the player, how high above
+  // its feet and how far out to the side (over its shoulder) the camera sits,
+  // where it looks (past the player, at the foe's chest), and how fast it follows.
+  const BEHIND = Object.freeze({ fov: 55, back: 270, height: 265, side: 190, aim: 80, ahead: 70, reach: 160, ease: 0.12 });
 
   AR.camera3d = Object.freeze({
     U,
@@ -61,6 +67,20 @@
       const to = Math.abs(foe.x - me.x) >= EYES.ahead
         ? AR.camera3d.toWorld(foe.x, foe.y - EYES.aim)
         : AR.camera3d.toWorld(me.x + ahead * 300, eyeY + 20);
+      return { from, to };
+    },
+
+    BEHIND,
+
+    // Third person: where the camera is and what it looks at, as world points
+    // { from, to }: behind `me` (on the side away from the foe), looking at
+    // the foe, or straight ahead past `me` when the foe is very close.
+    behind(me, foe, bob = 0) {
+      const gap = Math.abs(foe.x - me.x);
+      const ahead = gap >= BEHIND.ahead ? Math.sign(foe.x - me.x) : me.facing;
+      const from = AR.camera3d.toWorld(me.x - ahead * BEHIND.back, me.y - BEHIND.height + bob, BEHIND.side);
+      const lookX = me.x + ahead * Math.max(gap, BEHIND.reach);
+      const to = AR.camera3d.toWorld(lookX, Math.min(foe.y, me.y) - BEHIND.aim + bob);
       return { from, to };
     },
 
