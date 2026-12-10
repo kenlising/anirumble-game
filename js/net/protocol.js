@@ -22,7 +22,8 @@
   //    rebalanced (older games can't join).
   // 7: up or down with punch or kick makes an uppercut, high kick, crouch jab or
   //    sweep, hits cause injuries, and four animals were rebalanced (older games cannot join).
-  const VERSION = 7;
+  // 8: jump and block are buttons of their own (up and down only aim).
+  const VERSION = 8;
   const MAX_LENGTH = 300; // characters; real messages are far smaller
   const MAX_FRAME = 60 * 60 * 60; // an hour of frames
   const MAX_DELAY = 15;
