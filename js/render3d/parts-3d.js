@@ -37,7 +37,15 @@
 
     // --- Lion ---
     lionTail: P('tail', (c) => [tube([at2d(-28, -50), at2d(-60, -48), at2d(-62, -86)], 3, c.body), ball(at2d(-62, -90), [9, 11, 9], c.accent)]),
-    mane: P('head', (c) => [ball(onHead(-6, 0), [26, 48, 46], c.accent)]),
+    // A shaggy ring of pointed tufts around the face (as in 2D), on a round mane.
+    mane: P('head', (c) => [
+      ball(onHead(-8, 0), [24, 42, 40], c.accent),
+      ...Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        const [y, z] = [Math.cos(a), Math.sin(a)];
+        return cone(onHead(-10, -y * 34, z * 32), 11, 20, [-0.35, y, z], c.accent);
+      }),
+    ]),
     catEars: P('head', (c) => pair((s) => [ball(onHead(-4, -26, s * 14), [8, 10, 5], c.body)])),
 
     // --- Turtle ---
