@@ -5,8 +5,6 @@
 (function (AR) {
   'use strict';
 
-  const { GROUND_Y } = AR.config;
-
   function drawBoxes(ctx, f) {
     const hurt = AR.combat.hurtbox(f);
     ctx.lineWidth = 2;
@@ -40,11 +38,20 @@
   }
 
   // tag: { text, color } shown above the head, short so close fighters' tags don't collide.
-  AR.drawFighter = function (ctx, f, showBoxes = false, tag = null) {
+  // platforms: where the shadow falls (on a platform below, or the floor).
+  AR.drawFighter = function (ctx, f, showBoxes = false, tag = null, platforms = []) {
     const acting = f.state === 'special' ? f.action : null;
-    AR.draw.shadow(ctx, f.x, GROUND_Y, f.w, GROUND_Y - f.y);
+    const under = AR.physics.surfaceBelow(f.x, f.y, platforms);
+    AR.draw.shadow(ctx, f.x, under, f.w, under - f.y);
     if (acting && acting.armor) drawAura(ctx, f);
     AR.drawAnimal(ctx, f);
+    AR.drawFighterExtras(ctx, f, showBoxes, tag);
+  };
+
+  // Everything drawn over the animal: skill extras, poison, guard bar, tag and
+  // (debug) boxes. The 3D mode draws these over its 3D animals too.
+  AR.drawFighterExtras = function (ctx, f, showBoxes = false, tag = null) {
+    const acting = f.state === 'special' ? f.action : null;
     if (acting && acting.skill.draw) acting.skill.draw(ctx, f, acting);
     if (f.poison) drawPoison(ctx, f);
     if (f.guard > 0 && f.state !== 'ko') drawGuard(ctx, f);
