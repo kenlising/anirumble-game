@@ -4,10 +4,16 @@
 // the camera. As plain shapes (js/render3d/shapes-3d.js); rig-3d.js shows them.
 //   AR.markShapes3d(mark) -> { bone, shapes }   for the head or body
 //   AR.legMarkShapes3d(mark, r) -> shapes        around (0, 0, 0) on a leg of radius r
+// And bandages on injured parts: a headband (dazed), wraps round the chest
+// (cracked ribs), a wrap round the hurt leg:
+//   AR.bandageShapes3d(injury) -> { bone, shapes } or null (the leg's: legBandageShapes3d)
+//   AR.legBandageShapes3d(r) -> shapes   around a leg of radius r running along y
 (function (AR) {
   'use strict';
 
-  const { ball, tube, RIG } = AR.shapes3d;
+  const { ball, tube, ring, band, RIG } = AR.shapes3d;
+  const BANDAGE = '#f4efe2';
+  const TAPE = '#c9bfa8';
   const { HEAD, surface, onSurface, outward } = AR.faceKit3d;
   const BODY = surface([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz]);
   const COLORS = Object.freeze({ bruise: ['#8c5aa8', '#6c3f8c'], scrape: ['#d65a56', '#b23c3a'], scratch: ['#b3263b'] });
@@ -58,4 +64,29 @@
   };
 
   AR.legMarkShapes3d = (m, r) => markAt(m, [0, 0, r], [0, 0, 1]);
+
+  // A headband: up on the forehead (above the eyes), down at the back where it is knotted, with two loose ends.
+  const HEAD_Y = HEAD.at[1] + 10; // above the head's middle, under the ears
+  const HEADBAND_R = Math.sqrt(HEAD.r[0] ** 2 - 10 ** 2) + 1;
+  const HEADBAND_TILT = 0.25;
+  AR.bandageShapes3d = function (injury) {
+    if (injury === 'dazed') {
+      const knot = [HEAD.at[0] - HEADBAND_R, HEAD_Y - HEADBAND_R * HEADBAND_TILT, 0];
+      return { bone: 'head', shapes: [
+        ring([HEAD.at[0], HEAD_Y, 0], HEADBAND_R, 3.4, [-HEADBAND_TILT, 1, 0], BANDAGE),
+        ball(knot, [4, 4.5, 5], BANDAGE),
+        tube([knot, add(knot, [-9, -9, 4])], 2, BANDAGE),
+        tube([knot, add(knot, [-11, -2, -4])], 2, BANDAGE),
+      ] };
+    }
+    if (injury === 'ribs') {
+      return { bone: 'body', shapes: [band(RIG.body.y + 8, 4, BANDAGE, 0.12), band(RIG.body.y - 8, 4, BANDAGE, -0.12)] };
+    }
+    return null; // the leg's wrap moves with the leg: legBandageShapes3d
+  };
+
+  AR.legBandageShapes3d = (r) => [
+    ...[-5, 0, 5].map((y) => ring([0, y, 0], r + 0.6, 3, [0, 1, 0], BANDAGE)),
+    tube([[r + 2.5, -6, 2], [r + 2.5, 6, -2]], 0.8, TAPE, { ink: false }),
+  ];
 })(window.AR = window.AR || {});
