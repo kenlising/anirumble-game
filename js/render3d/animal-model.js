@@ -2,7 +2,8 @@
 // A fighter's 3D model and pose, as plain data (shapes: js/render3d/shapes-3d.js).
 //   AR.animalModel3d(look) -> { shapes, limbs }   built once per fighter
 //   AR.pose3d(f)          -> where everything is this frame
-// The model is the shared skeleton (body, belly, head, eyes) plus the 3D
+// The model is the shared skeleton (body, belly, head), a cute face
+// (js/render3d/face-3d.js), plus the 3D
 // versions of the animal's parts (js/render3d/*parts-3d.js), in the colours
 // of the animal each part came from (and its colour skin). Arms and legs
 // bend every frame, so they are listed as limbs, not shapes. The pose comes
@@ -11,7 +12,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, RIG, eyes } = AR.shapes3d;
+  const { ball, RIG } = AR.shapes3d;
 
   AR.animalModel3d = function (look) {
     const c = look.colors;
@@ -20,7 +21,7 @@
       ball([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz], c.body),
       ball([RIG.body.x + 14, RIG.body.y - 6, 0], [22, 30, 25], c.belly),
       ball([RIG.head.x, RIG.head.y, 0], RIG.head.r, c.body, { bone: 'head' }),
-      ...(look.ownEyes ? [] : eyes()),
+      ...AR.face3d(look),
       ...parts.flatMap(({ name, colors }) => AR.PARTS_3D[name](colors)),
     ].map((s) => (s.bone ? s : Object.freeze({ ...s, bone: 'body' })));
     return Object.freeze({
@@ -30,11 +31,11 @@
     });
   };
 
-  const LEG_R = 7;
-  const ARM_R = 6.5;
+  const LEG_R = 8.5;   // short, chubby limbs
+  const ARM_R = 7.5;
   const REST_HAND = Object.freeze([22, 72]);
   const GUARDING = new Set(['block', 'blockstun']);
-  AR.LIMB_SIZES = Object.freeze({ LEG_R, ARM_R, FOOT: [11, 6, 9], HAND: 9 });
+  AR.LIMB_SIZES = Object.freeze({ LEG_R, ARM_R, FOOT: [12, 7, 10], HAND: 10 });
 
   // From a 2D pose point [x, y down] to 3D (y up) at depth z.
   const up = ([x, y], z) => [x, -y, z];
