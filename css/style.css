@@ -64,17 +64,48 @@ html, body {
   font-weight: bold;
 }
 
-#room textarea {
+#room input[type="text"] {
   box-sizing: border-box;
-  width: 100%;
-  padding: 0.5rem;
+  width: 9em;
+  min-height: 48px;
+  padding: 0 0.6rem;
   border: 2px solid #2b0f15;
   border-radius: 8px;
   background: #1d0a10;
   color: #ffe9a8;
-  font: 0.75rem monospace;
-  word-break: break-all;
-  resize: none;
+  font: 1.4rem monospace;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+#room .room-consent {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  font-weight: normal;
+  font-size: 0.85rem;
+}
+
+#room .room-consent input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0.1rem 0 0;
+}
+
+.room-code-label {
+  margin: 0.6rem 0 0;
+  text-align: center;
+  font-weight: bold;
+}
+
+#room-code {
+  display: block;
+  margin: 0.2rem 0;
+  text-align: center;
+  font: 3rem monospace;
+  letter-spacing: 0.3em;
+  color: #5ad8ff;
 }
 
 .room-row {
