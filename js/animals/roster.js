@@ -37,7 +37,7 @@
     }),
     animal({
       id: 'turtle', name: 'Turtle', adjective: 'Armored', blurb: 'Slowest fighter, hard shell, unstoppable spin.',
-      stats: { hp: 95, power: 0.85, speed: 3.6, jump: 15 },
+      stats: { hp: 95, power: 0.8, speed: 3.6, jump: 15 },
       colors: { body: '#a9c46a', belly: '#ece0a6', accent: '#7a5230', detail: '#c99a5e' },
       parts: ['turtleTail', 'shell'], signature: ['shell'],
       special: 'shellSpin', trait: 'hardShell', ult: ['Fortress', 'Cyclone'],
@@ -58,7 +58,7 @@
     }),
     animal({
       id: 'frog', name: 'Frog', adjective: 'Leaping', blurb: 'Jumps higher than anyone.',
-      stats: { hp: 100, power: 1.05, speed: 5, jump: 19 },
+      stats: { hp: 110, power: 1.05, speed: 5, jump: 19 },
       colors: { body: '#5cc45a', belly: '#dcf2a8', accent: '#2f7d32', detail: '#ff8a8a' },
       parts: ['frogSpots', 'bigEyes', 'wideMouth'], signature: ['bigEyes'],
       special: 'tongueLash', trait: 'springLegs', ult: ['Swamp', 'Lash'],
