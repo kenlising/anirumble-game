@@ -6,6 +6,9 @@
 // game: that is how 2D effects (sparks, projectiles, tags) are drawn on top
 // in exactly the right place (affine()).
 // It eases towards the fighters: between them, pulling back as they spread out.
+// First person (eyes()): the camera is inside the player's head instead,
+// looking at the foe, so the picture is no longer flat: the 2D effects are
+// then placed one by one (js/render3d/fight-3d.js).
 (function (AR) {
   'use strict';
 
@@ -21,6 +24,10 @@
   const LIFT = 0.5;        // how much it rises to follow a fighter up high
 
   const clamp = AR.math.clamp;
+  // First person, in game pixels: eye height, how far behind the head's
+  // centre the camera sits (so the arms show), where on the foe it looks, and
+  // the nearest the foe counts as "ahead" (closer, it looks straight on).
+  const EYES = Object.freeze({ fov: 70, height: 128, back: 48, aim: 95, ahead: 70, ease: 0.3 });
 
   AR.camera3d = Object.freeze({
     U,
@@ -40,6 +47,21 @@
         y: HEIGHT + Math.max(0, highest - 1.6) * LIFT,
         d: clamp(NEAR + gap * SPREAD, NEAR, FAR),
       };
+    },
+
+    EYES,
+
+    // First person: where player `me`'s eyes are and what they look at (the
+    // foe's chest), as world points { from, to }. `bob`: how far the body is
+    // lowered (a crouching attack), in game pixels.
+    eyes(me, foe, bob = 0) {
+      const ahead = Math.abs(foe.x - me.x) >= EYES.ahead ? Math.sign(foe.x - me.x) : me.facing;
+      const eyeY = me.y - EYES.height + bob;
+      const from = AR.camera3d.toWorld(me.x - ahead * EYES.back, eyeY);
+      const to = Math.abs(foe.x - me.x) >= EYES.ahead
+        ? AR.camera3d.toWorld(foe.x, foe.y - EYES.aim)
+        : AR.camera3d.toWorld(me.x + ahead * 300, eyeY + 20);
+      return { from, to };
     },
 
     // One frame of easing from `cam` towards `goal` (a new object).
