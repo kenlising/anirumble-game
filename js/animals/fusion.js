@@ -23,6 +23,7 @@
       : [];
     const parts = [...own, ...borrowed].map((p) => ({ ...p, part: AR.PARTS[p.name] }));
     return Object.freeze({
+      animal: base.id, // whose body it is (its kind of eyes in 3D)
       colors: baseColors,
       layers: Object.fromEntries(LAYERS.map((l) => [l, parts.filter((p) => p.part.layer === l)])),
       ownEyes: parts.some((p) => AR.EYE_PARTS.has(p.name)),
