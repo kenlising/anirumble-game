@@ -11,13 +11,15 @@
 //   box   { at (centre), size: [w, h, d], rot? }
 //   ring  { at, r, tube, axis [x, y, z] }                     a doughnut around that axis
 //   fin   { pts: [[x, y], ...], z, depth }                    a flat shape, `depth` thick, at z
-// Optional: show: 'tongue' (only now and then) or 'eyes' (not when knocked out).
+// Optional: show: 'tongue' (only now and then); face [x, y, z]: a flat shape's thin side
+// (its z) turned to lie against a surface facing that way; eye / shine: part of an eye
+// (js/render3d/face-3d.js); ink: false for no outline.
 (function (AR) {
   'use strict';
 
   // The shared skeleton (the 2D one in js/animals/draw-animal.js, y up).
   const RIG = Object.freeze({
-    body: Object.freeze({ x: 0, y: 72, rx: 34, ry: 42, rz: 30 }),
+    body: Object.freeze({ x: 0, y: 72, rx: 34, ry: 42, rz: 34 }), // chubby: as deep as it is wide
     head: Object.freeze({ x: 10, y: 128, r: 30 }),
     hipY: 38,
     hipZ: 13,
@@ -58,12 +60,5 @@
   const band = (y, tube, color, tilt = 0) =>
     S.ring([RIG.body.x, y, 0], bodyRadiusAt(y) * 0.99, tube, [Math.sin(tilt), Math.cos(tilt), 0], color);
 
-  // The usual eyes (parts with their own eyes, like the frog's, replace them).
-  const eyes = () => pair((s) => [
-    S.ball(onHead(17, -4, s * 17), [6, 9, 6], WHITE, { bone: 'head' }),
-    S.ball(onHead(22, -3, s * 19), 4.5, OUTLINE, { bone: 'head', show: 'eyes' }),
-    S.tube([onHead(8, 18, s * 18), onHead(22, 12, s * 18)], 1.6, OUTLINE, { bone: 'head' }),
-  ]);
-
-  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, eyes });
+  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, at2d, bodySurfaceZ, bodyRadiusAt, pair, band });
 })(window.AR = window.AR || {});
