@@ -46,7 +46,7 @@
       id: 'snake', name: 'Snake', adjective: 'Venomous', blurb: 'Quickest on the ground, low health.',
       stats: { hp: 95, power: 1.05, speed: 6, jump: 17 },
       colors: { body: '#9b6bd1', belly: '#e9d8f7', accent: '#ffcf3d', detail: '#e23b5a' },
-      parts: ['stripes', 'fangs', 'tongue'], signature: ['stripes', 'tongue'],
+      parts: ['hood', 'stripes', 'snakeSnout', 'fangs', 'tongue'], signature: ['hood', 'stripes'],
       special: 'venomSpit', trait: 'venom', ult: ['Toxic', 'Fang'],
     }),
     animal({
