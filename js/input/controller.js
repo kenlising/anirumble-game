@@ -24,6 +24,14 @@
     };
   };
 
+  // First person: right always walks forward (towards the foe) and left back,
+  // whichever way the fighter faces on the fight's line.
+  AR.forwardInput = function (input, facing) {
+    if (facing >= 0) return input;
+    const swap = (b) => ({ ...b, left: b.right, right: b.left });
+    return { ...input, held: swap(input.held), pressed: swap(input.pressed) };
+  };
+
   AR.keyboardSource = (keyboard, binding) => () =>
     Object.fromEntries(AR.BUTTONS.map((b) => [b, binding[b].some(keyboard.isDown)]));
 
