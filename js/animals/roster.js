@@ -32,14 +32,14 @@
       id: 'lion', name: 'Lion', adjective: 'Roaring', blurb: 'Hits hard and moves fast.',
       stats: { hp: 90, power: 0.95, speed: 5.5, jump: 18 },
       colors: { body: '#e3a64e', belly: '#f6d9a0', accent: '#9a531f', detail: '#3b2412' },
-      parts: ['lionTail', 'mane', 'catEars'], signature: ['mane'],
+      parts: ['lionTail', 'mane', 'catEars', 'lionMuzzle'], signature: ['mane'],
       special: 'pounce', trait: 'kingsRoar', ult: ['Pride', 'Rampage'],
     }),
     animal({
       id: 'turtle', name: 'Turtle', adjective: 'Armored', blurb: 'Slowest fighter, hard shell, unstoppable spin.',
       stats: { hp: 95, power: 0.8, speed: 3.6, jump: 15 },
       colors: { body: '#a9c46a', belly: '#ece0a6', accent: '#7a5230', detail: '#c99a5e' },
-      parts: ['turtleTail', 'shell'], signature: ['shell'],
+      parts: ['turtleTail', 'shell', 'turtleBeak'], signature: ['shell'],
       special: 'shellSpin', trait: 'hardShell', ult: ['Fortress', 'Cyclone'],
     }),
     animal({
@@ -53,7 +53,7 @@
       id: 'shark', name: 'Shark', adjective: 'Jawed', blurb: 'Strong bite, solid all-rounder.',
       stats: { hp: 85, power: 0.95, speed: 5, jump: 17 },
       colors: { body: '#7d93ab', belly: '#eef3f7', accent: '#56687e', detail: '#ffffff' },
-      parts: ['sharkTail', 'dorsalFin', 'teeth'], signature: ['dorsalFin'],
+      parts: ['sharkTail', 'dorsalFin', 'sharkSnout', 'teeth'], signature: ['dorsalFin'],
       special: 'frenzyBite', trait: 'bloodthirst', ult: ['Blood', 'Frenzy'],
     }),
     animal({
