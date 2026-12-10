@@ -2,9 +2,9 @@
 // Room codes, and the names the rooms go by in PeerJS's "phone book"
 // (js/net/transport.js). A code is 5 characters with no look-alikes (no 0/O,
 // no 1/I), like K7QX2, made with the browser's secure random numbers.
-//   private room:  anirumble-v4-room-K7QX2     (a new host after a migration: ...-K7QX2-1)
-//   quick play:    anirumble-v4-arena-1 ... -arena-5
-//   a guest:       anirumble-v4-p-<random>   (a throwaway name: nothing about the player)
+//   private room:  anirumble-vN-room-K7QX2     (a new host after a migration: ...-K7QX2-1)
+//   quick play:    anirumble-vN-arena-1 ... -arena-5
+//   a guest:       anirumble-vN-p-<random>   (a throwaway name: nothing about the player)
 // The game version is in every name, so different versions never meet.
 (function (AR) {
   'use strict';
