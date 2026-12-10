@@ -83,7 +83,7 @@
       const centre = centreOf(above);
       if (gap(above) === 0 && Math.abs(self.x - centre) < (above.x2 - above.x1) / 2 - 20) {
         target = above;
-        return { move: 0, tap: 'up' };
+        return { move: 0, tap: 'jump' };
       }
       return { move: Math.sign(centre - self.x) };
     }
@@ -143,7 +143,7 @@
       // Platforms: follow a foe up onto one, or drop down after a foe below.
       const chase = CHASE + L.jump * 2;
       if (self.grounded && seen.grounded && seen.y < self.y - HIGHER && dist < CHASE_UP && rand() < chase) {
-        return { move: toward, tap: 'up' };
+        return { move: toward, tap: 'jump' };
       }
       if (self.platform != null && seen.y > self.y + HIGHER && dist < CHASE_DOWN && rand() < chase) {
         return { move: 0, drop: true };
@@ -154,7 +154,7 @@
         return { move: rand() < L.retreat ? -toward : 0 };
       }
       if (dist > DASH_RANGE && rand() < L.dash) return { move: toward, dash: toward };
-      if (rand() < L.jump) return { move: toward, tap: 'up' };
+      if (rand() < L.jump) return { move: toward, tap: 'jump' };
       return { move: rand() < L.retreat ? -toward : toward };
     }
 
@@ -170,9 +170,9 @@
         script = plan.dash ? [0, plan.dash, 0, plan.dash].map((move) => ({ move }))
           : plan.drop ? [{ down: true }, {}, { down: true }, {}] : [];
       }
-      const step = script.length ? script.shift() : { move: plan.move, down: Boolean(plan.block) };
+      const step = script.length ? script.shift() : { move: plan.move, block: Boolean(plan.block) };
       const move = step.move || 0;
-      const held = { left: move < 0, right: move > 0, down: Boolean(step.down) };
+      const held = { left: move < 0, right: move > 0, down: Boolean(step.down), block: Boolean(step.block) };
       if (tap) { // a tap is held for one frame only, with its aim (up or down) if any
         held[tap] = true;
         if (plan.aim === 'up') held.up = true;
