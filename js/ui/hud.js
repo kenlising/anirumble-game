@@ -14,7 +14,7 @@
   // The help line along the bottom, for each control scheme (js/input/bindings.js).
   const HELP = Object.freeze({
     sideOn: 'A/D move (twice: dash)  W/Space jump  S/V block  W/S + hit: high/low  F punch  G kick  R/T specials  H ult',
-    firstPerson: 'W/S forward/back  A/D step round  Space jump  V block  W/S + hit: high/low  F punch  G kick  R/T specials  H ult',
+    roam: 'W/S forward/back  A/D step round  Space jump  V block  W/S + hit: high/low  F punch  G kick  R/T specials  H ult',
   });
   const COMBO_Y = 250;
   const INJURY_COLOR = '#ff7a6b';
@@ -116,7 +116,7 @@
         if (small === 'PERFECT!') AR.draw.text(ctx, small, W / 2, H / 2 + 30, { size: 64, fill: COMBO_COLOR });
         else if (small) AR.draw.text(ctx, small, W / 2, H / 2 + 5, { size: 30 });
 
-        const help = touch ? [] : [HELP[scheme === 'firstPerson' ? 'firstPerson' : 'sideOn'], note].filter(Boolean);
+        const help = touch ? [] : [HELP[scheme === 'roam' ? 'roam' : 'sideOn'], note].filter(Boolean);
         help.forEach((line, i) => AR.draw.text(ctx, line, W / 2, H - 46 + i * 28, { size: 18 }));
       },
     };
