@@ -103,7 +103,8 @@
     mane: sw('hair', [6, -128], 0.4), horseMane: sw('hair', [-12, -148], 0.6), unicornMane: sw('hair', [-12, -148], 0.6),
     comb: sw('hair', [12, -156]), crest: sw('hair', [2, -160]), goatBeard: sw('hair', [30, -108]), wattle: sw('hair', [35, -112]),
     // Whiskers, trunks, eye stalks and fins.
-    whiskers: sw('whisker', [32, -120]), dragonWhiskers: sw('whisker', [36, -122]),
+    whiskers: sw('whisker', [42, -122]), dragonWhiskers: sw('whisker', [36, -122]),
+    dragonMane: sw('hair', [-10, -128], 0.5), dragonTail: sw('tail', [-24, -44], 0.6),
     trunk: sw('trunk', [32, -124]), eyeStalks: sw('antenna', [20, -150]),
     dorsalFin: sw('fin', [-20, -100]), dolphinFin: sw('fin', [-22, -100]), fishFin: sw('fin', [-22, -100]),
   });
