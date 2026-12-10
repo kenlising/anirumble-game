@@ -75,21 +75,53 @@
       if (shape.shine) shines.push(mesh);
     }
 
-    // Arms and legs: a stretchy rod each, with a hand or foot on the end, all outlined.
-    const { LEG_R, ARM_R, FOOT, HAND } = AR.LIMB_SIZES;
+    // Arms and legs: a stretchy rod each, with the animal's own hand or foot on
+    // the end (a hoof, a paw, bird toes...: js/render3d/builds-3d.js), all outlined.
+    const { leg: LEG_R, arm: ARM_R, foot: FOOT, hand: HAND } = model.ends;
     const ink = AR.INK_3D.width;
-    const limb = (rodColor, endColor, rodR, endR) => {
+    const limb = (rodColor, rodR, endShapes) => {
       const rod = new T.Mesh(geo.cylinder, mats.get(rodColor, { toon: true }));
-      const end = new T.Mesh(geo.sphere(false), mats.get(endColor, { toon: true }));
-      const ends = Array.isArray(endR) ? endR : [endR, endR, endR];
-      end.scale.set(...ends);
       AR.addInk3d(T, rod, geo.cylinder, mats.ink(), [(rodR + ink) / rodR, 1, (rodR + ink) / rodR]);
-      AR.addInk3d(T, end, geo.sphere(false), mats.ink(), ends.map((r) => (r + ink) / r));
+      const end = new T.Group();
+      for (const shape of endShapes) end.add(AR.mesh3d(T, shape, look, geo, false, mats.ink()));
       inner.add(rod, end);
       return { rod, end };
     };
-    const legs = [0, 1].map(() => limb(model.limbs.leg, model.limbs.foot, LEG_R, FOOT));
-    const arms = [0, 1].map(() => limb(model.limbs.arm, model.limbs.hand, ARM_R, HAND));
+    const legs = [0, 1].map(() => limb(model.limbs.leg, LEG_R, FOOT));
+    const arms = [0, 1].map(() => limb(model.limbs.arm, ARM_R, HAND));
+
+    // Fight marks (js/render3d/marks-3d.js): rebuilt whenever the fighter's list changes
+    // (a new hit, the oldest fading, or a new round healing them all).
+    let marksShown = [];
+    const markObjects = []; // meshes on the head and body bones
+    const legMarks = [];    // { group, t }: on the near leg, moved with it every frame
+    function syncMarks(f) {
+      const marks = f.injury?.marks || [];
+      if (marks.length === marksShown.length && marks.every((m, i) => m === marksShown[i])) return;
+      for (const obj of markObjects) obj.parent.remove(obj);
+      for (const { group } of legMarks) inner.remove(group);
+      markObjects.length = 0;
+      legMarks.length = 0;
+      for (const m of marks) {
+        if (m.zone === 'legs') {
+          const group = new T.Group();
+          for (const shape of AR.legMarkShapes3d(m, LEG_R)) group.add(AR.mesh3d(T, shape, look, geo));
+          inner.add(group);
+          legMarks.push({ group, t: 0.45 + m.v * 0.15 }); // partway down the leg
+          continue;
+        }
+        const { bone, shapes } = AR.markShapes3d(m);
+        for (const shape of shapes) {
+          const mesh = AR.mesh3d(T, shape, look, geo);
+          mesh.position.x -= PIVOTS[bone][0];
+          mesh.position.y -= PIVOTS[bone][1];
+          mesh.position.z -= PIVOTS[bone][2];
+          bones[bone].add(mesh);
+          markObjects.push(mesh);
+        }
+      }
+      marksShown = [...marks];
+    }
 
     const shadow = new T.Mesh(new T.CircleGeometry(1, 24),
       new T.MeshBasicMaterial({ color: 0x1e0a00, transparent: true, opacity: SHADOW_OPACITY, depthWrite: false }));
@@ -107,6 +139,12 @@
     return {
       root,
       shadow,
+      // First person: this is the player's own fighter, seen from inside its
+      // head. Only the arms and legs show (punching and kicking in front).
+      firstPerson(on) {
+        for (const bone of Object.values(bones)) bone.visible = !on;
+        shadow.visible = !on;
+      },
       // Every frame: copy the 2D fighter's place and pose.
       update(f, platforms) {
         const p = AR.pose3d(f);
@@ -123,8 +161,11 @@
         bones.wingFar.rotation.x = p.flap;
         p.legs.forEach((l, i) => {
           AR.placeRod3d(T, legs[i].rod, l.from, l.to, LEG_R);
-          legs[i].end.position.set(l.to[0] + 5, l.to[1] + 2, l.to[2]);
+          legs[i].end.position.set(l.to[0] + 3, l.to[1] + 2, l.to[2]);
         });
+        syncMarks(f);
+        const near = p.legs[1];
+        for (const { group, t } of legMarks) group.position.set(...near.from.map((v, k) => v + (near.to[k] - v) * t));
         p.arms.forEach((a, i) => {
           AR.placeRod3d(T, arms[i].rod, a.from, a.to, ARM_R);
           arms[i].end.position.set(...a.to);
