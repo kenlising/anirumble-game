@@ -13,6 +13,7 @@
     Object.freeze({ id: 'cpu', name: 'QUICK FIGHT' }),
     Object.freeze({ id: 'rumble3d', name: '3D RUMBLE' }),
     Object.freeze({ id: 'firstPerson', name: 'FIRST PERSON' }),
+    Object.freeze({ id: 'thirdPerson', name: 'THIRD PERSON' }),
     Object.freeze({ id: 'arcade', name: 'ARCADE' }),
     Object.freeze({ id: 'training', name: 'TRAINING' }),
     Object.freeze({ id: 'tutorial', name: 'HOW TO PLAY' }),
@@ -25,8 +26,9 @@
   // Layout, in game pixels: two columns of big buttons, a row of small ones under them.
   const COL = [330, 650];
   const BIG = { w: 300, h: 92 };
-  const MODE = { w: 300, h: 80 };
+  const MODE = { h: 80 };
   const THIRD = { w: 200, gap: 10 }; // three mode buttons across the same width as two
+  const third = (i) => COL[0] + (THIRD.w + THIRD.gap) * i; // where the i-th of three starts
   const SMALL = { h: 46 };
   const rect = (x, y, w, h) => Object.freeze({ x, y, w, h });
   const button = (kind, target, r, about, more = {}) => Object.freeze({ kind, target, ...r, about, ...more });
@@ -37,7 +39,7 @@
     main: Object.freeze({
       title: null,
       buttons: freezeAll([
-        button('page', 'cpu', rect(COL[0], 300, BIG.w, BIG.h), 'Fight the computer: quick, in 3D, first person, arcade or training.',
+        button('page', 'cpu', rect(COL[0], 300, BIG.w, BIG.h), 'Fight the computer: quick, arcade, training, or in 3D: side-on, first or third person.',
           { label: 'FIGHT THE CPU', sub: 'Quick, 3D, Arcade, more' }),
         button('page', 'online', rect(COL[1], 300, BIG.w, BIG.h), 'Play a friend over the internet, with a room code or quick play.',
           { label: 'ONLINE', sub: 'Play a friend' }),
@@ -51,18 +53,22 @@
     cpu: Object.freeze({
       title: 'FIGHT THE CPU',
       buttons: freezeAll([
-        button('start', 'cpu', rect(COL[0], 312, THIRD.w, MODE.h), 'One match against the computer. Pick your fusion and fight.',
+        // The top row: side-on fights; the row under it: the three ways to fight in 3D.
+        button('start', 'cpu', rect(third(0), 312, THIRD.w, MODE.h), 'One match against the computer. Pick your fusion and fight.',
           { sub: 'One match' }),
-        button('start', 'rumble3d', rect(COL[0] + THIRD.w + THIRD.gap, 312, THIRD.w, MODE.h), 'The same fight, drawn in 3D (on devices that can show 3D).',
-          { sub: 'The fight in 3D' }),
-        button('start', 'firstPerson', rect(COL[0] + (THIRD.w + THIRD.gap) * 2, 312, THIRD.w, MODE.h),
-          'See the fight through your animal\'s eyes, in 3D. Right walks forward, left back.',
-          { sub: 'Through its eyes' }),
-        button('start', 'arcade', rect(COL[0], 402, MODE.w, MODE.h), 'Beat 6 rivals in a row. They get tougher as you go.',
+        button('start', 'arcade', rect(third(1), 312, THIRD.w, MODE.h), 'Beat 6 rivals in a row. They get tougher as you go.',
           { sub: 'Beat 6 rivals' }),
-        button('start', 'training', rect(COL[1], 402, MODE.w, MODE.h), 'Practise your moves on a dummy that never runs out of health.',
-          { sub: 'Practise on a dummy' }),
-        button('setting', 'level', rect(330, 500, 175, SMALL.h), 'How well the computer fights, in Quick fight, 3D and first person.'),
+        button('start', 'training', rect(third(2), 312, THIRD.w, MODE.h), 'Practise your moves on a dummy that never runs out of health.',
+          { sub: 'On a dummy' }),
+        button('start', 'rumble3d', rect(third(0), 402, THIRD.w, MODE.h), 'The same fight, drawn in 3D (on devices that can show 3D).',
+          { sub: 'The fight in 3D' }),
+        button('start', 'firstPerson', rect(third(1), 402, THIRD.w, MODE.h),
+          'See the fight through your animal\'s eyes, in 3D. W walks at the foe, A and D step round it.',
+          { sub: 'Through its eyes' }),
+        button('start', 'thirdPerson', rect(third(2), 402, THIRD.w, MODE.h),
+          'Fight from just behind your animal, in 3D. W walks at the foe, A and D step round it.',
+          { sub: 'From behind it' }),
+        button('setting', 'level', rect(330, 500, 175, SMALL.h), 'How well the computer fights, in every mode against it but Arcade.'),
         button('setting', 'stage', rect(515, 500, 280, SMALL.h), 'Where you fight (Arcade picks its own).'),
         button('back', 'main', rect(805, 500, 145, SMALL.h), 'Back to the main menu.'),
       ]),
@@ -79,7 +85,7 @@
   });
 
   // Which main-page button holds each mode.
-  const HOME = { cpu: 'cpu', rumble3d: 'cpu', firstPerson: 'cpu', arcade: 'cpu', training: 'cpu', online: 'online', tutorial: 'tutorial', dex: 'dex' };
+  const HOME = { cpu: 'cpu', rumble3d: 'cpu', firstPerson: 'cpu', thirdPerson: 'cpu', arcade: 'cpu', training: 'cpu', online: 'online', tutorial: 'tutorial', dex: 'dex' };
 
   const cycle = (list, value, dir) => list[(list.indexOf(value) + dir + list.length) % list.length];
   const centre = (b) => [b.x + b.w / 2, b.y + b.h / 2];
