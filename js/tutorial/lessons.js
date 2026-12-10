@@ -51,6 +51,11 @@
       say: (k) => [`Kick with ${k('heavy')}.`, 'Slower than a punch, but it hits harder and reaches farther.'],
     }),
     lesson({
+      title: 'High and low', stat: 'aimed', goal: 2,
+      say: (k, touch) => [touch ? 'Hold the stick up or down as you punch or kick.' : `Hold ${k('up')} or ${k('down')} as you punch or kick.`,
+        'Up: uppercut or high kick. Down: crouch and hit low.'],
+    }),
+    lesson({
       title: 'Block', stat: 'blocks', goal: 3, dummy: 'attack',
       say: (k, touch) => ['The dummy fights back now!',
         touch ? 'Hold BLOCK (or pull the stick down) to block its punches.' : `Hold ${k('down')} to block its punches.`],
