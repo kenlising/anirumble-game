@@ -4,7 +4,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, at2d, pair, band, swing, backFin, sideFins, maneLocks, RIG, OUTLINE } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, band, swing, backFin, sideFins, maneLocks, darker, line, dot, RIG, OUTLINE } = AR.shapes3d;
   const P = AR.part3d;
   const { surface, eye } = AR.faceKit3d;
 
@@ -44,11 +44,14 @@
     ]),
     crest: P('head', (c) => swing('hair', onHead(-4, -30), [[-18, -0.8], [-10, -0.5], [-1, -0.25], [8, 0]].map(([dx, rot]) =>
       ball(onHead(dx, -38), [6, 18, 4], c.belly, { rot: [0, 0, -rot] })))),
-    // A big hooked beak: the curved top half over a small lower jaw.
+    // A big hooked beak: the curved top half over a small lower jaw, set in
+    // the bare band of skin (the cere) at its base, with the nostrils in it.
     hookBeak: P('head', (c) => [
+      ball(onHead(17, -3), [6, 9, 11], c.belly),
+      ...pair((s) => [dot(onHead(22, -6, s * 4), 1.2)]),
       ball(onHead(24, 2), [12, 11, 10], c.detail),
       cone(onHead(30, 2), 9, 22, [0.6, -1, 0], c.detail),
-      ball(onHead(23, 14), [8, 5, 8], AR.color.adjust(c.detail, (h) => ({ ...h, l: h.l * 0.75 }))),
+      ball(onHead(23, 14), [8, 5, 8], darker(c.detail, 0.75)),
     ]),
 
     // --- Crab (Cancer) ---
@@ -99,7 +102,18 @@
       cone(onHead(0, -22, s * 13), 11, 42, [-0.05, 1, s * 0.15], c.body),
       cone(onHead(3, -24, s * 15), 5.5, 26, [-0.05, 1, s * 0.15], c.belly),
     ], s, 0.7))),
-    wolfSnout: P('head', (c) => [ball(onHead(30, 10), [18, 10, 11], c.belly), ball(onHead(46, 8), 5, c.detail)]),
+    // A long tapering snout with a dark nose and a lip line, and a thick ruff
+    // of fur fanning back from the cheeks.
+    wolfSnout: P('head', (c) => [
+      cone(onHead(14, 9), 13, 34, [1, -0.06, 0], c.belly),
+      ball(onHead(24, 10), [16, 10, 12], c.belly),
+      ball(onHead(46, 7), [6, 5, 6], c.detail),
+      ...pair((s) => [
+        line([onHead(46, 13), onHead(38, 15, s * 5), onHead(24, 16, s * 10)]),
+        ...[[-6, 10, -0.4], [-2, 20, -0.9], [-10, 0, 0.1]].map(([dx, dy, up]) =>
+          cone(onHead(dx, dy, s * 23), 9, 13, [-0.7, up, s * 0.6], c.body)),
+      ]),
+    ]),
     // A big bushy tail with a pale tip.
     wolfTail: P('tail', (c) => [
       ball(at2d(-48, -60), [15, 36, 14], c.body, { rot: [0, 0, 0.9] }),
@@ -122,15 +136,25 @@
     ]),
     // A curved fin up from the back, behind the head.
     dolphinFin: P('body', (c) => [...backFin([[-12, 110], [-36, 138], [-62, 146], [-48, 120], [-36, 88]], c.accent), ...sideFins(c.accent)]),
-    dolphinBeak: P('head', (c) => [ball(onHead(34, 10), [16, 8, 9], c.body), ball(onHead(-2, -28), 3, c.accent)]),
+    // A long beak, pale underneath, with the dolphin's curved smile along it, and a blowhole on top.
+    dolphinBeak: P('head', (c) => [
+      ball(onHead(34, 10), [16, 8, 9], c.body),
+      ball(onHead(33, 14), [14, 4, 8], c.belly),
+      line([onHead(48, 11), ...[[38, 13], [26, 11], [20, 8]].map(([dx, dy], i) => onHead(dx, dy, 7 + i * 2))]),
+      line([onHead(48, 11), ...[[38, 13], [26, 11], [20, 8]].map(([dx, dy], i) => onHead(dx, dy, -7 - i * 2))]),
+      ball(onHead(-2, -28), 3, c.accent),
+    ]),
 
     // --- Fish (Pisces) ---
     fishTail: P('tail', (c) => [fin([[-28, 72], [-84, 114], [-64, 72], [-84, 30]], 0, 6, c.accent)]),
     // A spiky fan of a fin along the back.
     fishFin: P('body', (c) => [...backFin([[-10, 112], [-24, 148], [-34, 130], [-46, 150], [-50, 122], [-64, 132], [-50, 104], [-36, 86]], c.accent), ...sideFins(c.accent)]),
+    // Pouting lips (upper and lower), and a curved gill cover on each cheek.
     fishLips: P('head', (c) => [
-      ball(onHead(29, 12), [8, 7, 9], c.accent),
-      ...pair((s) => [ball(onHead(-8, 6, s * 27), [3, 11, 2], c.accent)]), // gills
+      ball(onHead(29, 9), [7, 4.5, 9], c.accent),
+      ball(onHead(28, 15), [7, 4.5, 8], darker(c.accent, 0.85)),
+      ...pair((s) => [-2, -9].map((dx, i) =>
+        tube([[2, -16], [-5, 0], [2, 16]].map(([x, y]) => onHeadSkin(dx + x, y * (1 - i * 0.15), s)), 2.6 - i * 0.8, darker(c.accent, 0.7), { ink: false }))),
     ]),
   };
 
