@@ -26,11 +26,11 @@
     shell: ['crab', 'scorpion'],
   });
   const PARTS = Object.freeze({
-    horn: ['oxHorns', 'curledHorns', 'ramHorns', 'antlers', 'unicornHorn', 'tusks', 'beak', 'hookBeak', 'bentBeak', 'quills', 'dragonSpines'],
-    shell: ['shell', 'pincers', 'crabLegs', 'stingerTail', 'armorBands', 'scorpionClaws'],
+    horn: ['turtleBeak', 'oxHorns', 'curledHorns', 'ramHorns', 'antlers', 'unicornHorn', 'tusks', 'beak', 'hookBeak', 'bentBeak', 'quills', 'dragonSpines'],
+    shell: ['shell', 'carapace', 'pincers', 'crabLegs', 'stingerTail', 'armorBands', 'scorpionClaws'],
     fin: ['dorsalFin', 'sharkTail', 'dolphinFin', 'dolphinTail', 'fishFin', 'fishTail'],
     feathers: ['wings', 'tailFeathers', 'flamingoTail', 'parrotTail', 'crest'],
-    fur: ['mane', 'horseMane', 'unicornMane', 'horseTail', 'unicornTail', 'goatBeard', 'wolfTail', 'waggyTail', 'puffTail', 'tuftTail', 'lionTail', 'tigerTail'],
+    fur: ['mane', 'dragonMane', 'horseMane', 'unicornMane', 'horseTail', 'unicornTail', 'goatBeard', 'wolfTail', 'waggyTail', 'puffTail', 'tuftTail', 'lionTail', 'tigerTail'],
     wool: ['woolCoat'],
     scales: ['stripes', 'hood', 'snakeSnout'],
     skin: ['comb', 'wattle', 'snout', 'trunk', 'elephantEars'],
