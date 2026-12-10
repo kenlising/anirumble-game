@@ -1,15 +1,14 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// What each animal stands on and hits with, in 3D: hooves, paws with toes,
-// thin bird feet, flippers, claws or an elephant's round toenailed feet, and
-// how thick its legs and arms are. This is what keeps a horse looking like a
-// horse and a flamingo like a flamingo on the shared cartoon body.
+// The 3D shapes of each build's feet and hands (which animal has which build:
+// js/animals/builds.js): hooves, paws with toes, thin bird feet, flippers,
+// claws, an elephant's round toenailed feet, a snake's tail tip.
 // The body animal (look.animal) decides; the fused-in animal adds its parts.
 // Feet and hands are shapes (js/render3d/shapes-3d.js) around the end of the
 // limb, facing right: x forward, y up, z towards the camera.
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube } = AR.shapes3d;
+  const { ball, cone, tube, ring } = AR.shapes3d;
   const HOOF = '#3b2a24';
   const NAIL = '#f1e7d4';
   const CLAW = '#fbf4e8';
@@ -27,6 +26,7 @@
     flipper: (c) => [ball([6, -1, 0], [17, 4.5, 13], c)],
     claw: (c) => [ball([2, 0, 0], [12, 7, 10], c), ...toes(3, 6, (z) => cone([11, -1, z], 2.4, 7, [1, -0.2, 0], CLAW))],
     stump: (c, body) => [ball([2, 1, 0], [14, 9, 13], body), ...toes(3, 7, (z) => ball([13, -2, z], 3.6, NAIL))],
+    tailTip: (c, body) => [ball([-2, 0, 0], [10, 9, 9], body), cone([4, 0, 0], 8, 16, [1, 0.05, 0], body)], // the snake's tail, whipping out
   });
 
   // Hands: the end of the arm (a punch lands with it).
@@ -39,35 +39,18 @@
     stump: (c) => [ball([0, 0, 0], 11.5, c)],
   });
 
-  // Every animal's build. leg / arm: limb thickness (the radius of the rod).
-  const FAMILY = Object.freeze({
-    hoofed: { feet: 'hoof', hands: 'hoof', leg: 8, arm: 7 },
-    heavyHoofed: { feet: 'hoof', hands: 'hoof', leg: 10.5, arm: 9 },
-    cat: { feet: 'paw', hands: 'paw', leg: 8.5, arm: 7.5 },
-    small: { feet: 'paw', hands: 'paw', leg: 7, arm: 6.5 },
-    bird: { feet: 'bird', hands: 'wing', leg: 4, arm: 5.5 },
-    longLegged: { feet: 'bird', hands: 'wing', leg: 3.2, arm: 5 },
-    sea: { feet: 'flipper', hands: 'fin', leg: 7.5, arm: 6.5 },
-    clawed: { feet: 'claw', hands: 'claw', leg: 8, arm: 7 },
-    giant: { feet: 'stump', hands: 'stump', leg: 12, arm: 10 },
-  });
-  const BUILD_OF = Object.freeze({
-    pig: 'heavyHoofed', ox: 'heavyHoofed',
-    horse: 'hoofed', unicorn: 'hoofed', goat: 'hoofed', ram: 'hoofed',
-    lion: 'cat', tiger: 'cat', dog: 'cat', wolf: 'cat', monkey: 'cat', porcupine: 'cat',
-    rat: 'small', rabbit: 'small', snake: 'small',
-    chicken: 'bird', parrot: 'bird', flamingo: 'longLegged',
-    shark: 'sea', dolphin: 'sea', fish: 'sea', frog: 'sea', turtle: 'sea',
-    dragon: 'clawed', crab: 'clawed', scorpion: 'clawed',
-    elephant: 'giant',
-  });
-  const DEFAULT = 'cat';
-
   AR.LIMB_ENDS_3D = Object.freeze({ FEET, HANDS });
-  AR.BUILDS_3D = BUILD_OF;
+  // The builds themselves (which animal has which) are shared with 2D: js/animals/builds.js.
+  AR.build3d = AR.buildOf;
 
-  // An animal's build: { feet, hands, leg, arm } (unknown animals get paws).
-  AR.build3d = (animalId) => FAMILY[BUILD_OF[animalId] || DEFAULT];
+  // A snake's coiled tail, which it rests on instead of legs: rings piled up
+  // under the body, and the end curling out behind.
+  AR.coil3d = (c) => [
+    ring([0, 9, 0], 25, 10, [0, 1, 0], c.body),
+    ring([3, 27, 0], 20, 9.5, [0.08, 1, 0], c.body),
+    tube([[-22, 8, -10], [-40, 6, -6], [-52, 12, 4]], 7, c.body),
+    tube([[-52, 12, 4], [-58, 22, 10], [-54, 30, 12]], 4.5, c.body),
+  ];
 
   // The shapes of a foot and a hand for this look, in its colours.
   AR.limbEnds3d = function (look) {
