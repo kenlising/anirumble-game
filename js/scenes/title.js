@@ -21,7 +21,7 @@
   ];
 
   // The screen each mode starts on.
-  const STARTS = { cpu: 'select', rumble3d: 'select', firstPerson: 'select', arcade: 'select', training: 'select', online: 'online', dex: 'dex' };
+  const STARTS = { cpu: 'select', rumble3d: 'select', firstPerson: 'select', thirdPerson: 'select', arcade: 'select', training: 'select', online: 'online', dex: 'dex' };
 
   AR.SCENES.title = function (director) {
     const { settings } = director.env;
