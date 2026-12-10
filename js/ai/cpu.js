@@ -14,6 +14,9 @@
   const { METER_MAX, GRAVITY } = AR.config;
   const CLOSE = 115;        // punching distance
   const THREAT_RANGE = 240; // block attacks started closer than this
+  // Up close the CPU mixes its attacks: some low (ducking punches), some high,
+  // and an uppercut or high kick for a foe jumping in.
+  const AIM = Object.freeze({ low: 0.3, up: 0.1, antiAirRange: 130, antiAirAbove: 40, antiAir: 0.3 });
   const SHOT_RANGE = 260;   // block projectiles closer than this
   const WARY_FRAMES = 40;   // after seeing an attack, expect another for this long
   const GUARD_LIMIT = 0.6;  // stop blocking once the guard is this worn (it would break)
@@ -93,6 +96,14 @@
       return memory[0];
     }
 
+    // A punch or kick, aimed: held up or down with the button (js/combat/moves.js).
+    function strike(seen) {
+      const tap = rand() < 0.6 ? 'light' : 'heavy';
+      if (!seen.grounded && seen.y < self.y - AIM.antiAirAbove) return { move: 0, tap, aim: 'up' };
+      const r = rand();
+      return { move: 0, tap, aim: r < AIM.low ? 'low' : r < AIM.low + AIM.up ? 'up' : null };
+    }
+
     const shotIncoming = () => battle.projectiles.some((p) => p.owner === foe
       && Math.sign(self.x - p.x) === Math.sign(p.vx) && Math.abs(self.x - p.x) < SHOT_RANGE);
 
@@ -123,6 +134,10 @@
         && dist >= CLOSE && dist < reachOf(self.skills[s], foe)[0]);
       if (backOff && rand() < L.special) return { move: -toward };
 
+      // A foe jumping in close gets an uppercut or high kick.
+      if (self.grounded && !seen.grounded && seen.y < self.y - AIM.antiAirAbove && dist < AIM.antiAirRange
+        && rand() < L.attack * AIM.antiAir) return strike(seen);
+
       const high = highGround(seen, dist, toward);
       if (high) return high;
       // Platforms: follow a foe up onto one, or drop down after a foe below.
@@ -135,7 +150,7 @@
       }
 
       if (dist < CLOSE) {
-        if (rand() < L.attack) return { move: 0, tap: rand() < 0.6 ? 'light' : 'heavy' };
+        if (rand() < L.attack) return strike(seen);
         return { move: rand() < L.retreat ? -toward : 0 };
       }
       if (dist > DASH_RANGE && rand() < L.dash) return { move: toward, dash: toward };
@@ -158,7 +173,12 @@
       const step = script.length ? script.shift() : { move: plan.move, down: Boolean(plan.block) };
       const move = step.move || 0;
       const held = { left: move < 0, right: move > 0, down: Boolean(step.down) };
-      if (tap) { held[tap] = true; tap = null; } // a tap is held for one frame only
+      if (tap) { // a tap is held for one frame only, with its aim (up or down) if any
+        held[tap] = true;
+        if (plan.aim === 'up') held.up = true;
+        if (plan.aim === 'low') held.down = true;
+        tap = null;
+      }
       return held;
     }
     readHeld.likesHigh = likesHigh;
