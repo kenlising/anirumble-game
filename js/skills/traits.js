@@ -23,7 +23,7 @@
       name: 'Wings', desc: 'Double jump. Hold jump to glide.',
       build: (s) => { s.airJumps += 1; },
       update(f, input) {
-        if (!f.grounded && f.state === 'air' && input.held.up && f.vy > 2) f.vy = 2;
+        if (!f.grounded && f.state === 'air' && input.held.jump && f.vy > 2) f.vy = 2;
       },
     }),
     kingsRoar: trait({
