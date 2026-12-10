@@ -14,16 +14,17 @@
 
   // box: { x, y, w, h }. keys: show this device's keys (false for the CPU, or
   // the friend online). tag: shown after the name, e.g. "(CPU)".
-  AR.drawMoveList = function (ctx, f, box, { keys, tag = '', touch = false, color }) {
+  AR.drawMoveList = function (ctx, f, box, { keys, tag = '', touch = false, color, scheme = null }) {
     const left = { align: 'left' };
-    const key = (action) => AR.controlLabel(action, touch);
+    const key = (action) => AR.controlLabel(action, touch, scheme);
+    const fp = scheme === 'firstPerson';
     D.panel(ctx, box.x, box.y, box.w, box.h, 'rgba(29, 10, 16, 0.94)');
     let y = box.y + 34;
     D.text(ctx, `${f.name}${tag ? `  ${tag}` : ''}`, box.x + PAD, y, { ...left, size: 22, fill: color });
     if (keys) {
       y += 26;
-      const basics = touch ? 'Stick: move, push up to jump.  Hold BLOCK.'
-        : `${key('light')} punch   ${key('heavy')} kick   ${key('down')} block   ${key('up')} jump`;
+      const basics = touch ? (fp ? 'Stick: walk, step round.  JUMP, hold BLOCK.' : 'Stick: move.  JUMP jumps, hold BLOCK.')
+        : `${key('light')} punch   ${key('heavy')} kick   ${key('block')} block   ${key('jump')} jump`;
       D.text(ctx, basics, box.x + PAD, y, { ...left, size: 14, fill: DIM });
       y += 18;
       const aimed = touch ? 'Stick up or down while you hit: high or low.'
