@@ -33,19 +33,21 @@
   // args: { picks, online (a room, see js/net/online-play.js), arcade (a run, js/arcade/ladder.js),
   //   training (true: practise on a dummy), tutorial (true: How to play, js/tutorial/),
   //   view3d (true: the 3D Rumble mode, drawn in 3D by js/render3d/fight-3d.js),
-  //   firstPerson (true: 3D, seen through player 1's eyes; right walks towards the foe) }
+  //   firstPerson (true: 3D, seen through player 1's eyes; forward walks towards the foe),
+  //   thirdPerson (true: the same, seen from just behind player 1) }
   AR.SCENES.fight = function (director, { picks, online = null, arcade = null, training = false, tutorial = false, view3d = false,
-    firstPerson = false }) {
+    firstPerson = false, thirdPerson = false }) {
     const { env } = director;
-    env.controls = firstPerson ? 'firstPerson' : null; // which keys do what (js/input/bindings.js)
+    const roaming = firstPerson || thirdPerson; // walking round the foe, in 3D
+    env.controls = roaming ? 'roam' : null; // which keys do what (js/input/bindings.js)
     const fighters = picks.map((p) => AR.buildFighter(p));
     const match = AR.createMatch({ fighters, events: env.events });
     const mode = createMode(director, match, picks, { online, arcade, training, tutorial });
     // The stage: the Arcade rival's, the online host's, or the title screen's choice (Random picks one).
     env.arena.use(arcade ? arcade.rival.stageId : online?.stage ?? AR.pickStage(env.settings?.stage ?? 'random'));
     // The same fight, drawn in 3D (2D until it has loaded, or if this device can't).
-    const scene3d = view3d || firstPerson
-      ? (env.create3dFight || AR.create3dFight)({ match, stageId: env.arena.stage, firstPerson }) : null;
+    const scene3d = view3d || roaming
+      ? (env.create3dFight || AR.create3dFight)({ match, stageId: env.arena.stage, firstPerson, thirdPerson }) : null;
     let paused = null; // the pause menu while open
     let reported = false; // this match's result has been recorded
     let newInDex = false; // this match's win discovered a fusion for the Fusion Dex
@@ -119,8 +121,8 @@
         }
         let both = mode.frame(inputs);
         if (!both) return; // waiting for the friend's buttons
-        if (firstPerson) { // forward walks towards the foe; left and right step round it
-          const fp = AR.firstPersonInput(both[0], fighters[0].facing);
+        if (roaming) { // forward walks towards the foe; left and right step round it
+          const fp = AR.roamInput(both[0], fighters[0].facing);
           scene3d?.step(fp.strafe);
           both = [fp.input, both[1]];
         }
