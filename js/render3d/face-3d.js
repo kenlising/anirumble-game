@@ -37,7 +37,7 @@
   AR.EYE_KINDS_3D = Object.freeze({ goat: 'bar', ram: 'bar', snake: 'slit', dragon: 'slit' });
   // Face parts over the mouth: no smile drawn under them.
   const COVERS_MOUTH = new Set(['snout', 'beak', 'hookBeak', 'bentBeak', 'wideMouth', 'trunk', 'fishLips', 'dolphinBeak',
-    'wolfSnout', 'dogSnout', 'longMuzzle', 'tigerMuzzle', 'unicornMuzzle', 'ramFace', 'monkeyFace']);
+    'wolfSnout', 'dogSnout', 'snakeSnout', 'longMuzzle', 'tigerMuzzle', 'unicornMuzzle', 'ramFace', 'monkeyFace']);
   // Parts with eyes of their own. The crab's eyes are on stalks; an animal that
   // borrows the stalks keeps its own eyes too.
   const OWN_EYES = new Set(['bigEyes', 'monkeyFace']);
