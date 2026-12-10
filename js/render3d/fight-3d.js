@@ -7,6 +7,9 @@
 //   4. draw the 2D extras on top, where the fight's line shows on screen:
 //      projectiles, sparks, pop-up words, player tags and guard bars
 // The HUD and menus are then drawn over it as usual (js/scenes/fight.js).
+// firstPerson: the camera is in player 1's head, looking at the foe; player 1
+// shows only as arms and legs punching and kicking in front, and each 2D
+// extra is drawn at its own place, smaller when farther away.
 // Three.js loads on first use (three-loader.js); until it has, or if this
 // device can't draw 3D (no WebGL), draw() returns false and the fight is
 // drawn in 2D instead, with a note saying why.
@@ -15,35 +18,30 @@
 
   const { WIDTH: W, HEIGHT: H } = AR.config;
   const CAM = AR.camera3d;
+  const NEAR_EXTRAS = 0.3;     // first person: extras closer than this (world units) aren't drawn
+  const MAX_EXTRA_SCALE = 3;   // nor blown up more than this
   const MESSAGES = Object.freeze({
     loading: 'Loading 3D...',
     failed: '3D isn\'t available on this device: showing the fight in 2D',
   });
 
-  // One WebGL drawing surface for the whole visit (browsers allow only a few).
-  let shared = null;
-  function rendererFor(T, doc) {
-    if (shared && shared.T === T) return shared.renderer;
-    const renderer = new T.WebGLRenderer({ canvas: doc.createElement('canvas'), antialias: true, powerPreference: 'high-performance' });
-    shared = { T, renderer };
-    return renderer;
-  }
-
   // match: the fight to show; stageId: its stage; load: gets THREE (tests pass a fake).
-  AR.create3dFight = function ({ match, stageId, doc = document, load = AR.loadThree }) {
+  AR.create3dFight = function ({ match, stageId, doc = document, load = AR.loadThree, firstPerson = false }) {
     let state = 'loading';
     let built = null;
     let cam = CAM.target(match.fighters);
+    let eyes = null; // first person: { from, to }, eased
     let disposed = false;
 
     function build(T) {
-      const renderer = rendererFor(T, doc);
+      const renderer = AR.renderer3d(T, doc); // shared with the menu previews (renderer-3d.js)
       const geo = AR.createGeometries3d(T);
       const stage = AR.createStage3d(T, stageId, doc, geo);
-      const camera = new T.PerspectiveCamera(CAM.FOV, W / H, 0.1, 200);
+      const camera = new T.PerspectiveCamera(firstPerson ? CAM.EYES.fov : CAM.FOV, W / H, firstPerson ? 0.05 : 0.1, 200);
       const rigs = match.fighters.map((f) => AR.createRig3d(T, f, geo));
       for (const rig of rigs) stage.scene.add(rig.root, rig.shadow);
-      return { T, renderer, geo, stage, camera, rigs, size: '' };
+      if (firstPerson) rigs[0].firstPerson(true);
+      return { T, renderer, geo, stage, camera, rigs };
     }
 
     load(doc).then((T) => {
@@ -55,6 +53,54 @@
         state = 'failed'; // no WebGL here
       }
     }, () => { state = 'failed'; });
+
+    // First person: the camera follows player 1's eyes (eased, so hits don't shake it about).
+    function aimEyes(camera) {
+      const [me, foe] = match.fighters;
+      const goal = CAM.eyes(me, foe, AR.animalPose(me).bob);
+      const ease = (a, b) => a.map((v, i) => v + (b[i] - v) * CAM.EYES.ease);
+      eyes = eyes ? { from: ease(eyes.from, goal.from), to: ease(eyes.to, goal.to) } : goal;
+      camera.position.set(...eyes.from);
+      camera.lookAt(...eyes.to);
+    }
+
+    // First person: where game point (x, y) shows on screen, and how big
+    // (k: screen pixels per game pixel there), or null if behind the camera.
+    function placer(T, camera, v) {
+      const look = new T.Vector3();
+      camera.getWorldDirection(look);
+      const perUnit = v.h / 2 / Math.tan((CAM.EYES.fov * Math.PI) / 360);
+      const p = new T.Vector3();
+      return (x, y) => {
+        p.set(...CAM.toWorld(x, y));
+        const depth = (p.x - camera.position.x) * look.x + (p.y - camera.position.y) * look.y + (p.z - camera.position.z) * look.z;
+        if (!(depth > NEAR_EXTRAS)) return null;
+        p.project(camera);
+        return { x: ((p.x + 1) / 2) * v.w - v.x, y: ((1 - p.y) / 2) * v.h - v.y, k: (perUnit / depth) * CAM.U };
+      };
+    }
+
+    // First person: each extra drawn at its own place, scaled for how far away it is.
+    function drawExtrasAround(ctx, place, showBoxes) {
+      const battle = match.battle;
+      const around = (x, y, drawIt, kind) => {
+        const at = place(x, y);
+        if (!at) return;
+        const k = kind === 'label' ? 1 : Math.min(at.k, MAX_EXTRA_SCALE); // words stay readable
+        ctx.save();
+        ctx.translate(at.x, at.y);
+        ctx.scale(k, k);
+        ctx.translate(-x, -y);
+        drawIt();
+        ctx.restore();
+      };
+      for (const p of battle.projectiles) around(p.x, p.y, () => AR.drawProjectile(ctx, p));
+      // The foe's guard bar and moves (our own would be inside our head). No name tag:
+      // up close it would cover the screen, and the top of the screen names the foe.
+      const foe = match.fighters[1];
+      around(foe.x, foe.y - foe.h / 2, () => AR.drawFighterExtras(ctx, foe, showBoxes, null));
+      battle.effects.drawEach(ctx, around);
+    }
 
     // The 2D extras, drawn where the fight's line shows in the 3D picture.
     function drawExtras(ctx, place, showBoxes) {
@@ -77,20 +123,22 @@
         if (state !== 'ready') return false;
         const { renderer, camera, stage, rigs } = built;
         const v = AR.view;
-        const size = `${v.w}x${v.h}`;
-        if (built.size !== size) {
-          renderer.setSize(v.w, v.h, false);
+        AR.fitRenderer3d(renderer, v.w, v.h);
+        if (camera.aspect !== v.w / v.h) {
           camera.aspect = v.w / v.h;
           camera.updateProjectionMatrix();
-          built.size = size;
         }
         rigs.forEach((rig, i) => rig.update(match.fighters[i], match.battle.platforms));
-        cam = CAM.ease(cam, CAM.target(match.fighters));
-        camera.position.set(cam.x, cam.y, cam.d);
-        camera.lookAt(cam.x, cam.y, 0); // straight on: the fight's line stays flat on screen
+        if (firstPerson) aimEyes(camera);
+        else {
+          cam = CAM.ease(cam, CAM.target(match.fighters));
+          camera.position.set(cam.x, cam.y, cam.d);
+          camera.lookAt(cam.x, cam.y, 0); // straight on: the fight's line stays flat on screen
+        }
         renderer.render(stage.scene, camera);
         ctx.drawImage(renderer.domElement, -v.x, -v.y, v.w, v.h);
-        drawExtras(ctx, CAM.affine(cam, v.h), showBoxes);
+        if (firstPerson) drawExtrasAround(ctx, placer(built.T, camera, v), showBoxes);
+        else drawExtras(ctx, CAM.affine(cam, v.h), showBoxes);
         if (match.battle.flash > 0) AR.draw.cover(ctx, `rgba(255, 255, 255, ${(0.5 * match.battle.flash) / AR.KO_FLASH})`);
         return true;
       },
