@@ -5,7 +5,8 @@ A free browser fighting game: pick an animal, fuse it with a second one, and rum
 
 - New? How to play walks you through a first fight, one move at a time.
 - Play alone against the CPU (3 difficulty levels), take on Arcade mode (6 rivals and a
-  boss), or play online with a friend by swapping invite codes (with your stage and colours).
+  boss), or play online: Quick play finds an opponent, or make a private room and send
+  your friend its 5-letter code or invite link (your stage and colours go with you).
 - Dash by tapping left or right twice.
 - Collect all 729 fusions in the Fusion Dex by winning with them.
 - Fight on 5 stages: a farm, a beach, a snowy peak, a zodiac temple and a coral reef.
@@ -16,8 +17,11 @@ A free browser fighting game: pick an animal, fuse it with a second one, and rum
   On a phone, "Add to Home Screen" opens it full screen.
 - No ads, no accounts, no tracking. Your settings and Fusion Dex are saved only on your
   own device.
-- Online play connects the two players' browsers directly. Invite codes contain your
-  connection address (IP): only send them to people you trust.
+- Online play connects the two players' browsers directly. To find each other they use
+  the free PeerJS service (0.peerjs.com), which only sees the room name. The other
+  player's browser can see your connection address (IP), so only play with people you
+  trust. The game asks you to agree to this before going online.
 
 Copyright (c) 2026 kenlising. All rights reserved. See LICENSE: you may play the game,
-but not copy, modify, re-host or redistribute it.
+but not copy, modify, re-host or redistribute it. The PeerJS library in js/vendor/peerjs
+is by its own authors, under the MIT licence in that folder.
