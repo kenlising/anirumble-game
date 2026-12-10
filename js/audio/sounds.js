@@ -44,6 +44,11 @@
       s.tone({ freq: 520, to: 260, dur: 0.4, type: 'triangle', vol: 0.15 });
       if (e.perfect) [784, 988, 1175, 1568].forEach((freq, i) => s.tone({ freq, dur: 0.14, type: 'square', vol: 0.08, delay: 0.45 + i * 0.09 }));
     },
+    // An injury: a dull crunch.
+    injury: (s) => {
+      s.tone({ freq: 180, to: 60, dur: 0.22, type: 'sawtooth', vol: 0.14 });
+      s.tone({ freq: 700, to: 300, dur: 0.08, type: 'square', vol: 0.06, delay: 0.03 });
+    },
     // Each hit of a combo a little higher.
     combo: (s, e) => s.tone({ freq: 380 + Math.min(e.hits, 12) * 70, dur: 0.08, type: 'square', vol: 0.07 }),
     matchOver(s) {
