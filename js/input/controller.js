@@ -5,7 +5,8 @@
 (function (AR) {
   'use strict';
 
-  AR.BUTTONS = Object.freeze(['left', 'right', 'up', 'down', 'light', 'heavy', 'special1', 'special2', 'ultimate']);
+  // up and down only aim (and steer menus); jump and block are buttons of their own.
+  AR.BUTTONS = Object.freeze(['left', 'right', 'up', 'down', 'light', 'heavy', 'special1', 'special2', 'ultimate', 'jump', 'block']);
 
   // "Nobody is pressing anything", used while fighters are frozen (intros, KO).
   AR.NO_INPUT = Object.freeze({ held: Object.freeze({}), pressed: Object.freeze({}) });
@@ -24,16 +25,29 @@
     };
   };
 
-  // First person: right always walks forward (towards the foe) and left back,
-  // whichever way the fighter faces on the fight's line.
-  AR.forwardInput = function (input, facing) {
-    if (facing >= 0) return input;
-    const swap = (b) => ({ ...b, left: b.right, right: b.left });
-    return { ...input, held: swap(input.held), pressed: swap(input.pressed) };
+  // First person: the stick (or W / S) walks forward, towards the foe, and back;
+  // left and right (A / D) step round the foe (js/render3d/roam-3d.js turns the
+  // world for it: the fight itself stays on its line). Forward or back held as a
+  // punch or kick starts aims it, high or low, as up and down do side-on.
+  // Returns { input: what the fight rules get, strafe: -1 left, 1 right, 0 }.
+  AR.firstPersonInput = function (input, facing) {
+    const { held, pressed } = input;
+    const striking = pressed.light || pressed.heavy;
+    const ahead = facing >= 0 ? 'right' : 'left';
+    const behind = facing >= 0 ? 'left' : 'right';
+    const move = (b) => ({ ...b, [ahead]: Boolean(b.up) && !striking, [behind]: Boolean(b.down) && !striking,
+      up: striking && Boolean(b.up), down: striking && Boolean(b.down) });
+    return {
+      input: { held: move(held), pressed: move(pressed) },
+      strafe: (held.right ? 1 : 0) - (held.left ? 1 : 0),
+    };
   };
 
-  AR.keyboardSource = (keyboard, binding) => () =>
-    Object.fromEntries(AR.BUTTONS.map((b) => [b, binding[b].some(keyboard.isDown)]));
+  // binding: a key set (js/input/bindings.js), or a function giving the one in use now.
+  AR.keyboardSource = (keyboard, binding) => () => {
+    const keys = typeof binding === 'function' ? binding() : binding;
+    return Object.fromEntries(AR.BUTTONS.map((b) => [b, keys[b].some(keyboard.isDown)]));
+  };
 
   // One player using several sources at once (keyboard and touch): a button
   // counts as held if any source holds it.
