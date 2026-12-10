@@ -10,6 +10,9 @@
 // as the body, is what makes a cartoon animal cute), growing up from the neck.
 // The eyes blink and the body squashes and stretches (js/render3d/alive-3d.js).
 // Each fighter has its own materials, so a hit can flash just that one white.
+// Loose parts move as if they had weight (js/animals/sway.js): the tail bone
+// swings, and a part shape marked { sway: kind, root, side } turns about its
+// root on that kind's spring (ears, whiskers, manes, trunks, antennae, fins).
 (function (AR) {
   'use strict';
 
@@ -29,7 +32,7 @@
     const model = AR.animalModel3d(fighter.look);
     const mats = AR.createMaterials3d(T);
     const alive = AR.createAlive3d(rand);
-    const look = (s) => mats.get(s.color, s.eye ? { glow: true } : { toon: true });
+    const look = (s) => mats.get(s.color, s.eye ? { glow: true } : { toon: true, coat: s.coat });
     const root = new T.Group();
     const pose = new T.Group();
     const spin = new T.Group();
@@ -49,15 +52,36 @@
     }
     bones.head.scale.setScalar(HEAD_SCALE);
 
+    // Swaying parts: a group at each part's root, on its bone, turned every frame.
+    const swaying = new Map(); // key -> { group, kind, side, root }
+    const swayGroup = (shape) => {
+      const gain = shape.gain ?? 1;
+      const key = [shape.bone, shape.sway, shape.side || 0, gain, ...shape.root].join();
+      if (!swaying.has(key)) {
+        const group = new T.Group();
+        const pivot = PIVOTS[shape.bone];
+        group.position.set(shape.root[0] - pivot[0], shape.root[1] - pivot[1], shape.root[2] - pivot[2]);
+        bones[shape.bone].add(group);
+        swaying.set(key, { group, kind: shape.sway, side: shape.side || 0, gain, root: shape.root });
+      }
+      return swaying.get(key);
+    };
+    // Where a shape hangs: its swaying group (and the point it is measured from), or its bone.
+    const holderOf = (shape) => {
+      if (!shape.sway) return { parent: bones[shape.bone], origin: PIVOTS[shape.bone] };
+      const s = swayGroup(shape);
+      return { parent: s.group, origin: s.root };
+    };
+
     // Each eye is a little group at its centre, so it can squash shut there.
     const eyes = new Map();
     const eyeGroup = (shape) => {
       const key = shape.eye.join();
       if (!eyes.has(key)) {
         const g = new T.Group();
-        const pivot = PIVOTS[shape.bone];
-        g.position.set(shape.eye[0] - pivot[0], shape.eye[1] - pivot[1], shape.eye[2] - pivot[2]);
-        bones[shape.bone].add(g);
+        const { parent, origin } = holderOf(shape);
+        g.position.set(shape.eye[0] - origin[0], shape.eye[1] - origin[1], shape.eye[2] - origin[2]);
+        parent.add(g);
         eyes.set(key, g);
       }
       return eyes.get(key);
@@ -66,11 +90,12 @@
     const shines = [];
     for (const shape of model.shapes) {
       const mesh = AR.mesh3d(T, shape, look, geo, false, mats.ink());
-      const origin = shape.eye || PIVOTS[shape.bone];
+      const holder = holderOf(shape);
+      const origin = shape.eye || holder.origin;
       mesh.position.x -= origin[0];
       mesh.position.y -= origin[1];
       mesh.position.z -= origin[2];
-      (shape.eye ? eyeGroup(shape) : bones[shape.bone]).add(mesh);
+      (shape.eye ? eyeGroup(shape) : holder.parent).add(mesh);
       if (mesh.userData.show) shown.push(mesh);
       if (shape.shine) shines.push(mesh);
     }
@@ -80,7 +105,7 @@
     const { leg: LEG_R, arm: ARM_R, foot: FOOT, hand: HAND } = model.ends;
     const ink = AR.INK_3D.width;
     const limb = (rodColor, rodR, endShapes) => {
-      const rod = new T.Mesh(geo.cylinder, mats.get(rodColor, { toon: true }));
+      const rod = new T.Mesh(geo.cylinder, mats.get(rodColor, { toon: true, coat: model.coat }));
       AR.addInk3d(T, rod, geo.cylinder, mats.ink(), [(rodR + ink) / rodR, 1, (rodR + ink) / rodR]);
       const end = new T.Group();
       for (const shape of endShapes) end.add(AR.mesh3d(T, shape, look, geo, false, mats.ink()));
@@ -190,7 +215,14 @@
         if (p.lying) pose.scale.set(1, 1, 1);
         else pose.scale.set(life.sx, life.sy, life.sx); // squash and stretch, from the feet
         spin.rotation.z = -p.spin;
-        bones.wag.rotation.z = p.wag;
+        // Loose parts on their springs (js/animals/sway.js).
+        const sway = AR.sway(f);
+        bones.tail.rotation.set(0, sway.tail.y, sway.tail.z);
+        bones.wag.rotation.set(0, sway.tail.y * 0.5, p.wag + sway.tail.z * 0.5);
+        for (const { group, kind, side, gain } of swaying.values()) {
+          const s = sway[kind];
+          group.rotation.set(side * (s.x || 0) * gain, kind === 'tail' ? s.y * gain : 0, s.z * gain);
+        }
         bones.wingNear.rotation.x = -p.flap;
         bones.wingFar.rotation.x = p.flap;
         p.legs.forEach((l, i) => {
