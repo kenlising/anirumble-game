@@ -39,7 +39,7 @@
       events,                         // what happened, for sound
       rand: Math.random,              // CPU choices (tests pass a seeded one)
       touch,
-      room: AR.createRoomPanel(document), // the online room's code boxes
+      room: AR.createRoomPanel(document), // the online lobby's buttons and room code
       showBoxes: false,
     },
   });
@@ -82,7 +82,11 @@
     if (touch.active) AR.drawTouchControls(ctx, touch, { showBack: director.canEscape() });
   }
 
-  director.go('title');
+  // An invite link (…#join=K7QX2) opens the online lobby with that code filled
+  // in. The code is cleared from the address bar so a reload doesn't rejoin.
+  const joinCode = AR.ROOM_CODES.fromHash(window.location.hash);
+  if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  director.go(joinCode ? 'online' : 'title', joinCode ? { joinCode } : undefined);
   touch.pad = director.usesPad(); // menus first: no pad until a fight starts
   AR.createLoop({ update, render }).start();
 })(window.AR = window.AR || {});
