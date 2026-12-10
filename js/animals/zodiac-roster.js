@@ -38,7 +38,7 @@
     }),
     animal({
       id: 'dragon', name: 'Dragon', adjective: 'Fiery', blurb: 'Celestial Dragon chasing its flaming pearl. Shrugs off shots.',
-      stats: { hp: 115, power: 1.1, speed: 4.7, jump: 17 },
+      stats: { hp: 100, power: 1.1, speed: 4.7, jump: 17 },
       colors: { body: '#d7322e', belly: '#ffd23c', accent: '#2f9e6e', detail: '#ffd23c' },
       parts: ['dragonSpines', 'antlers', 'dragonWhiskers'], signature: ['antlers', 'dragonWhiskers'],
       special: 'fireball', trait: 'dragonScales', ult: ['Celestial', 'Pearl'],
