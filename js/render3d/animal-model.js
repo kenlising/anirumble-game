@@ -18,7 +18,8 @@
   const { ball, RIG, WHITE, OUTLINE } = AR.shapes3d;
 
   const bare = (s) => s.eye || s.shine || s.face || s.show || s.ink === false || s.color === WHITE || s.color === OUTLINE;
-  const withCoat = (coat) => (s) => (bare(s) ? s : Object.freeze({ ...s, coat }));
+  // A shape that names its own coat (a feather's vane) keeps it.
+  const withCoat = (coat) => (s) => (bare(s) || s.coat ? s : Object.freeze({ ...s, coat }));
 
   AR.animalModel3d = function (look) {
     const c = look.colors;
