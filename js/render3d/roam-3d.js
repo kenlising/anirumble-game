@@ -6,14 +6,17 @@
 // walls never stop you: only the edge of the land does). The platforms are
 // part of the land and stay put; the rules get, each frame, the stretch of
 // each platform the line crosses now (so you can jump onto one from any side).
+// Shots and traps stay put on the land too, so stepping round the foe
+// sidesteps them: one far enough off the line has missed ("DODGE!"). A
+// homing shot turns to follow, so it can't be sidestepped.
 // Only these walking-round modes (against the CPU) do this; the 2D game, 3D
 // Rumble and online fights keep the fixed line.
 // As plain maths (no Three.js), in game pixels:
 //   land:  the stage's ground, x across (its middle at x = W/2), z depth
 //   line:  the fight's line, its middle (line x = W/2) at land point `at`,
 //          running along `angle` (0: along the land's x)
-//   AR.createRoam() -> { angle, at: [x, z], step(strafe, me, foe), follow(match), platforms(list),
-//                        frame(match, strafe), landOf(x), place(), takeShift() }
+//   AR.createRoam() -> { angle, at: [x, z], step(strafe, me, foe, shots), follow(match), platforms(list),
+//                        frame(match, strafe, foeStrafe), landOf(x), place(), takeShift() }
 (function (AR) {
   'use strict';
 
@@ -25,6 +28,7 @@
     speed: 0.9,       // sidestepping speed, a share of walking speed
     clear: 1100,      // the land is kept clear of scenery this far from its middle
     depth: 150,       // a platform's depth across the land (as drawn: js/render3d/platforms-3d.js)
+    dodge: 40,        // a shot this far off the line (game pixels) has missed
   });
   AR.ROAM = ROAM;
   const STEPS = new Set(['idle', 'walk', 'air', 'takeoff', 'dash']); // states that can sidestep
@@ -55,17 +59,38 @@
     }
 
     // One frame of sidestepping (strafe -1 left, 1 right, as `me` sees it):
-    // `me` circles `foe`, who stays where they are on the land.
-    r.step = function (strafe, me, foe) {
-      if (!strafe) return;
+    // `me` circles `foe`, who stays where they are on the land. Shots (the
+    // battle's projectiles, changed in place) stay put on the land too, each
+    // keeping how far off the line it now is (p.off); one too far off has
+    // missed. Returns the shots that missed `me`: dodged.
+    r.step = function (strafe, me, foe, shots = []) {
+      if (!strafe) return [];
       const sf = foe.x - W / 2;
       const gap = Math.max(Math.abs(me.x - foe.x), ROAM.near);
       const pivot = onLand(r, sf);
       const swing = AR.math.clamp((me.stats.speed * ROAM.speed) / gap, 0, ROAM.most);
+      const lying = shots.filter((p) => !p.chase); // a homing shot turns to follow
+      const was = lying.map((p) => landOfShot(p));
       r.angle -= strafe * swing;
       r.at = [pivot[0] - Math.cos(r.angle) * sf, pivot[1] - Math.sin(r.angle) * sf];
       keepNear();
+      const [ux, uz] = [Math.cos(r.angle), Math.sin(r.angle)];
+      return lying.filter((p, i) => {
+        const [dx, dz] = [was[i][0] - r.at[0], was[i][1] - r.at[1]];
+        p.x = W / 2 + dx * ux + dz * uz; // its place along the turned line
+        p.off = dz * ux - dx * uz;       // and how far off it
+        if (Math.abs(p.off) < ROAM.dodge) return false;
+        p.dead = true;
+        return p.owner !== me;
+      });
     };
+
+    // Where a shot is on the land: its place on the line, and off it by p.off (to the line's left).
+    function landOfShot(p) {
+      const [x, z] = onLand(r, p.x - W / 2);
+      const off = p.off || 0;
+      return [x - Math.sin(r.angle) * off, z + Math.cos(r.angle) * off];
+    }
 
     // Slides the line along itself so the fighters stay in its middle (as far
     // as the land allows), moving them, their projectiles and sparks back by as
@@ -103,11 +128,18 @@
       return list;
     };
 
-    // One fight frame, before the rules run: sidestep (if `me` can), slide the
+    // One fight frame, before the rules run: player 1 sidesteps (strafe), and
+    // the CPU too (foeStrafe), each if it can, dodging shots; then slide the
     // line along with the fighters, and lay the platforms under it.
-    r.frame = function (match, strafe) {
+    r.frame = function (match, strafe, foeStrafe = 0) {
       const [me, foe] = match.fighters;
-      if (strafe && match.phase === 'fight' && STEPS.has(me.state)) r.step(strafe, me, foe);
+      const { effects } = match.battle;
+      const sidestep = (s, who, other) => {
+        if (!s || match.phase !== 'fight' || !STEPS.has(who.state)) return;
+        if (r.step(s, who, other, match.battle.projectiles).length) effects.label?.(who.x, who.y - who.h - 30, 'DODGE!', { color: '#7dffb0' });
+      };
+      sidestep(strafe, me, foe);
+      sidestep(foeStrafe, foe, me);
       r.follow(match);
       r.platforms(match.battle.platforms);
     };
