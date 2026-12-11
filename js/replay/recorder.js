@@ -1,0 +1,93 @@
+// Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
+// Records a fight so its highlights can be replayed (js/replay/highlights.js).
+// The rules always do the same thing with the same buttons, so a fight can be
+// played again exactly from what was pressed each frame (and, walking round in
+// 3D, which way player 1 sidestepped). Alongside, it notes the big moments:
+// knockouts, ultimates and hard hits (a combo counts as one).
+//   AR.createRecorder() -> { reset(roam), record(inputs, strafe, before, match), snapshot(match),
+//                            recording, clips(max) }
+(function (AR) {
+  'use strict';
+
+  const CLIP = Object.freeze({
+    before: 120,    // frames shown before a moment
+    after: 60,      // and after it
+    afterKo: 100,   // a knockout gets longer to land
+    apart: 150,     // two moments closer than this make one clip
+    combo: 60,      // hits by the same fighter this close together add up
+    most: 3,        // clips at most
+  });
+  AR.REPLAY_CLIP = CLIP;
+  const SCORE = Object.freeze({ ko: 100, ultimate: 40 }); // a hit scores its damage
+
+  const copy = (i) => ({ held: { ...i.held }, pressed: { ...i.pressed } });
+
+  AR.createRecorder = function () {
+    let frames = [];  // [[input, input], strafe] per frame the rules ran
+    let moments = []; // { frame, score, hero (who did it: 0 or 1), kind }
+    let start = null; // where the walking-round line was when it began
+    let chosen = null; // the clips last worked out, until the next frame: { most, list }
+
+    return {
+      // A new match begins (roam: the walking-round line, or null).
+      reset(roam = null) {
+        frames = [];
+        moments = [];
+        chosen = null;
+        start = roam ? { angle: roam.angle, at: [...roam.at] } : null;
+      },
+
+      // How things stand just before a frame runs, for record() to compare with.
+      snapshot: (match) => ({ hp: match.fighters.map((f) => f.hp), phase: match.phase, banner: match.battle.banner }),
+
+      // A frame the rules just ran with these buttons (and sidestep); `before` from snapshot().
+      record(inputs, strafe, before, match) {
+        frames.push([inputs.map(copy), strafe]);
+        const frame = frames.length - 1;
+        chosen = null;
+        match.fighters.forEach((f, k) => {
+          const damage = before.hp[k] - f.hp;
+          if (damage > 0) moments.push({ frame, score: damage, hero: 1 - k, kind: 'hit' });
+        });
+        const banner = match.battle.banner;
+        if (banner && banner !== before.banner) {
+          moments.push({ frame, score: SCORE.ultimate, hero: Math.max(0, match.fighters.indexOf(banner.owner)), kind: 'ultimate' });
+        }
+        if (before.phase === 'fight' && match.phase === 'roundEnd' && match.roundWinner >= 0 && match.fighters[1 - match.roundWinner].hp <= 0) {
+          moments.push({ frame, score: SCORE.ko, hero: match.roundWinner, kind: 'ko' });
+        }
+      },
+
+      get recording() { return { frames, start }; },
+
+      // The best moments as clips, in the order they happened:
+      // [{ from, to, key (the moment's frame), hero, kind }].
+      clips(most = CLIP.most) {
+        if (chosen?.most === most) return chosen.list;
+        chosen = { most, list: pick(most) };
+        return chosen.list;
+      },
+    };
+
+    // Works out the clips (see clips()).
+    function pick(most) {
+      // A combo scores all its hits; a knockout or ultimate also scores the hits round it.
+      const scored = moments.map((m) => ({
+        ...m,
+        total: m.score + moments.filter((o) => o !== m && o.kind === 'hit' && o.hero === m.hero && Math.abs(o.frame - m.frame) <= CLIP.combo)
+          .reduce((sum, o) => sum + o.score, 0),
+      }));
+      const best = [];
+      for (const m of scored.sort((a, b) => b.total - a.total || a.frame - b.frame)) {
+        if (best.length >= most) break;
+        if (best.some((c) => Math.abs(c.frame - m.frame) < CLIP.apart)) continue;
+        best.push(m);
+      }
+      return best.sort((a, b) => a.frame - b.frame).map((m) => Object.freeze({
+        from: Math.max(0, m.frame - CLIP.before),
+        to: Math.min(frames.length, m.frame + (m.kind === 'ko' ? CLIP.afterKo : CLIP.after)),
+        key: m.frame, hero: m.hero, kind: m.kind,
+      }));
+    }
+  };
+})(window.AR = window.AR || {});
