@@ -20,14 +20,14 @@
     }),
     animal({
       id: 'parrot', name: 'Parrot', adjective: 'Chattering', blurb: 'Gemini, the twins: it copies the foe\'s own special move.',
-      stats: { hp: 90, power: 1, speed: 5.6, jump: 19 },
+      stats: { hp: 97, power: 1, speed: 5.6, jump: 19 },
       colors: { body: '#e8322e', belly: '#ffd23c', accent: '#2f7de1', detail: '#f4f1ec' },
       parts: ['parrotTail', 'wings', 'crest', 'hookBeak'], signature: ['hookBeak', 'parrotTail'],
       special: 'mimic', trait: 'quickWit', ult: ['Gemini', 'Echo'],
     }),
     animal({
       id: 'crab', name: 'Crab', adjective: 'Pinching', blurb: "Cancer, the Moon's crab. Catches attacks in its pincers.",
-      stats: { hp: 104, power: 1, speed: 4.2, jump: 15 },
+      stats: { hp: 99, power: 1, speed: 4.2, jump: 15 },
       colors: { body: '#e0482f', belly: '#f7b48a', accent: '#b52a1c', detail: '#2b0f15' },
       parts: ['crabLegs', 'carapace', 'eyeStalks', 'pincers'], signature: ['pincers', 'eyeStalks'],
       special: 'clawClamp', trait: 'crabShell', ult: ['Lunar', 'Tide'],
@@ -41,7 +41,7 @@
     }),
     animal({
       id: 'wolf', name: 'Wolf', adjective: 'Howling', blurb: 'The grey wolf of Libra evens the scales. Toughest when behind.',
-      stats: { hp: 95, power: 1, speed: 5.6, jump: 18 },
+      stats: { hp: 101, power: 1, speed: 5.6, jump: 18 },
       colors: { body: '#8d939c', belly: '#e4e6ea', accent: '#5b616b', detail: '#2a2d33' },
       parts: ['wolfTail', 'wolfEars', 'wolfSnout'], signature: ['wolfEars', 'wolfTail'],
       special: 'packHowl', trait: 'balance', ult: ['Libra', 'Justice'],
@@ -55,7 +55,7 @@
     }),
     animal({
       id: 'dolphin', name: 'Dolphin', adjective: 'Splashing', blurb: 'Pours out water like Aquarius, the water bearer.',
-      stats: { hp: 124, power: 1.1, speed: 5.8, jump: 20 },
+      stats: { hp: 130, power: 1.1, speed: 5.8, jump: 20 },
       colors: { body: '#5f9fd6', belly: '#dff1ff', accent: '#3b6fa0', detail: '#ffffff' },
       parts: ['dolphinTail', 'dolphinFin', 'dolphinBeak'], signature: ['dolphinFin', 'dolphinTail'],
       special: 'tidalWave', trait: 'echolocation', ult: ['Aquarius', 'Deluge'],
