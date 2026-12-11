@@ -5,7 +5,8 @@
 // over the back and sides of the head (never the face), and round its wrists
 // and ankles. How shaggy depends on the animal, and is the same everywhere on
 // it: a wolf's thick coat, with a ruff on its cheeks; a horse's short sleek one.
-// The spots it grows from are shared with the feathers (js/render3d/feathers-3d.js).
+// The spots it grows from are shared with the feathers (js/render3d/feathers-3d.js)
+// and a porcupine's quills (js/render3d/parts-3d.js).
 //   AR.skinSpots3d(n)           -> spots spread evenly over the skin: [{ at, out, bone, pale }]
 //   AR.fur3d(look)              -> tufts on the body and head (none without fur)
 //   AR.furCuffs(look, end, r)   -> tufts round a wrist or ankle ('hand' / 'foot'), limb radius r
