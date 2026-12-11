@@ -11,7 +11,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, onHeadPatch, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, darker, line, dot, OUTLINE, WHITE, RIG } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, onHeadPatch, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, darker, line, dot, feather, OUTLINE, WHITE, RIG } = AR.shapes3d;
   const { surface, eye, onSurface, outward } = AR.faceKit3d;
   const BODY = surface([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz]);
   // A flat patch lying on the body's skin, in direction dir from its middle.
@@ -21,16 +21,23 @@
   AR.part3d = (bone, build) => (c) => Object.freeze(build(c).map((s) => (s.bone ? s : Object.freeze({ ...s, bone }))));
   const P = AR.part3d;
 
-  // Feathers or fur fanned out behind (the chicken's and flamingo's tails): 2D angles, y up.
-  const fan = (x, y, r, rots, color) => rots.map((rot, i) => ball(at2d(x, y, (i - (rots.length - 1) / 2) * 3), r, Array.isArray(color) ? color[i % color.length] : color, { rot: [0, 0, -rot] }));
-  // A bird's wing on each side: a broad feathered wing with long flight feathers at its tip.
+  // Tail feathers fanned out from `base` [x, y] (y up): one per angle, the
+  // middle ones longest, spread a little front to back so the fan has depth.
+  const fan = (base, angles, len, width, colors) => angles.flatMap((a, i) => {
+    const off = i - (angles.length - 1) / 2;
+    return feather([base[0], base[1], off * 3], a, len - Math.abs(off) * 4, width, colors[i % colors.length]);
+  });
+  // A bird's wing on each side: long flight feathers fanning back from the
+  // wrist, the shorter coverts over their roots, and a rounded shoulder.
   const wing = (c, s) => {
     const bone = s > 0 ? 'wingNear' : 'wingFar';
     const z = s * 32;
+    const layer = (i) => z + s * (i * 0.7); // each feather a hair nearer the outside than the last
     return [
-      ball([-22, 116, z], [17, 36, 6], c.belly, { rot: [s * 0.25, 0, 0.45], bone }),
-      ...[0.25, 0.55, 0.85].map((tilt, i) => ball([-34 - i * 5, 90 - i * 3, z + s * (i - 1)], [6, 24, 3], c.body, { rot: [s * 0.25, 0, tilt], bone })),
-      ball([-16, 128, z + s * 2], [10, 16, 5], c.body, { rot: [s * 0.25, 0, 0.6], bone }), // the shoulder's covert feathers
+      ...[[-6, 100, 1.95, 50], [-10, 97, 2.15, 52], [-14, 94, 2.35, 50], [-19, 91, 2.55, 46], [-24, 89, 2.75, 40]]
+        .flatMap(([x, y, a, len], i) => feather([x, y, layer(i)], a, len, 13, i % 2 ? darker(c.body, 0.92) : c.body, { bone })),
+      ...[[-8, 112, 2.0], [-14, 110, 2.3], [-20, 107, 2.6]].flatMap(([x, y, a], i) => feather([x, y, layer(6 + i)], a, 26, 12, c.belly, { bone })),
+      ball([-10, 120, z + s * 3], [11, 14, 6], c.belly, { rot: [s * 0.25, 0, 0.45], bone }), // the shoulder
     ];
   };
 
@@ -57,7 +64,11 @@
     ]),
 
     // --- Chicken ---
-    tailFeathers: P('tail', (c) => fan(-40, -88, [9, 28, 5], [-1, -0.7, -0.4, -0.1], c.body)),
+    // A rooster's tail: broad feathers fanned up, and two long sickle feathers arching over them.
+    tailFeathers: P('tail', (c) => [
+      ...fan([-28, 66], [1.7, 1.95, 2.2, 2.45, 2.7], 46, 14, [c.body, darker(c.body, 0.9)]),
+      ...pair((s) => [tube([[-28, 70, s * 3], [-44, 116, s * 4], [-66, 112, s * 4], [-74, 90, s * 3]], 3, darker(c.body, 0.85))]),
+    ]),
     comb: P('head', (c) => swing('hair', onHead(2, -28), [[-12, 28, 9], [-2, 36, 11], [10, 34, 10], [20, 26, 8]]
       .map(([dx, dy, r]) => ball(onHead(dx, -dy), [r, r * 1.1, 5], c.detail)))),
     wings: (c) => Object.freeze(pair((s) => wing(c, s))),
@@ -216,7 +227,7 @@
     tusks: P('head', (c) => pair((s) => [cone(onHead(18, 14, s * 11), 4, 28, [0.7, -0.5, s * 0.15], c.detail)])),
 
     // --- Flamingo ---
-    flamingoTail: P('tail', (c) => fan(-38, -82, [8, 26, 4], [-1.2, -0.95, -0.7, -0.45], [c.body, c.detail])),
+    flamingoTail: P('tail', (c) => fan([-28, 72], [2.0, 2.25, 2.5, 2.75], 44, 13, [c.body, c.detail])),
     // A thick bent beak: pale to the bend, then a dark tip pointing down.
     bentBeak: P('head', (c) => [
       cone(onHead(20, 2), 10, 30, [1, -0.2, 0], c.detail),
