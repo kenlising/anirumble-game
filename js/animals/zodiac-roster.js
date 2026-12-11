@@ -17,21 +17,21 @@
     }),
     animal({
       id: 'ox', name: 'Ox', adjective: 'Horned', blurb: 'The hard-working Ox, and Taurus the Bull. Hard to push.',
-      stats: { hp: 115, power: 0.95, speed: 3.9, jump: 15 },
+      stats: { hp: 106, power: 0.95, speed: 3.9, jump: 15 },
       colors: { body: '#6b4a3a', belly: '#c9a98a', accent: '#e8dcc0', detail: '#d9a441' },
       parts: ['tuftTail', 'oxHorns', 'noseRing'], signature: ['oxHorns'],
       special: 'bullRush', trait: 'steadfast', ult: ['Taurus', 'Stampede'],
     }),
     animal({
       id: 'tiger', name: 'Tiger', adjective: 'Prowling', blurb: 'The brave Tiger. Hits harder when hurt.',
-      stats: { hp: 90, power: 1, speed: 5.6, jump: 18 },
+      stats: { hp: 87, power: 1, speed: 5.6, jump: 18 },
       colors: { body: '#f08a24', belly: '#fff3e0', accent: '#2b1a12', detail: '#ffffff' },
       parts: ['tigerTail', 'tigerStripes', 'catEars', 'tigerMuzzle'], signature: ['tigerStripes'],
       special: 'clawSwipe', trait: 'ferocity', ult: ['Valiant', 'Claws'],
     }),
     animal({
       id: 'rabbit', name: 'Rabbit', adjective: 'Hopping', blurb: 'The lucky Jade Rabbit of the Moon. Vaults over its foes.',
-      stats: { hp: 105, power: 1.05, speed: 6, jump: 21 },
+      stats: { hp: 114, power: 1.05, speed: 6, jump: 21 },
       colors: { body: '#f4f1ec', belly: '#ffffff', accent: '#f7a8c0', detail: '#8a6d5a' },
       parts: ['puffTail', 'longEars', 'buckTeeth'], signature: ['longEars'],
       special: 'thumpKick', trait: 'nimble', ult: ['Jade Moon', 'Hop'],
@@ -61,7 +61,7 @@
     }),
     animal({
       id: 'monkey', name: 'Monkey', adjective: 'Cheeky', blurb: 'Tricky like the Monkey King. Slows enemy specials.',
-      stats: { hp: 105, power: 1, speed: 5.6, jump: 19 },
+      stats: { hp: 117, power: 1, speed: 5.6, jump: 19 },
       colors: { body: '#8b5e3c', belly: '#f2d4b0', accent: '#5a3a24', detail: '#5a3a24' },
       parts: ['monkeyTail', 'monkeyEars', 'monkeyFace'], signature: ['monkeyTail'],
       special: 'bananaPeel', trait: 'prankster', ult: ['Monkey King', 'Havoc'],
