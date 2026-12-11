@@ -7,7 +7,7 @@
 // roam (first person, js/render3d/roam-3d.js): the land can be walked round,
 // so the scenery stands all the way round it (the stage's own, copied to the
 // four sides and moved out, clear of the arena), and stage.roam(place) turns
-// the land (floor, scenery and sun) under the fight's line.
+// the land (floor, platforms, scenery and sun) under the fight's line.
 (function (AR) {
   'use strict';
 
@@ -74,7 +74,7 @@
       const mesh = AR.mesh3d(T, shape, (s) => mats.get(s.color, { under: true }), geo);
       const order = AR.RENDER_ORDER.platform + (drawn++) * 1e-4;
       mesh.traverse((m) => { m.renderOrder = order; if (m.isMesh) platformMeshes[i].push(m); });
-      world.add(mesh);
+      land.add(mesh); // part of the land: walking round, it stays put on it
     };
     // See-through copies of the platforms' materials (first person, under one).
     const faded = new Map();
