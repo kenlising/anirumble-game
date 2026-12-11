@@ -10,12 +10,16 @@
 // firstPerson: the camera is in player 1's head, looking at the foe; player 1
 // shows only as arms and legs punching and kicking in front, and each 2D
 // extra is drawn at its own place, smaller when farther away. Stepping left or
-// right (step()) walks round the foe: the stage turns under the fight's line
-// (js/render3d/roam-3d.js), and the view bobs as you walk and leans as you sidestep.
+// right walks round the foe: the fight scene moves the fight's line over the
+// stage (`roam`, js/render3d/roam-3d.js), and this turns the land under it to
+// match; step() tells it which way you sidestep, so the view leans into it and bobs.
 // Winning a round, the view leaves the player's head and swings round in front
 // to watch them celebrate (js/animals/victory.js), until the next round.
 // thirdPerson: the same walking round, but seen from just behind player 1,
 // whose whole animal shows in front (camera-3d.js behind()).
+// replay: a highlight being replayed (js/replay/highlights.js): the same view,
+// from behind whichever fighter replay.hero() names, swinging from side to
+// side as replay.side() says.
 // Three.js loads on first use (three-loader.js); until it has, or if this
 // device can't draw 3D (no WebGL), draw() returns false and the fight is
 // drawn in 2D instead, with a note saying why.
@@ -24,7 +28,6 @@
 
   const { WIDTH: W, HEIGHT: H } = AR.config;
   const CAM = AR.camera3d;
-  const ROAMING = new Set(['idle', 'walk', 'air', 'takeoff', 'dash']); // states that can sidestep
   const BOB = Object.freeze({ step: 0.32, walk: 4, side: 3 });         // how the view bobs (game pixels)
   const LEAN = Object.freeze({ most: 0.045, ease: 0.15 });             // tilting into a sidestep (radians)
   // Watching the winner celebrate: from this far in front, this high, swinging slowly round (game pixels, radians).
@@ -38,15 +41,16 @@
   });
 
   // match: the fight to show; stageId: its stage; load: gets THREE (tests pass a fake).
-  AR.create3dFight = function ({ match, stageId, doc = document, load = AR.loadThree, firstPerson = false, thirdPerson = false }) {
+  // roam: first or third person, the fight scene's walking round (made here if not given).
+  AR.create3dFight = function ({ match, stageId, doc = globalThis.document, load = AR.loadThree, firstPerson = false, thirdPerson = false, roam: given = null, replay = null }) {
     let state = 'loading';
     let built = null;
     let cam = CAM.target(match.fighters);
     let eyes = null; // first or third person: the camera's { from, to }, eased
     let disposed = false;
-    const roaming = firstPerson || thirdPerson; // walking round the foe
-    const fov = firstPerson ? CAM.EYES.fov : thirdPerson ? CAM.BEHIND.fov : CAM.FOV;
-    const roam = roaming ? AR.createRoam() : null;
+    const roaming = firstPerson || thirdPerson || Boolean(replay); // walking round the foe (or replaying)
+    const fov = firstPerson ? CAM.EYES.fov : thirdPerson || replay ? CAM.BEHIND.fov : CAM.FOV;
+    const roam = roaming ? given || AR.createRoam() : null;
     let strafing = 0; // this frame's sidestep: -1, 0 or 1
     let lean = 0;
     let stride = 0;   // walking, for the bob
@@ -63,7 +67,7 @@
       return { T, renderer, geo, stage, camera, rigs };
     }
 
-    load(doc).then((T) => {
+    Promise.resolve().then(() => load(doc)).then((T) => { // (no page to load into: 2D)
       if (disposed) return;
       try {
         built = build(T);
@@ -75,10 +79,11 @@
 
     // First person: the camera follows player 1's eyes (eased, so hits don't shake it about).
     // First person: a platform overhead is see-through, so it doesn't fill the view like a ceiling.
+    // (The rules' platforms: where each crosses the fight's line now.)
     const overhead = AR.config.PLATFORMS.map(() => false);
     function seeThroughOverhead(stage) {
       const me = match.fighters[0];
-      AR.config.PLATFORMS.forEach((p, i) => {
+      match.battle.platforms.forEach((p, i) => {
         const on = cheering === 0 && p.y < me.y - OVERHEAD.above && me.x > p.x1 - OVERHEAD.reach && me.x < p.x2 + OVERHEAD.reach;
         if (on !== overhead[i]) stage.seeThrough(i, on);
         overhead[i] = on;
@@ -99,8 +104,22 @@
       camera.lookAt(...eyes.to);
     }
 
+    // Replaying: from behind the highlight's hero, swinging round.
+    function aimReplay(camera) {
+      const h = replay.hero();
+      const goal = CAM.behind(match.fighters[h], match.fighters[1 - h], 0, replay.side());
+      const ease = (a, b) => a.map((v, i) => v + (b[i] - v) * CAM.BEHIND.ease);
+      eyes = eyes && !replay.cut() ? { from: ease(eyes.from, goal.from), to: ease(eyes.to, goal.to) } : goal;
+      camera.position.set(...eyes.from);
+      camera.lookAt(...eyes.to);
+    }
+
     function aimEyes(camera) {
       const [me, foe] = match.fighters;
+      // The fighters were slid along the line (on the land they didn't move): move the eyes with them.
+      const slid = roam.takeShift() * -CAM.U;
+      if (slid && eyes) eyes = { from: [eyes.from[0] + slid, ...eyes.from.slice(1)], to: [eyes.to[0] + slid, ...eyes.to.slice(1)] };
+      if (replay) return aimReplay(camera);
       const watching = iWon();
       if (firstPerson && watching !== cheering > 0) built.rigs[0].firstPerson(!watching); // show our own body while watching it
       cheering = watching ? cheering + 1 : 0;
@@ -176,11 +195,10 @@
       get note() { return MESSAGES[state] || null; },
       roam, // first or third person: where the fight's line lies on the stage (null otherwise)
 
-      // First or third person, once per fight frame: sidestep round the foe (-1 left, 1 right, 0).
+      // First or third person, once per fight frame: which way player 1 sidesteps
+      // (-1 left, 1 right, 0), for the view's lean and bob (the roam moves the line).
       step(strafe) {
-        const [me, foe] = match.fighters;
-        strafing = roam && match.phase === 'fight' && ROAMING.has(me.state) ? strafe : 0;
-        if (strafing) roam.step(strafing, me, foe);
+        strafing = roam && match.phase === 'fight' && AR.ROAM_STATES.has(match.fighters[0].state) ? strafe : 0;
       },
 
       // Draws the fight in 3D. Returns false if it can't (yet): draw it in 2D then.
