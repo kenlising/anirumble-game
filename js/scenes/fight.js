@@ -77,11 +77,11 @@
 
     // The match's own frame, recorded for its highlights until it is over
     // (a rematch starts a new recording).
-    function play(both, strafe) {
+    function play(both, strafes) {
       const before = recorder?.snapshot(match);
       match.update(both);
       if (!recorder) return;
-      if (before.phase !== 'over') recorder.record(both, strafe, before, match);
+      if (before.phase !== 'over') recorder.record(both, strafes, before, match);
       else if (match.phase !== 'over') recorder.reset(roam);
     }
 
@@ -176,23 +176,23 @@
         }
         let both = mode.frame(inputs);
         if (!both) return; // waiting for the friend's buttons
-        let strafe = 0;
+        let strafes = [0, 0]; // sidesteps: player 1's, the CPU's
         if (roaming) { // forward walks towards the foe; left and right step round it
           const fp = AR.roamInput(both[0], fighters[0].facing);
-          strafe = fp.strafe;
-          scene3d?.step(strafe);
-          roam.frame(match, strafe);
+          strafes = [fp.strafe, mode.strafe?.() ?? 0];
+          scene3d?.step(fp.strafe);
+          roam.frame(match, ...strafes);
           both = [fp.input, both[1]];
         }
         if (match.awaitingChoice() && recorder && both.some((i) => i.pressed.special1)) return watch();
         if (match.awaitingChoice() && mode.afterMatch) {
           // Arcade: punch or kick moves on (no rematch here).
           if (both.some((i) => i.pressed.light || i.pressed.heavy)) return mode.afterMatch(match.winner);
-          play([AR.NO_INPUT, AR.NO_INPUT], strafe);
+          play([AR.NO_INPUT, AR.NO_INPUT], strafes);
           return;
         }
         if (match.awaitingChoice() && both.some((i) => i.pressed.heavy)) return mode.toSelect();
-        play(both, strafe);
+        play(both, strafes);
         mode.played();
         report();
       },
