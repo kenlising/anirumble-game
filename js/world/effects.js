@@ -52,6 +52,9 @@
 
       clear() { sparks = []; rings = []; labels = []; },
 
+      // Moves every effect dx along the fight's line (walking round in 3D slides the line).
+      shift(dx) { for (const e of [...sparks, ...rings, ...labels]) e.x += dx; },
+
       draw(ctx) { this.drawEach(ctx, (x, y, drawIt) => drawIt()); },
 
       // Draws every effect through around(x, y, drawIt, kind): it calls drawIt()
