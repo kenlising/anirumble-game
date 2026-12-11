@@ -10,6 +10,8 @@
 // is recorded in the Fusion Dex. Esc / BACK opens the pause menu with both move lists. Offline
 // it pauses the fight (also automatic when the page is hidden); online the
 // fight keeps going, since the friend is still playing.
+// Against the CPU (and in Arcade), Special after the match replays its
+// highlights in 3D (js/replay/).
 (function (AR) {
   'use strict';
 
@@ -41,17 +43,47 @@
     const roaming = firstPerson || thirdPerson; // walking round the foe, in 3D
     env.controls = roaming ? 'roam' : null; // which keys do what (js/input/bindings.js)
     const fighters = picks.map((p) => AR.buildFighter(p));
-    const match = AR.createMatch({ fighters, events: env.events });
+    // Walking round in 3D: the fight's line moves over the stage (js/render3d/roam-3d.js),
+    // with platforms of its own that it lays under the line each frame.
+    const roam = roaming ? AR.createRoam() : null;
+    const match = AR.createMatch({ fighters, events: env.events, ...(roam ? { platforms: AR.roamPlatforms() } : {}) });
     const mode = createMode(director, match, picks, { online, arcade, training, tutorial });
     // The stage: the Arcade rival's, the online host's, or the title screen's choice (Random picks one).
     env.arena.use(arcade ? arcade.rival.stageId : online?.stage ?? AR.pickStage(env.settings?.stage ?? 'random'));
     // The same fight, drawn in 3D (2D until it has loaded, or if this device can't).
     const scene3d = view3d || roaming
-      ? (env.create3dFight || AR.create3dFight)({ match, stageId: env.arena.stage, firstPerson, thirdPerson }) : null;
+      ? (env.create3dFight || AR.create3dFight)({ match, stageId: env.arena.stage, firstPerson, thirdPerson, roam }) : null;
     let paused = null; // the pause menu while open
     let reported = false; // this match's result has been recorded
     let newInDex = false; // this match's win discovered a fusion for the Fusion Dex
     let newSkins = [];    // colour skins this win unlocked
+    // Highlights to replay after the match: not online, nor practising.
+    const recorder = online || training || tutorial ? null : AR.createRecorder();
+    recorder?.reset(roam);
+    let watching = null;  // the highlights while they play
+
+    function watch() {
+      const clips = recorder.clips();
+      if (!clips.length) return;
+      director.emit('menuPick');
+      watching = AR.createHighlights({ picks, recording: recorder.recording, clips, stageId: env.arena.stage,
+        create3d: env.create3dFight || AR.create3dFight });
+    }
+
+    function stopWatching() {
+      watching?.dispose();
+      watching = null;
+    }
+
+    // The match's own frame, recorded for its highlights until it is over
+    // (a rematch starts a new recording).
+    function play(both, strafe) {
+      const before = recorder?.snapshot(match);
+      match.update(both);
+      if (!recorder) return;
+      if (before.phase !== 'over') recorder.record(both, strafe, before, match);
+      else if (match.phase !== 'over') recorder.reset(roam);
+    }
 
     // Once per match: a win on this device goes into the Fusion Dex.
     function report() {
@@ -95,6 +127,23 @@
       });
     }
 
+    // What to press after the match: the mode's choices, and Special for the highlights.
+    function overHint() {
+      const hint = mode.overHint?.(match.winner) || AR.OVER_HINT;
+      return recorder?.clips(1).length ? `${hint}     Special: highlights` : hint;
+    }
+
+    // The highlights: in 3D (or 2D until it can), under the health bars and the REPLAY badge.
+    function drawWatching(ctx) {
+      if (!watching.draw(ctx)) {
+        env.arena.draw(ctx);
+        watching.match.battle.draw(ctx, false);
+      }
+      if (watching.note) D.text(ctx, watching.note, W / 2, 124, { size: 18, fill: '#5ad8ff' });
+      env.hud.draw(ctx, watching.match, { keys: [false, false], help: false });
+      watching.drawBadge(ctx);
+    }
+
     // A full-screen message (online problems), e.g. "Your friend left".
     function drawProblem(ctx, text) {
       D.cover(ctx, 'rgba(26, 18, 32, 0.75)');
@@ -108,6 +157,12 @@
       get paused() { return Boolean(paused); },
       get usesPad() { return !paused && !mode.problem(); }, // menus are tapped instead
       update(inputs) {
+        if (watching) {
+          watching.update(inputs);
+          for (const e of watching.events()) env.events?.emit(e.type, e); // its sounds
+          if (watching.done) stopWatching();
+          return;
+        }
         if (mode.problem()) {
           if (inputs.some((i) => Object.values(i.pressed).some(Boolean))) mode.leave();
           return;
@@ -121,23 +176,28 @@
         }
         let both = mode.frame(inputs);
         if (!both) return; // waiting for the friend's buttons
+        let strafe = 0;
         if (roaming) { // forward walks towards the foe; left and right step round it
           const fp = AR.roamInput(both[0], fighters[0].facing);
-          scene3d?.step(fp.strafe);
+          strafe = fp.strafe;
+          scene3d?.step(strafe);
+          roam.frame(match, strafe);
           both = [fp.input, both[1]];
         }
+        if (match.awaitingChoice() && recorder && both.some((i) => i.pressed.special1)) return watch();
         if (match.awaitingChoice() && mode.afterMatch) {
           // Arcade: punch or kick moves on (no rematch here).
           if (both.some((i) => i.pressed.light || i.pressed.heavy)) return mode.afterMatch(match.winner);
-          match.update([AR.NO_INPUT, AR.NO_INPUT]);
+          play([AR.NO_INPUT, AR.NO_INPUT], strafe);
           return;
         }
         if (match.awaitingChoice() && both.some((i) => i.pressed.heavy)) return mode.toSelect();
-        match.update(both);
+        play(both, strafe);
         mode.played();
         report();
       },
       draw(ctx) {
+        if (watching) return drawWatching(ctx);
         const s = paused && mode.pauseStops ? 0 : match.battle.shake;
         ctx.save();
         if (s) ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
@@ -148,7 +208,7 @@
         ctx.restore();
         if (scene3d?.note) D.text(ctx, scene3d.note, W / 2, 124, { size: 18, fill: '#5ad8ff' });
         env.hud.draw(ctx, match, { keys: mode.keys, note: mode.note, touch: Boolean(env.touch?.active), scheme: env.controls,
-          overHint: mode.overHint?.(match.winner) });
+          overHint: overHint() });
         if (mode.info) D.text(ctx, mode.info(), W / 2, 124, { size: 18, fill: '#5ad8ff' });
         mode.drawOver?.(ctx); // a mode's own panel (How to play's lessons)
         if (newInDex && match.phase === 'over') {
@@ -165,20 +225,24 @@
       },
       // Touch: tap a menu row while the menu is open, or anywhere on a problem message.
       tap(x, y) {
+        if (watching) return stopWatching();
         if (mode.problem()) return mode.leave();
         if (!paused || Math.abs(x - W / 2) > 230) return;
         choose(paused.tapRow(Math.round((y - (PAUSE_Y + 8)) / PAUSE_GAP)));
       },
       // Esc / BACK: open the menu, or close it. After the match it goes
-      // straight back to the select screen.
+      // straight back to the select screen. Watching the highlights, it stops them.
       escape() {
+        if (watching) return stopWatching();
         if (mode.problem()) return mode.leave();
         if (match.phase === 'over' && mode.pauseStops) return mode.toSelect();
         if (paused) choose('resume');
         else pause();
       },
-      pause,
+      pause: () => (watching ? null : pause()),
+      get watching() { return Boolean(watching); }, // the highlights are playing
       leave: () => {
+        stopWatching();
         env.controls = null;
         scene3d?.dispose();
       },
