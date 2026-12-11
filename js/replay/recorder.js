@@ -2,9 +2,9 @@
 // Records a fight so its highlights can be replayed (js/replay/highlights.js).
 // The rules always do the same thing with the same buttons, so a fight can be
 // played again exactly from what was pressed each frame (and, walking round in
-// 3D, which way player 1 sidestepped). Alongside, it notes the big moments:
+// 3D, which way each fighter sidestepped). Alongside, it notes the big moments:
 // knockouts, ultimates and hard hits (a combo counts as one).
-//   AR.createRecorder() -> { reset(roam), record(inputs, strafe, before, match), snapshot(match),
+//   AR.createRecorder() -> { reset(roam), record(inputs, strafes, before, match), snapshot(match),
 //                            recording, clips(max) }
 (function (AR) {
   'use strict';
@@ -23,7 +23,7 @@
   const copy = (i) => ({ held: { ...i.held }, pressed: { ...i.pressed } });
 
   AR.createRecorder = function () {
-    let frames = [];  // [[input, input], strafe] per frame the rules ran
+    let frames = [];  // [[input, input], [strafe, strafe]] per frame the rules ran
     let moments = []; // { frame, score, hero (who did it: 0 or 1), kind }
     let start = null; // where the walking-round line was when it began
     let chosen = null; // the clips last worked out, until the next frame: { most, list }
@@ -40,9 +40,9 @@
       // How things stand just before a frame runs, for record() to compare with.
       snapshot: (match) => ({ hp: match.fighters.map((f) => f.hp), phase: match.phase, banner: match.battle.banner }),
 
-      // A frame the rules just ran with these buttons (and sidestep); `before` from snapshot().
-      record(inputs, strafe, before, match) {
-        frames.push([inputs.map(copy), strafe]);
+      // A frame the rules just ran with these buttons (and sidesteps, [player 1, CPU]); `before` from snapshot().
+      record(inputs, strafes, before, match) {
+        frames.push([inputs.map(copy), [...strafes]]);
         const frame = frames.length - 1;
         chosen = null;
         match.fighters.forEach((f, k) => {
