@@ -9,6 +9,8 @@
     const cpu = AR.createController(AR.createCpu({
       self: match.fighters[1], foe: match.fighters[0], battle: match.battle, level, rand: director.env.rand,
     }));
+    // Walking round in 3D, it can also sidestep the player's shots (js/ai/cpu-dodge.js).
+    const dodge = AR.createCpuDodge({ self: match.fighters[1], foe: match.fighters[0], battle: match.battle, level, rand: director.env.rand });
     match.battle.tags[1].text = 'CPU';
     return {
       me: 0, // the fighter played on this device
@@ -20,6 +22,8 @@
       note: `vs CPU (${AR.CPU_LEVELS[level].name})`,
       // The CPU only plays during the fight itself, so it never presses rematch.
       frame: (inputs) => [inputs[0], match.phase === 'fight' ? cpu.poll() : AR.NO_INPUT],
+      // Walking round in 3D: the CPU's sidestep this frame (-1, 0 or 1).
+      strafe: () => (match.phase === 'fight' ? dodge.strafe() : 0),
       played() {},
       problem: () => null,
       waiting: () => false,
