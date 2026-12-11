@@ -39,14 +39,15 @@
   const BODY_OF = byName(BODY);
   const PART_OF = byName(PARTS);
 
-  AR.COATS = Object.freeze([...new Set([...Object.keys(BODY), ...Object.keys(PARTS)])]);
+  // vane: a single feather's (js/render3d/shapes-3d.js feather), named by the shape itself.
+  AR.COATS = Object.freeze([...new Set([...Object.keys(BODY), ...Object.keys(PARTS), 'vane'])]);
   AR.coatOf = (animalId) => BODY_OF.get(animalId) || 'fur';
   AR.coatOfPart = (name) => PART_OF.get(name) || null;
 
   // Round a ball, a tile is about square when it tiles twice as often across as down.
   AR.COAT_REPEAT = Object.freeze({
     fur: [6, 3], wool: [5, 2.5], feathers: [3, 2], scales: [4, 2], skin: [3, 1.5],
-    sleek: [2, 1], shell: [3, 1.5], horn: [1, 3], fin: [1, 1],
+    sleek: [2, 1], shell: [3, 1.5], horn: [1, 3], fin: [1, 1], vane: [1, 1],
   });
 
   // ---- Drawing on a tiling picture of brightness (1: the colour, less: darker) ----
@@ -155,6 +156,17 @@
       for (let n = 0; n < 60; n++) {
         const x = rand() * SIZE;
         c.line(x, rand() * SIZE, x, rand() * SIZE, 0.88);
+      }
+      return c.px;
+    },
+    // A feather's vane: fine barbs slanting out from the shaft, now and then
+    // parted (as real feathers split), with a soft sheen along them.
+    vane() {
+      const c = canvas(0.97);
+      const rand = seeded(79);
+      for (let y = -SIZE; y < SIZE * 2; y += 4) { // 4 divides the tile, so no seam
+        const v = rand() < 0.08 ? 0.62 : 0.8 + rand() * 0.06; // a parting, now and then
+        c.line(0, y, SIZE, y + SIZE * 0.5, v);
       }
       return c.px;
     },
