@@ -207,11 +207,15 @@
       const shape = geo.keep(new T.ExtrudeGeometry(outline, { depth: s.depth, bevelEnabled: false }));
       const uv = shape.attributes.uv;
       for (let i = 0; i < uv.array.length; i++) uv.array[i] /= FIN_TILE; // its coat tiles once per FIN_TILE pixels
+      shape.translate(0, 0, -s.depth / 2); // centred on its depth
       const m = new T.Mesh(shape, mat);
-      m.position.set(0, 0, s.z - s.depth / 2);
+      if (s.at) { // its points are about `at`, and it is turned by rot (ears, feathers)
+        m.position.set(...s.at);
+        if (s.rot) m.rotation.set(...s.rot);
+      } else m.position.set(0, 0, s.z);
       if (ink) { // the same outline, bevelled out by the ink's width on every side
         const bevel = { depth: s.depth, bevelEnabled: true, bevelThickness: W(), bevelSize: W(), bevelSegments: 1 };
-        m.add(new T.Mesh(geo.keep(new T.ExtrudeGeometry(outline, bevel)), ink));
+        m.add(new T.Mesh(geo.keep(new T.ExtrudeGeometry(outline, bevel).translate(0, 0, -s.depth / 2)), ink));
       }
       return m;
     },
