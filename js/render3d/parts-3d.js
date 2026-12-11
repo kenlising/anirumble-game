@@ -11,11 +11,18 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, onHeadPatch, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, darker, line, dot, feather, fluffy, OUTLINE, WHITE, RIG } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, onHeadPatch, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, darker, line, dot, feather, fluffy, lie, OUTLINE, WHITE, RIG } = AR.shapes3d;
   const { surface, eye, onSurface, outward } = AR.faceKit3d;
   const BODY = surface([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz]);
   // A flat patch lying on the body's skin, in direction dir from its middle.
   const BELLY = surface([RIG.body.x + 14, RIG.body.y - 6, 0], [22, 30, 25]);
+  // The turtle's shell, as a dome over the back.
+  const SHELL_AT = [-18, 78, 0];
+  const SHELL_R = [30, 46, 36];
+  const SHELL = surface(SHELL_AT, SHELL_R);
+  const QUILL_TIP = '#f1e4c8'; // a porcupine quill's pale tip
+  // A shell plate lying on the dome, lifted clear of it (a flat disc on a curve would sink in at its edges).
+  const plate = (dir, r, color, lift) => ball(onSurface(SHELL, dir, -lift), r, color, { face: outward(SHELL, dir), ink: false });
   const onBody = (dir, r, color, s = BODY) => ball(onSurface(s, dir, -0.6), r, color, { face: outward(s, dir), ink: false });
   // A part whose shapes all hang off `bone` (unless a shape says otherwise).
   AR.part3d = (bone, build) => (c) => Object.freeze(build(c).map((s) => (s.bone ? s : Object.freeze({ ...s, bone }))));
@@ -43,10 +50,14 @@
 
   AR.PARTS_3D = Object.freeze({
     // --- Pig ---
-    // A corkscrew tail: two loops, one tighter than the other.
+    // A corkscrew tail: a springy coil out of the rump, tightening to its tip.
     curlyTail: P('tail', (c) => [
-      ring(at2d(-38, -64), 8, 3, [0.2, 0, 1], c.accent),
-      ring(at2d(-48, -70, 2), 5, 2.6, [-0.2, 0, 1], c.accent),
+      tube(Array.from({ length: 25 }, (_, i) => {
+        const t = i / 24;              // 0 at the rump, 1 at the tip
+        const a = t * Math.PI * 2 * 2.2; // two and a bit turns
+        const r = 8 * (1 - t * 0.45);
+        return [-28 - t * 26, 64 + (1 - Math.cos(a)) * r, Math.sin(a) * r]; // round the tail's line, so it shows from either side
+      }), 3, c.accent),
     ]),
     // Ears that flop forward at the tips, pink inside.
     pigEars: P('head', (c) => pair((s) => swing('ear', onHead(-4, -22, s * 13), [
@@ -118,10 +129,15 @@
       ball(onHead(23, 16), [9, 4, 9], AR.color.adjust(c.detail, (h) => ({ ...h, l: h.l * 0.8 }))),
       ...pair((s) => [ball(onHead(32, 1, s * 4), 1.5, OUTLINE, { ink: false })]),
     ]),
+    // A domed shell over the back, its rim showing round the edge, covered in
+    // plates (as in 2D): brown plates parted by pale tan grooves, in rows over the dome.
     shell: P('body', (c) => [
-      ball(at2d(-18, -78), [30, 46, 36], c.accent),
+      ball(SHELL_AT, SHELL_R, c.accent),
       ball(at2d(-20, -78), [33, 49, 20], c.detail), // the rim, showing round the edge
-      ...pair((s) => [[-28, -96], [-28, -60], [-6, -100], [-6, -56], [-34, -78]].map(([x, y]) => ball([x, -y, bodySurfaceZ(x, -y, s) + s * 10], [9, 11, 3], c.detail))),
+      ...[0.5, 0, -0.5].flatMap((y) => [-1.05, -0.5, 0, 0.5, 1.05].flatMap((a) => {
+        const dir = [-Math.cos(a), y, Math.sin(a)];
+        return [plate(dir, [13, 14, 2.5], c.detail, 2), plate(dir, [10, 11, 3], darker(c.accent, 0.85), 2.6)];
+      })),
     ]),
 
     // --- Snake ---
@@ -171,7 +187,15 @@
         ...[-14, -8, -2].map((dx) => tube([onHeadSkin(dx, 0, s), onHeadSkin(dx - 1, 8, s), onHeadSkin(dx - 3, 16, s)], 1.4, c.accent, { ink: false })),
       ]),
     ]),
-    teeth: P('head', () => pair((s) => [6, 14, 22].map((dx) => cone(onHead(dx, 12, s * 13), 2.8, 10, [0, -1, 0], WHITE)))),
+    // A wide dark mouth along the front of the snout, with a jagged row of
+    // pointed teeth all along it (white on the dark, so they show).
+    teeth: P('head', () => [
+      ball(onHead(21, 9), [22.5, 3.5, 15.5], OUTLINE, { ink: false }),
+      ...Array.from({ length: 9 }, (_, i) => {
+        const a = -1.3 + (i / 8) * 2.6;
+        return cone(onHead(20 + 23 * Math.cos(a), 6.5, 16 * Math.sin(a)), 2.4, 7, [0, -1, 0], WHITE, { ink: false });
+      }),
+    ]),
 
     // --- Frog ---
     frogSpots: P('body', (c) => pair((s) => [[-18, 96, 8], [6, 52, 7], [-22, 58, 6], [12, 94, 6], [-28, 78, 5]]
@@ -190,16 +214,22 @@
     ]),
 
     // --- Porcupine ---
-    // Long quills bristling over the back in three rows, each with a pale tip.
-    quills: P('body', (c) => [-1, 0, 1].flatMap((row) => Array.from({ length: 8 }, (_, i) => {
-      const a = Math.PI * (0.6 + i * 0.085 + row * 0.03); // fanned over the back
-      const z = row * 16;
-      const dir = [Math.cos(a), Math.sin(a), row * 0.35];
-      const len = 50 - Math.abs(row) * 8;
-      const base = [-4 + dir[0] * 28, 86 + dir[1] * 28, z];
-      const tip = base.map((v, k) => v + dir[k] * len * 0.62);
-      return [cone(base, 4.5, len * 0.66, dir, i % 2 ? c.accent : c.detail), cone(tip, 2.6, len * 0.4, dir, WHITE, { ink: false })];
-    }).flat())),
+    // Quills all over the back, sides and the back of the head, evenly (from the
+    // same spots as fur: js/render3d/fur-3d.js), swept back and bristling out:
+    // dark, banded, with a pale tip. Longest on the back, short on the head.
+    quills: P('body', (c) => AR.skinSpots3d({ body: 110, belly: 0, head: 36 })
+      .filter((p) => (p.bone === 'head' ? p.out[0] < -0.15 : p.out[0] < 0.15 && p.out[1] > -0.45))
+      .flatMap((p, i) => {
+        const swept = lie(p.out, [-1, -0.25, 0]);
+        const dir = swept.map((v, k) => v + p.out[k] * 0.9);
+        const len = p.bone === 'head' ? 18 : 30 + 10 * Math.max(0, -p.out[0]);
+        // The pale tip starts inside the dark shaft (where it is still thicker than the tip), so they join.
+        const mid = p.at.map((v, k) => v + dir[k] * len * 0.5);
+        return [
+          cone(p.at, 3.4, len * 0.72, dir, i % 3 ? c.detail : c.accent, { bone: p.bone }),
+          cone(mid, 1.6, len * 0.5, dir, QUILL_TIP, { ink: false, bone: p.bone }),
+        ];
+      })),
     // A blunt pale snout with a big dark nose and a few whiskers.
     nose: P('head', (c) => [
       ball(onHead(20, 8), [16, 12, 14], c.belly),
