@@ -3,7 +3,7 @@
 //   AR.animalModel3d(look) -> { shapes, limbs }   built once per fighter
 //   AR.pose3d(f)          -> where everything is this frame
 // The model is the shared skeleton (body, belly, head), a cute face
-// (js/render3d/face-3d.js), tufts of fur if it is furry, plus the 3D
+// (js/render3d/face-3d.js), tufts of fur if it is furry (feathers on a bird), plus the 3D
 // versions of the animal's parts (js/render3d/*parts-3d.js), in the colours
 // of the animal each part came from (and its colour skin). Arms and legs
 // bend every frame, so they are listed as limbs, not shapes. The pose comes
@@ -33,13 +33,18 @@
     const c = look.colors;
     const parts = ['back', 'mid', 'face'].flatMap((layer) => look.layers[layer]);
     const coat = AR.coatOf(look.animal);
+    // The skin always wears the coat, even in white (a white chicken is still feathered).
+    const skin = (s) => Object.freeze({ ...s, coat });
     const shapes = [
       ...[
         ball([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz], c.body),
         ball([RIG.body.x + 14, RIG.body.y - 6, 0], [22, 30, 25], c.belly),
         ball([RIG.head.x, RIG.head.y, 0], RIG.head.r, c.body, { bone: 'head' }),
-        ...AR.face3d(look),
         ...AR.fur3d(look), // tufts of fur, on a furry animal (js/render3d/fur-3d.js)
+        ...AR.feathers3d(look), // or feathers all over, on a bird (js/render3d/feathers-3d.js)
+      ].map(skin),
+      ...[
+        ...AR.face3d(look),
         ...(AR.build3d(look.animal).coil ? AR.coil3d(c) : []), // a snake rests on its coiled tail
       ].map(withCoat(coat)),
       ...parts.flatMap(({ name, colors }) => AR.PARTS_3D[name](colors).map(withCoat(AR.coatOfPart(name) || coat))),
