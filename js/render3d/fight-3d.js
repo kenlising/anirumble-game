@@ -144,8 +144,8 @@
       camera.getWorldDirection(look);
       const perUnit = v.h / 2 / Math.tan((fov * Math.PI) / 360);
       const p = new T.Vector3();
-      return (x, y) => {
-        p.set(...CAM.toWorld(x, y));
+      return (x, y, z = 0) => { // z: off the fight's line (a sidestepped shot)
+        p.set(...CAM.toWorld(x, y, z));
         const depth = (p.x - camera.position.x) * look.x + (p.y - camera.position.y) * look.y + (p.z - camera.position.z) * look.z;
         if (!(depth > NEAR_EXTRAS)) return null;
         p.project(camera);
@@ -156,8 +156,8 @@
     // First person: each extra drawn at its own place, scaled for how far away it is.
     function drawExtrasAround(ctx, place, showBoxes) {
       const battle = match.battle;
-      const around = (x, y, drawIt, kind) => {
-        const at = place(x, y);
+      const around = (x, y, drawIt, kind, off = 0) => {
+        const at = place(x, y, off);
         if (!at) return;
         const k = kind === 'label' ? 1 : Math.min(at.k, MAX_EXTRA_SCALE); // words stay readable
         ctx.save();
@@ -167,7 +167,7 @@
         drawIt();
         ctx.restore();
       };
-      for (const p of battle.projectiles) around(p.x, p.y, () => AR.drawProjectile(ctx, p));
+      for (const p of battle.projectiles) around(p.x, p.y, () => AR.drawProjectile(ctx, p), 'shot', p.off || 0);
       // Guard bars and moves: the foe's, and in third person our own too (in first
       // person it would be inside our head). No name tags: up close they would
       // cover the screen, and the top of the screen names the fighters.
