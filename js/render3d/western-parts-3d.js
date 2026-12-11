@@ -4,7 +4,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, band, swing, backFin, sideFins, maneLocks, darker, line, dot, flat, feather, bushy, hairTail, RIG, OUTLINE } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, band, swing, backFin, sideFins, maneLocks, darker, line, dot, flat, feather, bushy, hairTail, RIG, OUTLINE, WHITE } = AR.shapes3d;
   const P = AR.part3d;
   const { surface, eye } = AR.faceKit3d;
 
@@ -69,11 +69,11 @@
       ...[-1.2, -0.7, -0.25, 0.25, 0.7, 1.2].map((a) => cone([2 + Math.cos(a) * 49, 100, Math.sin(a) * 43], 5, 14, [Math.cos(a), 0.2, Math.sin(a)], c.accent)),
       ...[[-14, 112, 12], [6, 116, -8], [20, 110, 16], [-6, 114, -20]].map(([x, y, z]) => ball([x, y, z], [6, 3, 6], c.accent)),
     ]),
-    // Bead eyes on little stalks (instead of eyes on the head), bobbing like antennae.
+    // White eyeballs with dark beads on little stalks (instead of eyes on the head), bobbing like antennae.
     eyeStalks: P('head', (c) => pair((s) => {
       const tip = surface(onHead(8, -56, s * 13), 7);
       return swing('antenna', onHead(8, -22, s * 8), [
-        tube([onHead(8, -22, s * 8), onHead(8, -50, s * 13)], 2.8, c.body), ball(tip.at, 7, c.body), ...eye(tip, [0.6, 0.35, 0.72 * s], 'bead', 0.9),
+        tube([onHead(8, -22, s * 8), onHead(8, -50, s * 13)], 2.8, c.body), ball(tip.at, 7, WHITE), ...eye(tip, [0.6, 0.35, 0.72 * s], 'bead', 0.9),
       ], s);
     })),
     // Big pincers: two halves, open, on a thick wrist.
