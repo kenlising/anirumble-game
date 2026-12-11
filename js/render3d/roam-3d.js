@@ -1,14 +1,19 @@
 // Copyright (c) 2026 kenlising. All rights reserved. See LICENSE.
-// First person: walking round the foe. The fight stays on its straight line
-// (the rules are the 2D game's); stepping left or right turns that line around
-// the foe, across the stage's land, so the whole stage can be seen and walked
-// round, and left and right feel like stepping sideways. Only the picture
-// moves: the land is turned and shifted under the fight's line.
+// First and third person: walking round the stage in 3D. The fight stays on
+// its straight line (the rules are the 2D game's), but the line lies on the
+// stage's land wherever the fighters are: stepping left or right turns it
+// round the foe, and walking slides it along with the fighters (so the 2D
+// walls never stop you: only the edge of the land does). The platforms are
+// part of the land and stay put; the rules get, each frame, the stretch of
+// each platform the line crosses now (so you can jump onto one from any side).
+// Only these walking-round modes (against the CPU) do this; the 2D game, 3D
+// Rumble and online fights keep the fixed line.
 // As plain maths (no Three.js), in game pixels:
-//   land:  the stage's ground, x across (the arena's middle at x = W/2), z depth
-//   line:  the fight's line, at land point `at` (where the arena's middle is),
+//   land:  the stage's ground, x across (its middle at x = W/2), z depth
+//   line:  the fight's line, its middle (line x = W/2) at land point `at`,
 //          running along `angle` (0: along the land's x)
-//   AR.createRoam() -> { angle, at: [x, z], step(strafe, me, foe), place() }
+//   AR.createRoam() -> { angle, at: [x, z], step(strafe, me, foe), follow(match), platforms(list),
+//                        frame(match, strafe), landOf(x), place(), takeShift() }
 (function (AR) {
   'use strict';
 
@@ -16,17 +21,38 @@
   const ROAM = Object.freeze({
     most: 0.045,      // the most it swings round in a frame (radians), close up
     near: 90,         // closer than this to the foe, it turns as if this far
-    wander: 320,      // how far the arena's middle may drift from the land's middle
+    wander: 450,      // how far the line's middle may go from the land's middle
     speed: 0.9,       // sidestepping speed, a share of walking speed
     clear: 1100,      // the land is kept clear of scenery this far from its middle
+    depth: 150,       // a platform's depth across the land (as drawn: js/render3d/platforms-3d.js)
   });
   AR.ROAM = ROAM;
+  const STEPS = new Set(['idle', 'walk', 'air', 'takeoff', 'dash']); // states that can sidestep
+  AR.ROAM_STATES = STEPS;
+  const AWAY = 1e7; // where a platform the line misses is put (no one can reach it)
 
-  // A point on the line (s from the arena's middle) as a land point.
+  // A point on the line (s from its middle) as a land point.
   const onLand = (r, s) => [r.at[0] + Math.cos(r.angle) * s, r.at[1] + Math.sin(r.angle) * s];
+
+  // Where (s from the line's middle) the line crosses the strip lo..hi along one land axis:
+  // `start` is the line's middle on that axis and `dir` how fast it moves along it.
+  function slab(start, dir, lo, hi) {
+    if (Math.abs(dir) < 1e-9) return start >= lo && start <= hi ? [-Infinity, Infinity] : null;
+    const [a, b] = [(lo - start) / dir, (hi - start) / dir];
+    return [Math.min(a, b), Math.max(a, b)];
+  }
 
   AR.createRoam = function () {
     const r = { angle: 0, at: [W / 2, 0] };
+    let shifted = 0; // how far the fighters were slid along the line since the picture last asked
+
+    // Keep the line's middle within `wander` of the land's middle, moving it as little as possible.
+    function keepNear() {
+      const dx = r.at[0] - W / 2;
+      const dz = r.at[1];
+      const off = Math.hypot(dx, dz);
+      if (off > ROAM.wander) r.at = [W / 2 + (dx * ROAM.wander) / off, (dz * ROAM.wander) / off];
+    }
 
     // One frame of sidestepping (strafe -1 left, 1 right, as `me` sees it):
     // `me` circles `foe`, who stays where they are on the land.
@@ -38,15 +64,60 @@
       const swing = AR.math.clamp((me.stats.speed * ROAM.speed) / gap, 0, ROAM.most);
       r.angle -= strafe * swing;
       r.at = [pivot[0] - Math.cos(r.angle) * sf, pivot[1] - Math.sin(r.angle) * sf];
-      // Keep the arena near the land's middle (the scenery stands farther out).
-      const dx = r.at[0] - W / 2;
-      const dz = r.at[1];
-      const off = Math.hypot(dx, dz);
-      if (off > ROAM.wander) r.at = [W / 2 + (dx * ROAM.wander) / off, (dz * ROAM.wander) / off];
+      keepNear();
+    };
+
+    // Slides the line along itself so the fighters stay in its middle (as far
+    // as the land allows), moving them, their projectiles and sparks back by as
+    // much: on the land nothing moves, but the walls stay out of reach.
+    r.follow = function (match) {
+      const [a, b] = match.fighters;
+      const want = (a.x + b.x) / 2 - W / 2; // how far along to move the line's middle
+      if (!want) return 0;
+      // How far it can go along its own direction and stay on the land: |at + u t - mid| <= wander.
+      const [ux, uz] = [Math.cos(r.angle), Math.sin(r.angle)];
+      const [px, pz] = [r.at[0] - W / 2, r.at[1]];
+      const half = px * ux + pz * uz;
+      const room = half * half - (px * px + pz * pz - ROAM.wander ** 2);
+      if (room < 0) return 0;
+      const t = AR.math.clamp(want, -half - Math.sqrt(room), -half + Math.sqrt(room));
+      if (!t) return 0;
+      r.at = [r.at[0] + ux * t, r.at[1] + uz * t];
+      for (const f of match.fighters) f.x -= t;
+      for (const p of match.battle.projectiles) p.x -= t;
+      match.battle.effects.shift?.(-t);
+      shifted += t;
+      return t;
+    };
+
+    // The rules' platforms (changed in place, so the battle keeps the same list):
+    // each land platform as the stretch of the line over it now, or out of reach.
+    r.platforms = function (list, land = AR.config.PLATFORMS) {
+      const [ux, uz] = [Math.cos(r.angle), Math.sin(r.angle)];
+      land.forEach((p, i) => {
+        const across = slab(r.at[0], ux, p.x1, p.x2);
+        const deep = slab(r.at[1], uz, -ROAM.depth / 2, ROAM.depth / 2);
+        const [lo, hi] = across && deep ? [Math.max(across[0], deep[0]), Math.min(across[1], deep[1])] : [1, 0];
+        Object.assign(list[i], hi > lo ? { x1: W / 2 + lo, x2: W / 2 + hi, y: p.y } : { x1: AWAY, x2: AWAY, y: p.y });
+      });
+      return list;
+    };
+
+    // One fight frame, before the rules run: sidestep (if `me` can), slide the
+    // line along with the fighters, and lay the platforms under it.
+    r.frame = function (match, strafe) {
+      const [me, foe] = match.fighters;
+      if (strafe && match.phase === 'fight' && STEPS.has(me.state)) r.step(strafe, me, foe);
+      r.follow(match);
+      r.platforms(match.battle.platforms);
     };
 
     // Where a fighter at line x stands on the land.
     r.landOf = (x) => onLand(r, x - W / 2);
+
+    // How far the fighters were slid along the line since this was last asked
+    // (the camera moves by as much, so the picture doesn't jump): then 0.
+    r.takeShift = () => { const s = shifted; shifted = 0; return s; };
 
     // How to place the land under the line, for Three.js: spin it by
     // `spin` (radians) about the up axis, then shift it by [x, z] (game pixels).
@@ -60,4 +131,7 @@
 
     return r;
   };
+
+  // The platforms for a walking-round fight: copies the roam can move (one per land platform).
+  AR.roamPlatforms = () => AR.config.PLATFORMS.map((p) => ({ ...p }));
 })(window.AR = window.AR || {});
