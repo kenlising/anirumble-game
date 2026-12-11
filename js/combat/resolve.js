@@ -6,6 +6,11 @@
 (function (AR) {
   'use strict';
 
+  // How much ultimate meter a hit gives, per point of damage: a little over
+  // one ultimate each per round (not two), so it stays a big moment.
+  const METER_GAIN = Object.freeze({ dealt: 0.9, taken: 0.6, blocked: 0.25 });
+  AR.METER_GAIN = METER_GAIN;
+
   const gainMeter = (f, amount) => {
     f.meter = Math.min(AR.config.METER_MAX, f.meter + amount * (f.stats.meterGain ?? 1));
   };
@@ -26,11 +31,11 @@
       hit.onHit?.(att, def, dealt);
       for (const t of att.traits) t.dealt?.(att, def, hit, dealt);
       for (const t of def.traits) t.taken?.(def, att, hit, dealt);
-      gainMeter(att, dealt * 1.2);
-      gainMeter(def, dealt * 0.8);
+      gainMeter(att, dealt * METER_GAIN.dealt);
+      gainMeter(def, dealt * METER_GAIN.taken);
     } else if (result === 'block') {
-      gainMeter(att, hit.damage * 0.3);
-      gainMeter(def, hit.damage * 0.3);
+      gainMeter(att, hit.damage * METER_GAIN.blocked);
+      gainMeter(def, hit.damage * METER_GAIN.blocked);
       for (const t of def.traits) t.blocked?.(def, att, hit);
     }
     return result;
