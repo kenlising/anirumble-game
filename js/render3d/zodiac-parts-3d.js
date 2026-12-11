@@ -4,12 +4,12 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, box, onHead, onHeadSkin, at2d, pair, band, swing, maneLocks, darker, line, dot, OUTLINE, WHITE } = AR.shapes3d;
+  const { ball, cone, tube, ring, box, onHead, onHeadSkin, at2d, pair, band, swing, maneLocks, darker, line, dot, fluffy, bushy, hairTail, OUTLINE, WHITE } = AR.shapes3d;
   const { surface, eyes, smile } = AR.faceKit3d;
   const P = AR.part3d;
 
-  // A tail hanging from the rump with a tuft on the end (the ox's).
-  const tuft = (c) => [tube([at2d(-30, -52), at2d(-50, -36), at2d(-56, -24)], 3, c.body), ball(at2d(-58, -20), [8, 12, 8], c.accent)];
+  // A tail hanging from the rump with a shaggy tuft of hair on the end (the ox's).
+  const tuftedTail = (c) => [tube([at2d(-30, -52), at2d(-50, -36), at2d(-56, -26)], 3, c.body), ...fluffy(at2d(-58, -20), 8, c.accent, {}, 10)];
 
   const ZODIAC = {
     // --- Rat ---
@@ -47,7 +47,7 @@
       ...pair((s) => [ball(onHead(41, 7, s * 5), [1.6, 2.6, 2.4], OUTLINE, { ink: false })]),
       ring(onHead(40, 18), 6, 1.8, [0, 0, 1], c.detail),
     ]),
-    tuftTail: P('tail', tuft),
+    tuftTail: P('tail', tuftedTail),
 
     // --- Tiger ---
     // Bold dark stripes round the body, alternately tilted, two of them doubled up.
@@ -82,7 +82,8 @@
       ball(onHead(28, 4), 5, c.accent), box(onHead(25, 19), [3, 11, 9], WHITE),
       ...pair((s) => swing('whisker', onHead(28, 6, s * 6), [0, 7].map((dy) => tube([onHead(27, 6, s * 7), onHead(50, dy, s * 18)], 0.7, c.detail)), s)),
     ]),
-    puffTail: P('tail', (c) => [ball(at2d(-38, -50), 15, c.belly), ball(at2d(-46, -54, 4), 8, c.belly)]),
+    // A round powder-puff of a tail, all fluff.
+    puffTail: P('tail', (c) => [...fluffy(at2d(-38, -50), 14, c.belly, {}, 18), ...fluffy(at2d(-47, -55, 4), 7, c.belly, {}, 8)]),
 
     // --- Dragon ---
     // Branching antlers, three tines each.
@@ -134,9 +135,8 @@
       ...pair((s) => [ball(onHead(49, 6, s * 5), [1.6, 3, 2.4], OUTLINE, { ink: false })]),
       line([onHead(36, 19, 9), onHead(48, 17), onHead(36, 19, -9)], 1),
     ]),
-    // A long flowing tail: three strands, fanned.
-    horseTail: P('tail', (c) => [-6, 0, 6].map((z, i) =>
-      tube([at2d(-30, -64), at2d(-60 - i * 2, -62 + i * 4, z), at2d(-66 + i * 4, -18 + i * 6, z * 1.5)], 5 - Math.abs(z) / 4, c.accent))),
+    // A long flowing tail of many strands of hair, fanned.
+    horseTail: P('tail', (c) => hairTail([-30, 64], 50, c.accent, darker(c.accent, 1.5))),
 
     // --- Goat ---
     // Horns sweeping up and back from the crown, curling down at the ends.
@@ -155,7 +155,8 @@
         cone(onHead(24, 16), 5, 24, [0.1, -1, 0], c.detail),
       ]),
     ]),
-    goatTail: P('tail', (c) => [cone(at2d(-28, -80), 6, 22, [-0.6, 0.8, 0], c.body)]),
+    // A short tail flicked up, shaggy at the end.
+    goatTail: P('tail', (c) => [cone(at2d(-28, -78), 6, 14, [-0.6, 0.8, 0], c.body), ...fluffy(at2d(-38, -88), 6, c.body, {}, 8)]),
 
     // --- Monkey ---
     monkeyEars: P('head', (c) => pair((s) => swing('ear', onHead(-4, 0, s * 26), [
@@ -192,7 +193,8 @@
         ball(onHead(30, 19, s * 9), [8, 6, 5], c.belly), // a jowl
       ]),
     ]),
-    waggyTail: P('wag', (c) => [ball(at2d(-38, -78), [7, 22, 7], c.body, { rot: [0, 0, 0.9] }), ball(at2d(-50, -92), [5, 8, 5], c.belly, { rot: [0, 0, 0.9] })]),
+    // A furry tail held up (it wags), pale at the tip.
+    waggyTail: P('wag', (c) => bushy([at2d(-30, -68), at2d(-40, -78), at2d(-49, -89), at2d(-57, -100), at2d(-63, -110)], [7, 8.5, 9, 8, 6.5], c.body, c.belly)),
   };
 
   AR.PARTS_3D = AR.addParts(AR.PARTS_3D, ZODIAC);
