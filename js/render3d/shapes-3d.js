@@ -12,7 +12,7 @@
 //   ring  { at, r, tube, axis [x, y, z] }                     a doughnut around that axis
 //   fin   { pts: [[x, y], ...], z, depth }                    a flat shape, `depth` thick, at z
 //         or { pts (about `at`), at, rot?, depth }            the same, placed at `at` and turned by rot
-// Optional: show: 'tongue' (only now and then); face [x, y, z]: a flat shape's thin side
+// Optional: soft: no outline (tufts of fur); show: 'tongue' (only now and then); face [x, y, z]: a flat shape's thin side
 // (its z) turned to lie against a surface facing that way; eye / shine: part of an eye
 // (js/render3d/face-3d.js); ink: false for no outline; sway, root, side, gain: a loose
 // part that swings on a spring (see swing below).
@@ -73,6 +73,45 @@
   // Thin dark lines (whiskers, mouths) and tiny dark dots (nostrils), with no outline.
   const line = (pts, r = 0.9) => S.tube(pts, r, OUTLINE, { ink: false });
   const dot = (at, r = 1.3) => S.ball(at, r, OUTLINE, { ink: false });
+  // n directions spread evenly round a sphere (a golden-angle spiral), for tufts of fur.
+  const spread = (n) => Array.from({ length: n }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / n;
+    const r = Math.sqrt(1 - y * y);
+    return [Math.cos(i * 2.39996) * r, y, Math.sin(i * 2.39996) * r];
+  });
+  // A tuft of fur: a short, many-sided cone from `at`, pointing along dir.
+  // Soft: no outline, so a coat of tufts looks soft rather than spiky (it still wears the fur coat).
+  const tuft = (at, r, h, dir, color, more = {}) => S.cone(at, r, h, dir, color, { seg: 8, soft: true, ...more });
+  // The way a tuft of fur lies on skin facing `out`: mostly along the skin,
+  // combed down and back (like shingles), only lifting a little off it.
+  function lie(out, comb = [-0.35, -1, 0]) {
+    const dot = out.reduce((s, v, i) => s + v * comb[i], 0);
+    const along = comb.map((v, i) => v - out[i] * dot); // the comb, flat on the skin
+    const len = Math.hypot(...along) || 1;
+    return along.map((v, i) => v / len + out[i] * 0.45);
+  }
+  // A fluffy clump: a soft ball (radius r) with tufts of fur sticking out all round it.
+  const fluffy = (at, r, color, more = {}, tufts = 12) => [
+    S.ball(at, r, color, more),
+    ...spread(tufts).map((d) => tuft(at.map((v, i) => v + d[i] * r * 0.85), r * 0.36, r * 0.55, lie(d), color, more)),
+  ];
+  // A bushy tail: a fluffy clump at each point of `path` ([x, y, z], y up) with
+  // the radius in `radii`, the last clump (the tip) in tipColor.
+  const bushy = (path, radii, color, tipColor = color, more = {}) =>
+    path.flatMap((p, i) => fluffy(p, radii[i], i === path.length - 1 ? tipColor : color, more, 10));
+  // A long tail of hair (horses, unicorns): seven strands from `root` [x, y]
+  // (y up) arching back and falling `len` down, fanned out front to back,
+  // every third in `alt`, each ending in a wisp.
+  const hairTail = (root, len, color, alt = color) => Array.from({ length: 7 }, (_, i) => {
+    const off = i - 3;
+    const [x, y, z] = [root[0], root[1], off * 2.8];
+    const end = [x - 36 + off * 5, y - len + Math.abs(off) * 5, z * 1.8];
+    const col = i % 3 === 1 ? alt : color;
+    return [
+      S.tube([[x, y, z * 0.3], [x - 28 - Math.abs(off), y - 2, z], end], 3.4 - Math.abs(off) * 0.35, col),
+      tuft(end, 2.6, 9, [-0.2, -1, off * 0.1], col),
+    ];
+  }).flat();
   // A colour made darker (k < 1) or lighter (k > 1): for nose pads, wrinkles and tips.
   const darker = (color, k) => AR.color.adjust(color, (h) => ({ ...h, l: Math.min(1, h.l * k) }));
 
@@ -108,8 +147,15 @@
   // A flowing mane down the back of the head (horses, unicorns): locks of hair
   // from a forelock on the crown to the neck, in turn in each of `colors`.
   const MANE = Object.freeze([[6, -32, 0.5], [-6, -34, 0.1], [-18, -28, -0.3], [-28, -16, -0.6], [-34, 0, -0.9], [-34, 16, -1.1], [-30, 30, -1.3]]);
-  const maneLocks = (colors) => swing('hair', onHead(-14, -22), MANE.map(([dx, dy, rot], i) =>
-    S.ball(onHead(dx, dy), [9 + (i % 2) * 2, 17, 10], colors[i % colors.length], { rot: [0, 0, rot] })), 0, 0.6);
+  // Each lock ends in a pointed tip of hair, swept back and down.
+  const maneLocks = (colors) => swing('hair', onHead(-14, -22), MANE.flatMap(([dx, dy, rot], i) => {
+    const out = [dx / Math.hypot(dx, dy), -dy / Math.hypot(dx, dy)];
+    const color = colors[i % colors.length];
+    return [
+      S.ball(onHead(dx, dy), [9 + (i % 2) * 2, 17, 10], color, { rot: [0, 0, rot] }),
+      tuft(onHead(dx + out[0] * 6, dy - out[1] * 6, (i % 2 ? 3 : -3)), 6, 15, [out[0] - 0.5, out[1] - 0.5, 0], color),
+    ];
+  }), 0, 0.6);
 
-  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, onHeadPatch, line, dot, darker, flat, feather, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
+  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, onHeadPatch, line, dot, darker, flat, feather, tuft, lie, fluffy, bushy, hairTail, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
 })(window.AR = window.AR || {});
