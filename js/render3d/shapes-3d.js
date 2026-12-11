@@ -157,5 +157,5 @@
     ];
   }), 0, 0.6);
 
-  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, onHeadPatch, line, dot, darker, flat, feather, tuft, lie, fluffy, bushy, hairTail, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
+  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, onHeadPatch, line, dot, darker, flat, feather, spread, tuft, lie, fluffy, bushy, hairTail, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
 })(window.AR = window.AR || {});
