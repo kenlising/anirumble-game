@@ -25,7 +25,7 @@
 
   // Whether a shape gets an outline: not eyes, cheeks or other tiny or flat bits.
   AR.inked3d = function (s) {
-    if (s.ink === false || s.eye || s.face || s.show) return false;
+    if (s.ink === false || s.soft || s.eye || s.face || s.show) return false; // soft: fur, with no hard edge
     if (s.shape === 'ball') return Math.max(...(Array.isArray(s.r) ? s.r : [s.r])) >= 4.5;
     if (s.shape === 'tube') return s.r >= 2;
     if (s.shape === 'cone') return s.r >= 3;
@@ -109,8 +109,10 @@
     const sphere = keep(new T.SphereGeometry(1, 18, 14));
     const lowSphere = keep(new T.SphereGeometry(1, 9, 7));
     const cylinder = keep(new T.CylinderGeometry(1, 1, 1, 10));
+    const tuft = keep(new T.ConeGeometry(1, 1, 8)); // one for every soft tuft of fur, stretched to size
     return {
       keep,
+      tuft,
       sphere: (flat) => (flat ? lowSphere : sphere),
       cylinder,
       dispose() { for (const g of made) g.dispose(); made.length = 0; },
@@ -160,7 +162,8 @@
     },
     cone(T, s, mat, geo, flat, ink) {
       const seg = s.seg || 12;
-      const m = new T.Mesh(geo.keep(new T.ConeGeometry(s.r, s.h, seg)), mat);
+      const m = s.soft ? new T.Mesh(geo.tuft, mat) : new T.Mesh(geo.keep(new T.ConeGeometry(s.r, s.h, seg)), mat);
+      if (s.soft) m.scale.set(s.r, s.h, s.r);
       const d = vec(T, s.dir).normalize();
       m.position.set(s.at[0] + d.x * s.h / 2, s.at[1] + d.y * s.h / 2, s.at[2] + d.z * s.h / 2);
       aim(T, m, s.dir);
