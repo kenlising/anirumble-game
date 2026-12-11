@@ -4,7 +4,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, band, swing, backFin, sideFins, maneLocks, darker, line, dot, RIG, OUTLINE } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, band, swing, backFin, sideFins, maneLocks, darker, line, dot, flat, feather, RIG, OUTLINE } = AR.shapes3d;
   const P = AR.part3d;
   const { surface, eye } = AR.faceKit3d;
 
@@ -12,6 +12,14 @@
   const nostrils = (dx, dy) => pair((s) => [ball(onHead(dx, dy, s * 5), 2.5, OUTLINE)]);
   // A horse-like ear on each side.
   const ears = (c) => pair((s) => swing('ear', onHead(2, -22, s * 10), [cone(onHead(2, -22, s * 10), 6, 24, [0.1, 1, s * 0.2], c.body)], s, 0.6));
+
+  // A wolf's ear, flat (about its base, up is +y), and the tufts of fur filling it.
+  const WOLF_EAR = Object.freeze([[-14, 0], [-11, 14], [-5, 32], [0, 44], [5, 32], [11, 14], [14, 0]]);
+  const WOLF_EAR_FUR = Object.freeze([[-9, 2], [-15, 6], [-9, 9], [-13, 15], [-7, 17], [-9, 24], [-4, 25], [-3, 34], [0, 38],
+    [3, 34], [4, 25], [9, 24], [7, 17], [13, 15], [9, 9], [15, 6], [9, 2]]);
+
+  // One finger of a pincer: a curved tube through `path`, then a dark pointed tip hooking along tipDir.
+  const finger = (path, r, tipDir, color, tipColor) => [tube(path, r, color), cone(path[path.length - 1], r * 0.95, r * 2.6, tipDir, tipColor)];
 
   // Wool puffs spread over the body (a ring of them round the middle and over the top).
   const WOOL = Array.from({ length: 14 }, (_, i) => {
@@ -36,14 +44,12 @@
     ramFace: P('head', (c) => [ball(onHead(22, 10), [13, 12, 12], c.accent), ...nostrils(33, 8)]),
 
     // --- Parrot (Gemini) ---
-    // Long, bright tail feathers.
-    parrotTail: P('tail', (c) => [
-      ball(at2d(-46, -36), [9, 42, 5], c.accent, { rot: [0, 0, -0.6] }),
-      ball(at2d(-40, -36, 4), [8, 36, 5], c.body, { rot: [0, 0, -0.4] }),
-      ball(at2d(-48, -44, -4), [7, 32, 4], c.belly, { rot: [0, 0, -0.8] }),
-    ]),
-    crest: P('head', (c) => swing('hair', onHead(-4, -30), [[-18, -0.8], [-10, -0.5], [-1, -0.25], [8, 0]].map(([dx, rot]) =>
-      ball(onHead(dx, -38), [6, 18, 4], c.belly, { rot: [0, 0, -rot] })))),
+    // Long, bright tail feathers, sweeping down behind.
+    parrotTail: P('tail', (c) => [[-2.17, 80, c.accent, 0], [-1.98, 70, c.body, 4], [-2.37, 64, c.belly, -4]]
+      .flatMap(([a, len, color, z]) => feather([-26, 68, z], a, len, 13, color))),
+    // A crest of feathers standing up and back from the crown.
+    crest: P('head', (c) => swing('hair', onHead(-4, -30), [[-18, 2.37], [-10, 2.07], [-1, 1.82], [8, 1.57]].flatMap(([dx, a], i) =>
+      feather(onHead(dx - Math.cos(a) * 14, -24, (i - 1.5) * 0.8), a, 34, 10, c.belly)))),
     // A big hooked beak: the curved top half over a small lower jaw, set in
     // the bare band of skin (the cere) at its base, with the nostrils in it.
     hookBeak: P('head', (c) => [
@@ -97,11 +103,21 @@
     unicornMuzzle: P('head', (c) => [ball(onHead(24, 10), [16, 12, 13], c.belly), ...nostrils(36, 8)]),
 
     // --- Wolf (Libra) ---
-    // Tall pointed ears, standing clear of the head (and of any mane).
-    wolfEars: P('head', (c) => pair((s) => swing('ear', onHead(0, -22, s * 13), [
-      cone(onHead(0, -22, s * 13), 11, 42, [-0.05, 1, s * 0.15], c.body),
-      cone(onHead(3, -24, s * 15), 5.5, 26, [-0.05, 1, s * 0.15], c.belly),
-    ], s, 0.7))),
+    // Tall pointed ears, standing clear of the head (and of any mane), turned
+    // forward and a little out: dark-rimmed outside, full of pale fluffy fur inside.
+    wolfEars: P('head', (c) => pair((s) => {
+      const base = onHead(0, -22, s * 13);
+      const turn = Math.PI / 2 - s * 1.0;
+      const n = [Math.sin(turn), 0, Math.cos(turn)]; // the way the ear's opening faces
+      const along = (k) => base.map((v, i) => v + n[i] * k);
+      const rot = [0, turn, s * 0.18]; // and leaning out
+      return swing('ear', base, [
+        cone(along(-3), 8, 38, [-0.05, 1, s * 0.25], c.body), // the back of the ear, for its thickness
+        flat(along(-1), WOLF_EAR.map(([x, y]) => [x * 1.18, y * 1.08 - 1]), 3, darker(c.body, 0.5), rot), // the dark rim
+        flat(along(0.6), WOLF_EAR, 4, c.body, rot),
+        flat(along(3), WOLF_EAR_FUR, 1.5, c.belly, rot),
+      ], s, 0.7);
+    })),
     // A long tapering snout with a dark nose and a lip line, and a thick ruff
     // of fur fanning back from the cheeks.
     wolfSnout: P('head', (c) => [
@@ -127,12 +143,27 @@
       cone(at2d(-10, -188), 6, 28, [1, 0.1, 0], c.accent),
     ]),
     armorBands: P('body', (c) => [40, 60, 80, 100].map((y) => band(y, 1.8, c.accent, -0.05))),
-    scorpionClaws: P('body', (c) => pair((s) => [[46, 112], [56, 84]].map(([x, y]) => ball([x, y, s * 20], [14, 10, 10], c.body)))),
+    // A scorpion's pincers: a jointed arm, a long swollen palm, and two curved,
+    // pointed fingers that close on each other, dark at the tips.
+    scorpionClaws: P('body', (c) => pair((s) => {
+      const [x, y, z] = s > 0 ? [54, 88, 22] : [46, 108, -20]; // one each side, the far one higher (as in 2D)
+      const tips = darker(c.body, 0.55);
+      return [
+        tube([[x - 26, y - 8, z * 0.7], [x - 16, y + 2, z * 0.9], [x - 8, y, z]], 4.5, c.body),
+        ball([x - 2, y, z], [17, 11, 10], c.body, { rot: [0, 0, 0.08] }),
+        ...finger([[x + 10, y + 5, z], [x + 22, y + 10, z], [x + 32, y + 5, z]], 3.8, [0.5, -1, 0], c.body, tips), // the fixed finger, on top
+        ...finger([[x + 10, y - 5, z], [x + 21, y - 10, z], [x + 30, y - 5, z]], 3.3, [0.5, 1, 0], c.body, tips), // the moving one, below
+      ];
+    })),
 
     // --- Dolphin (Aquarius) ---
+    // A thick, muscular tail narrowing to the stock, ending in broad flukes.
     dolphinTail: P('tail', (c) => [
-      tube([at2d(-28, -60), at2d(-52, -62), at2d(-64, -36)], 6, c.body),
-      fin([[-64, 36], [-92, 46], [-72, 30], [-86, 10], [-58, 26]], 0, 6, c.accent),
+      ball(at2d(-36, -60), [16, 13, 14], c.body),
+      tube([at2d(-40, -62), at2d(-56, -58), at2d(-64, -42)], 10, c.body),
+      tube([at2d(-62, -46), at2d(-68, -34)], 7, c.body),
+      ball(at2d(-50, -52, 3), [9, 5, 9], c.belly), // the pale underside
+      fin([[-66, 40], [-104, 58], [-94, 42], [-82, 32], [-100, 6], [-62, 22]], 0, 10, c.accent),
     ]),
     // A curved fin up from the back, behind the head.
     dolphinFin: P('body', (c) => [...backFin([[-12, 110], [-36, 138], [-62, 146], [-48, 120], [-36, 88]], c.accent), ...sideFins(c.accent)]),
