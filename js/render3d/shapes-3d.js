@@ -11,6 +11,7 @@
 //   box   { at (centre), size: [w, h, d], rot? }
 //   ring  { at, r, tube, axis [x, y, z] }                     a doughnut around that axis
 //   fin   { pts: [[x, y], ...], z, depth }                    a flat shape, `depth` thick, at z
+//         or { pts (about `at`), at, rot?, depth }            the same, placed at `at` and turned by rot
 // Optional: show: 'tongue' (only now and then); face [x, y, z]: a flat shape's thin side
 // (its z) turned to lie against a surface facing that way; eye / shine: part of an eye
 // (js/render3d/face-3d.js); ink: false for no outline; sway, root, side, gain: a loose
@@ -39,6 +40,22 @@
     ring: (at, r, tube, axis, color, more = {}) => freeze({ shape: 'ring', at, r, tube, axis, color, ...more }),
     fin: (pts, z, depth, color, more = {}) => freeze({ shape: 'fin', pts, z, depth, color, ...more }),
   };
+  // A flat shape placed at `at`, its points about it, turned by rot ([x, y, z] radians).
+  const flat = (at, pts, depth, color, rot = null, more = {}) => S.fin(pts, at[2], depth, color, { at, ...(rot ? { rot } : {}), ...more });
+
+  // A single feather, from its base [x, y, z] (y up) pointing at `angle` (radians,
+  // 0 = forward, PI/2 = up), `len` long and `width` wide: a pointed vane with a
+  // nick in one edge, and the pale shaft down its middle.
+  const VANE = Object.freeze([[0, 0], [0.12, 0.3], [0.45, 0.5], [0.8, 0.38], [1, 0], [0.84, -0.3], [0.62, -0.42], [0.58, -0.24], [0.53, -0.44], [0.15, -0.32]]);
+  function feather(base, angle, len, width, color, more = {}) {
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const pts = VANE.map(([t, w]) => [t * len * c - w * width * s, t * len * s + w * width * c]);
+    const tip = (t) => [base[0] + t * len * c, base[1] + t * len * s, base[2]];
+    return [
+      flat(base, pts, 2, color, null, { coat: 'vane', ...more }),
+      S.tube([tip(0.02), tip(0.9)], 1.1, darker(color, 1.25), { ink: false, ...more }),
+    ];
+  }
 
   // A point on the head, from the 2D drawings' offsets (dx forward, dy DOWN, as in 2D).
   const onHead = (dx, dy, z = 0) => [RIG.head.x + dx, RIG.head.y - dy, z];
@@ -94,5 +111,5 @@
   const maneLocks = (colors) => swing('hair', onHead(-14, -22), MANE.map(([dx, dy, rot], i) =>
     S.ball(onHead(dx, dy), [9 + (i % 2) * 2, 17, 10], colors[i % colors.length], { rot: [0, 0, rot] })), 0, 0.6);
 
-  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, onHeadPatch, line, dot, darker, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
+  AR.shapes3d = Object.freeze({ ...S, RIG, OUTLINE, WHITE, onHead, onHeadSkin, onHeadPatch, line, dot, darker, flat, feather, at2d, bodySurfaceZ, bodyRadiusAt, pair, band, swing, backFin, sideFins, maneLocks });
 })(window.AR = window.AR || {});
