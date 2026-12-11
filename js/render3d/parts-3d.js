@@ -11,7 +11,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, onHeadPatch, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, darker, line, dot, feather, OUTLINE, WHITE, RIG } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, onHeadPatch, at2d, pair, bodySurfaceZ, swing, backFin, sideFins, darker, line, dot, feather, fluffy, OUTLINE, WHITE, RIG } = AR.shapes3d;
   const { surface, eye, onSurface, outward } = AR.faceKit3d;
   const BODY = surface([RIG.body.x, RIG.body.y, 0], [RIG.body.rx, RIG.body.ry, RIG.body.rz]);
   // A flat patch lying on the body's skin, in direction dir from its middle.
@@ -83,7 +83,7 @@
     // --- Lion ---
     lionTail: P('tail', (c) => [
       tube([at2d(-28, -50), at2d(-54, -44), at2d(-66, -66), at2d(-64, -88)], 3.5, c.body),
-      ball(at2d(-64, -94), [11, 14, 11], c.accent),
+      ...fluffy(at2d(-64, -96), 10, c.accent, {}, 12), // the tuft of hair on the end
     ]),
     // A shaggy ring of pointed tufts around the face (as in 2D), on a round
     // mane, with a gap on top for the ears to stand up through.
@@ -208,7 +208,7 @@
     ]),
 
     // --- Elephant ---
-    elephantTail: P('tail', (c) => [tube([at2d(-30, -56), at2d(-50, -28)], 2.8, c.body), ball(at2d(-52, -24), [6, 9, 6], c.accent)]),
+    elephantTail: P('tail', (c) => [tube([at2d(-30, -56), at2d(-50, -28)], 2.8, c.body), ...fluffy(at2d(-52, -24), 6, c.accent, {}, 8)]),
     // Great flapping ears, fanned out to the sides.
     elephantEars: P('head', (c) => pair((s) => swing('ear', onHead(-10, -12, s * 22), [
       ball(onHead(-14, -2, s * 27), [26, 34, 4], c.body, { rot: [0, s * 0.35, 0] }),
