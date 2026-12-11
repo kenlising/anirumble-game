@@ -20,13 +20,14 @@
   const INJURY_COLOR = '#ff7a6b';
   const COMBO_COLOR = '#ffd23c';
 
+  AR.OVER_HINT = 'Punch: play again     Kick: change animals'; // after the match, unless the mode has its own
   // overHint: what to press after the match (Arcade has its own), or null.
   function announcement(m, overHint) {
     const name = (i) => m.fighters[i].name;
     if (m.phase === 'intro') return m.phaseFrames < 55 ? [`ROUND ${m.round}`] : ['FIGHT!'];
     if (m.phase === 'roundEnd') return [m.endReason === 'KO' ? 'K.O.!' : 'TIME!', m.perfect ? 'PERFECT!' : null];
     if (m.phase === 'over') {
-      return [m.winner === -1 ? 'DRAW!' : `${name(m.winner)} WINS!`, overHint || 'Punch: play again     Kick: change animals'];
+      return [m.winner === -1 ? 'DRAW!' : `${name(m.winner)} WINS!`, overHint || AR.OVER_HINT];
     }
     return [];
   }
@@ -96,7 +97,8 @@
       // note: a line under the help ("vs CPU (Hard)"), or null.
       // touch: touch controls are showing (keyboard help is hidden).
       // overHint: replaces "Punch: play again..." after the match, or null.
-      draw(ctx, m, { keys = [true, false], note = null, touch = false, overHint = null, scheme = null } = {}) {
+      // help: false hides the keys along the bottom (a replay has its own).
+      draw(ctx, m, { keys = [true, false], note = null, touch = false, overHint = null, scheme = null, help: showHelp = true } = {}) {
         drawSide(ctx, m, 0, { keys, touch });
         drawSide(ctx, m, 1, { keys, touch });
         drawCombo(ctx, m, 0);
@@ -116,7 +118,7 @@
         if (small === 'PERFECT!') AR.draw.text(ctx, small, W / 2, H / 2 + 30, { size: 64, fill: COMBO_COLOR });
         else if (small) AR.draw.text(ctx, small, W / 2, H / 2 + 5, { size: 30 });
 
-        const help = touch ? [] : [HELP[scheme === 'roam' ? 'roam' : 'sideOn'], note].filter(Boolean);
+        const help = touch || !showHelp ? [] : [HELP[scheme === 'roam' ? 'roam' : 'sideOn'], note].filter(Boolean);
         help.forEach((line, i) => AR.draw.text(ctx, line, W / 2, H - 46 + i * 28, { size: 18 }));
       },
     };
