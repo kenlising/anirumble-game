@@ -74,11 +74,12 @@
 
     // Third person: where the camera is and what it looks at, as world points
     // { from, to }: behind `me` (on the side away from the foe), looking at
-    // the foe, or straight ahead past `me` when the foe is very close.
-    behind(me, foe, bob = 0) {
+    // the foe, or straight ahead past `me` when the foe is very close. side: how
+    // far out to the side (towards the screen; negative: the far side).
+    behind(me, foe, bob = 0, side = BEHIND.side) {
       const gap = Math.abs(foe.x - me.x);
       const ahead = gap >= BEHIND.ahead ? Math.sign(foe.x - me.x) : me.facing;
-      const from = AR.camera3d.toWorld(me.x - ahead * BEHIND.back, me.y - BEHIND.height + bob, BEHIND.side);
+      const from = AR.camera3d.toWorld(me.x - ahead * BEHIND.back, me.y - BEHIND.height + bob, side);
       const lookX = me.x + ahead * Math.max(gap, BEHIND.reach);
       const to = AR.camera3d.toWorld(lookX, Math.min(foe.y, me.y) - BEHIND.aim + bob);
       return { from, to };
