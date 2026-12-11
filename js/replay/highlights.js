@@ -31,8 +31,8 @@
       get frame() { return frame; },
       step() {
         if (frame >= frames.length) return false;
-        const [inputs, strafe] = frames[frame++];
-        if (start) roam.frame(match, strafe);
+        const [inputs, strafes] = frames[frame++];
+        if (start) roam.frame(match, ...strafes);
         match.update(inputs);
         return true;
       },
