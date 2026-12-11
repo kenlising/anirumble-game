@@ -3,7 +3,7 @@
 //   AR.animalModel3d(look) -> { shapes, limbs }   built once per fighter
 //   AR.pose3d(f)          -> where everything is this frame
 // The model is the shared skeleton (body, belly, head), a cute face
-// (js/render3d/face-3d.js), plus the 3D
+// (js/render3d/face-3d.js), tufts of fur if it is furry, plus the 3D
 // versions of the animal's parts (js/render3d/*parts-3d.js), in the colours
 // of the animal each part came from (and its colour skin). Arms and legs
 // bend every frame, so they are listed as limbs, not shapes. The pose comes
@@ -21,6 +21,14 @@
   // A shape that names its own coat (a feather's vane) keeps it.
   const withCoat = (coat) => (s) => (bare(s) || s.coat ? s : Object.freeze({ ...s, coat }));
 
+  // Feet and hands wear the coat too, a furry animal's with tufts round its
+  // ankles and wrists (js/render3d/fur-3d.js); hooves and claws keep their horn.
+  const coatEnds = (ends, look, coat) => Object.freeze({
+    ...ends,
+    foot: Object.freeze([...ends.foot, ...AR.furCuffs(look, 'foot', ends.leg)].map(withCoat(coat))),
+    hand: Object.freeze([...ends.hand, ...AR.furCuffs(look, 'hand', ends.arm)].map(withCoat(coat))),
+  });
+
   AR.animalModel3d = function (look) {
     const c = look.colors;
     const parts = ['back', 'mid', 'face'].flatMap((layer) => look.layers[layer]);
@@ -31,6 +39,7 @@
         ball([RIG.body.x + 14, RIG.body.y - 6, 0], [22, 30, 25], c.belly),
         ball([RIG.head.x, RIG.head.y, 0], RIG.head.r, c.body, { bone: 'head' }),
         ...AR.face3d(look),
+        ...AR.fur3d(look), // tufts of fur, on a furry animal (js/render3d/fur-3d.js)
         ...(AR.build3d(look.animal).coil ? AR.coil3d(c) : []), // a snake rests on its coiled tail
       ].map(withCoat(coat)),
       ...parts.flatMap(({ name, colors }) => AR.PARTS_3D[name](colors).map(withCoat(AR.coatOfPart(name) || coat))),
@@ -41,7 +50,7 @@
       // Limb colours: legs and arms in the body colour, with feet in the accent.
       limbs: Object.freeze({ leg: c.body, foot: c.accent, arm: c.body, hand: c.body }),
       // Its own feet and hands (hooves, paws, bird feet...) and limb thickness (builds-3d.js).
-      ends: AR.limbEnds3d(look),
+      ends: coatEnds(AR.limbEnds3d(look), look, coat),
     });
   };
 
