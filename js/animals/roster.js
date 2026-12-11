@@ -30,14 +30,14 @@
     }),
     animal({
       id: 'lion', name: 'Lion', adjective: 'Roaring', blurb: 'Hits hard and moves fast.',
-      stats: { hp: 90, power: 0.95, speed: 5.5, jump: 18 },
+      stats: { hp: 86, power: 0.9, speed: 5.5, jump: 18 },
       colors: { body: '#e3a64e', belly: '#f6d9a0', accent: '#9a531f', detail: '#3b2412' },
       parts: ['lionTail', 'mane', 'catEars', 'lionMuzzle'], signature: ['mane'],
       special: 'pounce', trait: 'kingsRoar', ult: ['Pride', 'Rampage'],
     }),
     animal({
       id: 'turtle', name: 'Turtle', adjective: 'Armored', blurb: 'Slowest fighter, hard shell, unstoppable spin.',
-      stats: { hp: 95, power: 0.8, speed: 3.6, jump: 15 },
+      stats: { hp: 91, power: 0.8, speed: 3.6, jump: 15 },
       colors: { body: '#a9c46a', belly: '#ece0a6', accent: '#7a5230', detail: '#c99a5e' },
       parts: ['turtleTail', 'shell', 'turtleBeak'], signature: ['shell'],
       special: 'shellSpin', trait: 'hardShell', ult: ['Fortress', 'Cyclone'],
