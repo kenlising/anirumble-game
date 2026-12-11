@@ -4,7 +4,7 @@
 (function (AR) {
   'use strict';
 
-  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, band, swing, backFin, sideFins, maneLocks, darker, line, dot, flat, feather, RIG, OUTLINE } = AR.shapes3d;
+  const { ball, cone, tube, ring, fin, onHead, onHeadSkin, at2d, pair, band, swing, backFin, sideFins, maneLocks, darker, line, dot, flat, feather, bushy, hairTail, RIG, OUTLINE } = AR.shapes3d;
   const P = AR.part3d;
   const { surface, eye } = AR.faceKit3d;
 
@@ -84,11 +84,8 @@
     ])),
 
     // --- Unicorn (Virgo) ---
-    unicornTail: P('tail', (c) => [
-      tube([at2d(-30, -64), at2d(-62, -60), at2d(-64, -14)], 5, c.accent),
-      tube([at2d(-34, -64, 4), at2d(-58, -58, 4), at2d(-60, -22, 4)], 2.4, c.detail),
-      tube([at2d(-34, -64, -4), at2d(-66, -54, -4), at2d(-72, -20, -4)], 3, c.accent),
-    ]),
+    // A long flowing tail of many strands of hair, in two colours, fanned out.
+    unicornTail: P('tail', (c) => hairTail([-30, 64], 50, c.accent, c.detail)),
     unicornMane: P('head', (c) => [...ears(c), ...maneLocks([c.accent, c.detail])]),
     // A long spiral horn.
     unicornHorn: P('head', (c) => {
@@ -131,10 +128,8 @@
       ]),
     ]),
     // A big bushy tail with a pale tip.
-    wolfTail: P('tail', (c) => [
-      ball(at2d(-48, -60), [15, 36, 14], c.body, { rot: [0, 0, 0.9] }),
-      ball(at2d(-70, -40), [9, 14, 9], c.belly, { rot: [0, 0, 0.9] }),
-    ]),
+    // (Hanging down and back from the rump, as in 2D, the pale tip on its end.)
+    wolfTail: P('tail', (c) => bushy([at2d(-28, -76), at2d(-46, -64), at2d(-63, -52), at2d(-78, -42), at2d(-88, -36)], [11, 15, 16, 14, 10], c.body, c.belly)),
 
     // --- Scorpion (Scorpio) ---
     stingerTail: P('tail', (c) => [
