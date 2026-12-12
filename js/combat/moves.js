@@ -4,7 +4,7 @@
 //   active   - frames the hitbox is live
 //   recovery - cool-down where the attacker can't act
 // box: hitbox relative to the attacker's feet, x measured forward from the centre.
-// kind: punch or kick (which limb swings). aim: mid, up (held up) or low (held down).
+// kind: punch, kick (which limb swings) or throw. aim: mid, up (held up) or low (held down).
 // crouch: the attacker ducks, so high attacks pass over them.
 // wear: how much a blocked one wears the guard (js/combat/guard.js).
 (function (AR) {
@@ -47,6 +47,14 @@
       damage: 8, knockback: 5, hitstun: 22, blockstun: 13, hitstop: 7, launch: 4,
       box: { x: 10, y: 32, w: 110, h: 32 },
     }),
+    // Punch and kick together, up close: a throw. It can't be blocked (it tears the
+    // foe out of their guard), but only catches a fighter on its feet, reaches
+    // only a step, and leaves the thrower wide open if it misses.
+    throw: move({
+      name: 'throw', kind: 'throw', aim: 'mid', grab: true, breaker: true, startup: 6, active: 3, recovery: 26, wear: 0,
+      damage: 10, knockback: 5, hitstun: 30, blockstun: 10, hitstop: 8, launch: 8,
+      box: { x: 0, y: 140, w: 72, h: 110 },
+    }),
   });
 
   // Which move a button press makes, by the direction held (up, down or neither).
@@ -60,4 +68,11 @@
   AR.CROUCH_HEIGHT = 90;
 
   AR.moveLength = (m) => m.startup + m.active + m.recovery;
+
+  // Chains: a punch that connects (hit or blocked) can go straight into a kick,
+  // a special or the ultimate; a kick into a special or the ultimate. A throw
+  // goes into nothing. Higher ranks follow lower ones.
+  AR.CHAIN_RANK = Object.freeze({ punch: 1, kick: 2, special: 3 });
+  // Punch and kick pressed this close together (frames) make a throw.
+  AR.THROW_WINDOW = 3;
 })(window.AR = window.AR || {});
