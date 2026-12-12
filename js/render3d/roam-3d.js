@@ -3,11 +3,14 @@
 // its straight line (the rules are the 2D game's), but the line lies on the
 // stage's land wherever the fighters are: stepping left or right turns it
 // round the foe, and walking slides it along with the fighters (so the 2D
-// walls never stop you: only the edge of the land does). The platforms float:
-// they don't move with each step you take, but drift slowly after the fight
-// across the land, turning to line up with it again (and hold still while
-// anyone stands on one). The rules get, each frame, the stretch of each
-// platform the line crosses now (so you can jump onto one from any side).
+// walls never stop you: only the edge of the land does). The platforms are
+// round: a high disc in the middle and a lower ring round it (AR.ROUND_PLATFORMS),
+// so a line through their middle, whichever way it runs, crosses them just as
+// the side-on game's three platforms lie (ring, disc, ring). They float: they
+// don't move with each step you take, but glide slowly after the fight across
+// the land, never needing to turn (and hold still while anyone stands on one).
+// The rules get, each frame, the stretch of each platform the line crosses now
+// (so you can jump onto one from any side).
 // Shots and traps stay put on the land too, so stepping round the foe
 // sidesteps them: one far enough off the line has missed ("DODGE!"). A
 // homing shot turns to follow, so it can't be sidestepped.
@@ -17,9 +20,8 @@
 //   land:  the stage's ground, x across (its middle at x = W/2), z depth
 //   line:  the fight's line, its middle (line x = W/2) at land point `at`,
 //          running along `angle` (0: along the land's x)
-//   deck:  where the platforms float: their layout's middle (x = W/2) at land
-//          point `deck.at`, turned by `deck.angle`
-//   AR.createRoam() -> { angle, at: [x, z], deck: { angle, at }, step(strafe, me, foe, shots), follow(match),
+//   deck:  where the platforms float: their middle at land point `deck.at`
+//   AR.createRoam() -> { angle, at: [x, z], deck: { at }, step(strafe, me, foe, shots), follow(match),
 //                        drift(match), platforms(list), frame(match, strafe, foeStrafe), landOf(x), place(), takeShift() }
 (function (AR) {
   'use strict';
@@ -31,30 +33,31 @@
     wander: 450,      // how far the line's middle may go from the land's middle
     speed: 0.9,       // sidestepping speed, a share of walking speed
     clear: 1100,      // the land is kept clear of scenery this far from its middle
-    depth: 150,       // a platform's depth across the land (as drawn: js/render3d/platforms-3d.js)
     dodge: 40,        // a shot this far off the line (game pixels) has missed
     drift: 0.015,     // the platforms close this share of the way to the fight each frame,
     glide: 2.5,       // moving at most this far (game pixels a frame)
-    swivel: 0.008,    // and turning at most this much (radians a frame)
   });
   AR.ROAM = ROAM;
   const STEPS = new Set(['idle', 'walk', 'air', 'takeoff', 'dash']); // states that can sidestep
   AR.ROAM_STATES = STEPS;
   const AWAY = 1e7; // where a platform the line misses is put (no one can reach it)
 
+  // The round platforms, from the side-on ones (which are the same either side
+  // of the middle): the middle one becomes a disc as wide, the two side ones a
+  // ring reaching from the inner end of one to the outer end.
+  const [SIDE, MIDDLE] = AR.config.PLATFORMS;
+  AR.ROUND_PLATFORMS = Object.freeze({
+    disc: Object.freeze({ r: (MIDDLE.x2 - MIDDLE.x1) / 2, y: MIDDLE.y }),
+    ring: Object.freeze({ inner: W / 2 - SIDE.x2, outer: W / 2 - SIDE.x1, y: SIDE.y }),
+  });
+  const { disc: DISC, ring: RING } = AR.ROUND_PLATFORMS;
+  const half = (radius, off) => (off < radius ? Math.sqrt(radius * radius - off * off) : null); // half a chord
+
   // A point on the line (s from its middle) as a land point.
   const onLand = (r, s) => [r.at[0] + Math.cos(r.angle) * s, r.at[1] + Math.sin(r.angle) * s];
 
-  // Where (s from the line's middle) the line crosses the strip lo..hi along one land axis:
-  // `start` is the line's middle on that axis and `dir` how fast it moves along it.
-  function slab(start, dir, lo, hi) {
-    if (Math.abs(dir) < 1e-9) return start >= lo && start <= hi ? [-Infinity, Infinity] : null;
-    const [a, b] = [(lo - start) / dir, (hi - start) / dir];
-    return [Math.min(a, b), Math.max(a, b)];
-  }
-
   AR.createRoam = function () {
-    const r = { angle: 0, at: [W / 2, 0], deck: { angle: 0, at: [W / 2, 0] } };
+    const r = { angle: 0, at: [W / 2, 0], deck: { at: [W / 2, 0] } };
     const TOP = Math.max(...AR.config.PLATFORMS.map((p) => p.y)); // standing this high or higher: on a platform
     let shifted = 0; // how far the fighters were slid along the line since the picture last asked
 
@@ -123,15 +126,12 @@
       return t;
     };
 
-    // The platforms float slowly after the fight: towards the line's middle, and
-    // turning to lie along it (the shorter way: the layout is the same turned half
-    // round). Not while anyone stands on one, so it never slides from under them.
+    // The platforms float slowly after the fight, towards the line's middle (being
+    // round, they never need to turn). Not while anyone stands on one, so they
+    // never slide from under them.
     r.drift = function (match) {
       if (match.fighters.some((f) => f.grounded && f.y <= TOP)) return;
       const { deck } = r;
-      const half = r.angle - deck.angle;
-      const turn = half - Math.PI * Math.round(half / Math.PI);
-      deck.angle += AR.math.clamp(turn * ROAM.drift, -ROAM.swivel, ROAM.swivel);
       const [dx, dz] = [r.at[0] - deck.at[0], r.at[1] - deck.at[1]];
       const far = Math.hypot(dx, dz);
       if (far < 1e-6) return;
@@ -139,21 +139,21 @@
       deck.at = [deck.at[0] + dx * go, deck.at[1] + dz * go];
     };
 
-    // The rules' platforms (changed in place, so the battle keeps the same list):
-    // each platform as the stretch of the line over it now, or out of reach.
-    // The line is worked out in the platforms' own layout (where they float).
-    r.platforms = function (list, land = AR.config.PLATFORMS) {
-      const { deck } = r;
-      const [c, s] = [Math.cos(deck.angle), Math.sin(deck.angle)];
-      const [rx, rz] = [r.at[0] - deck.at[0], r.at[1] - deck.at[1]];
-      const mid = [W / 2 + rx * c + rz * s, rz * c - rx * s]; // the line's middle, in the layout
-      const [ux, uz] = [Math.cos(r.angle - deck.angle), Math.sin(r.angle - deck.angle)];
-      land.forEach((p, i) => {
-        const across = slab(mid[0], ux, p.x1, p.x2);
-        const deep = slab(mid[1], uz, -ROAM.depth / 2, ROAM.depth / 2);
-        const [lo, hi] = across && deep ? [Math.max(across[0], deep[0]), Math.min(across[1], deep[1])] : [1, 0];
-        Object.assign(list[i], hi > lo ? { x1: W / 2 + lo, x2: W / 2 + hi, y: p.y } : { x1: AWAY, x2: AWAY, y: p.y });
-      });
+    // The rules' platforms (changed in place, so the battle keeps the same list
+    // of three): the stretches of the line over the ring (one each side of the
+    // disc, or one across if the line passes outside the disc's hole) and the disc.
+    r.platforms = function (list) {
+      const [ux, uz] = [Math.cos(r.angle), Math.sin(r.angle)];
+      const [dx, dz] = [r.deck.at[0] - r.at[0], r.deck.at[1] - r.at[1]];
+      const along = dx * ux + dz * uz;          // the platforms' middle, along the line from its middle
+      const off = Math.abs(dz * ux - dx * uz);  // and how far off the line
+      const put = (i, lo, hi, y) => Object.assign(list[i], lo === null ? { x1: AWAY, x2: AWAY, y } : { x1: W / 2 + along + lo, x2: W / 2 + along + hi, y });
+      const [outer, inner, disc] = [half(RING.outer, off), half(RING.inner, off), half(DISC.r, off)];
+      if (outer === null) { put(0, null, null, RING.y); put(2, null, null, RING.y); }
+      else if (inner === null) { put(0, -outer, outer, RING.y); put(2, null, null, RING.y); }
+      else { put(0, -outer, -inner, RING.y); put(2, inner, outer, RING.y); }
+      if (disc === null) put(1, null, null, DISC.y);
+      else put(1, -disc, disc, DISC.y);
       return list;
     };
 
@@ -183,16 +183,14 @@
 
     // How to place the land under the line, for Three.js: spin it by
     // `spin` (radians) about the up axis, then shift it by [x, z] (game pixels);
-    // and the platforms on the land the same way (`deck`: where they float now).
+    // and the platforms on the land (`deck`: shifted from the land's middle to where they float now).
     r.place = function () {
       const [ax, az] = r.at;
       const c = Math.cos(r.angle);
       const s = Math.sin(r.angle);
-      const [dc, ds] = [Math.cos(r.deck.angle), Math.sin(r.deck.angle)];
-      // The line's middle (land `at`) comes to the arena's middle, its direction to +x;
-      // the platforms' layout middle (x = W/2) to deck.at, turned by deck.angle.
+      // The line's middle (land `at`) comes to the arena's middle, its direction to +x.
       return { spin: r.angle, x: W / 2 - (ax * c + az * s), z: ax * s - az * c,
-        deck: { spin: -r.deck.angle, x: r.deck.at[0] - (W / 2) * dc, z: r.deck.at[1] - (W / 2) * ds } };
+        deck: { spin: 0, x: r.deck.at[0] - W / 2, z: r.deck.at[1] } };
     };
 
     return r;
