@@ -54,7 +54,7 @@
     const freeze = (frames) => { battle.hitstop = Math.max(battle.hitstop, frames); };
 
     // Above the player tags, kept clear of the screen edges.
-    const labelAt = (f, text, opts) => effects.label(AR.math.clamp(f.x, 200, AR.config.WIDTH - 200), f.y - f.h - 75, text, opts);
+    const labelAt = (f, text, opts) => effects.label(AR.math.clamp(f.x, 200, AR.config.WIDTH - 200), f.y - f.h - 100, text, opts);
 
     // A landed hit (not a block): count the combo and the round's first hit.
     // before: the defender as it was just before the hit ({ stunned, hp }).
@@ -106,23 +106,41 @@
 
     function checkHit(att, def) {
       const hb = AR.combat.currentHitbox(att);
-      if (!hb || hb.connected || def.state === 'down') return; // a knocked-down fighter can't be hit
+      if (!hb || hb.connected || def.state === 'down' || def.state === 'held') return; // knocked down or held: out of reach
       if (hb.hit.grab && !AR.combat.grabbable(def)) return; // a throw only catches a fighter on its feet
       const box = AR.combat.worldBox(att, hb.box);
       const hurt = AR.combat.hurtbox(def);
       if (!overlaps(box, hurt)) return;
       hb.connected = true; // one hitbox can only connect once
+      // A throw's grab catches the foe (unless a counter move takes it): held up, thrown in a moment.
+      if (hb.hit.grab && !(def.state === 'special' && def.action?.guarding)) {
+        AR.throws.grab(att, def);
+        events.emit('grab');
+        effects.burst(def.x, def.y - def.h / 2, 'block');
+        return;
+      }
       const before = { stunned: def.state === 'hitstun', hp: def.hp };
       const result = AR.resolveHit(att, def, hb.hit);
       if (result) freeze({ hit: hb.hit.hitstop || 6, block: 4, break: BREAK_FREEZE, counter: 8 }[result]);
       landed(result, hb.hit, def, contact(box, hurt), before);
     }
 
+    // A hold that is over: the thrower hurls its foe.
+    function throwNow(att) {
+      if (!AR.throws.ready(att)) return;
+      const { def, hit } = AR.throws.release(att);
+      const before = { stunned: false, hp: def.hp };
+      const result = AR.resolveHit(att, def, hit);
+      if (result) freeze(hit.hitstop);
+      landed(result, hit, def, { x: def.x, y: def.y - def.h / 2 }, before);
+      if (result && def.state !== 'ko') labelAt(def, 'THROWN!', { color: FIRST_HIT_COLOR, size: 30 });
+    }
+
     function updateProjectiles() {
       for (const p of battle.projectiles) {
         AR.updateProjectile(p);
         const target = p.owner === a ? b : a;
-        if (p.dead || target.state === 'ko' || target.state === 'down' || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
+        if (p.dead || ['ko', 'down', 'held'].includes(target.state) || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
         if (p.groundOnly && !target.grounded) continue; // runs underneath anyone in the air
         p.dead = true;
         const before = { stunned: target.state === 'hitstun', hp: target.hp };
@@ -164,7 +182,9 @@
       AR.updateFighter(a, inputs[0], worlds[0]);
       AR.updateFighter(b, inputs[1], worlds[1]);
       fighters.forEach((f, i) => reportChanges(f, before[i]));
-      AR.physics.separate(a, b);
+      if (a.state !== 'held' && b.state !== 'held') AR.physics.separate(a, b); // held up, it is in the thrower's arms
+      throwNow(a);
+      throwNow(b);
       checkHit(a, b);
       checkHit(b, a); // both checked, so two attacks can trade
       updateProjectiles();
