@@ -32,6 +32,9 @@
   const LEAN = Object.freeze({ most: 0.045, ease: 0.15 });             // tilting into a sidestep (radians)
   // Watching the winner celebrate: from this far in front, this high, swinging slowly round (game pixels, radians).
   const CHEER_CAM = Object.freeze({ dist: 270, height: 110, look: 85, from: 0.35, swing: 0.004, ease: 0.06 });
+  const HUD_BOTTOM = 140;  // screen y where the health bars, meters and round dots end
+  const EXTRAS_ABOVE = 34; // a fighter's guard bar sits this far above its head (js/fighters/draw-fighter.js)
+  const LABEL_HALF = 20;   // half a pop-up label's height
   const OVERHEAD = Object.freeze({ reach: 90, above: 40 }); // a platform this near (sideways) and this far above the feet is "overhead"
   const NEAR_EXTRAS = 0.3;     // first person: extras closer than this (world units) aren't drawn
   const MAX_EXTRA_SCALE = 3;   // nor blown up more than this
@@ -84,7 +87,7 @@
     function seeThroughOverhead(stage) {
       const me = match.fighters[0];
       match.battle.platforms.forEach((p, i) => {
-        const on = cheering === 0 && p.y < me.y - OVERHEAD.above && me.x > p.x1 - OVERHEAD.reach && me.x < p.x2 + OVERHEAD.reach;
+        const on = firstPerson && cheering === 0 && p.y < me.y - OVERHEAD.above && me.x > p.x1 - OVERHEAD.reach && me.x < p.x2 + OVERHEAD.reach;
         if (on !== overhead[i]) stage.seeThrough(i, on);
         overhead[i] = on;
       });
@@ -154,14 +157,16 @@
     }
 
     // First person: each extra drawn at its own place, scaled for how far away it is.
+    // top: the game y of the highest thing drawIt draws: kept below the health bars and timer.
     function drawExtrasAround(ctx, place, showBoxes) {
       const battle = match.battle;
-      const around = (x, y, drawIt, kind, off = 0) => {
+      const around = (x, y, drawIt, kind, off = 0, top = kind === 'label' ? y - LABEL_HALF : y) => {
         const at = place(x, y, off);
         if (!at) return;
         const k = kind === 'label' ? 1 : Math.min(at.k, MAX_EXTRA_SCALE); // words stay readable
+        const down = Math.max(0, HUD_BOTTOM - (at.y + (top - y) * k)); // up close, it would cover the top of the screen
         ctx.save();
-        ctx.translate(at.x, at.y);
+        ctx.translate(at.x, at.y + down);
         ctx.scale(k, k);
         ctx.translate(-x, -y);
         drawIt();
@@ -173,7 +178,7 @@
       // cover the screen, and the top of the screen names the fighters.
       match.fighters.forEach((f, i) => {
         if (i === 0 && firstPerson) return;
-        around(f.x, f.y - f.h / 2, () => AR.drawFighterExtras(ctx, f, showBoxes, null));
+        around(f.x, f.y - f.h / 2, () => AR.drawFighterExtras(ctx, f, showBoxes, null), 'fighter', 0, f.y - f.h - EXTRAS_ABOVE);
       });
       battle.effects.drawEach(ctx, around);
     }
