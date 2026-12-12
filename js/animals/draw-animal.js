@@ -66,6 +66,7 @@
       case 'block':
       case 'blockstun': p.hand = [30, -112]; p.lean = -0.05; break;
       case 'hitstun': p.lean = -0.25; break;
+      case 'down': // knocked down: lying there, getting up
       case 'ko': p.lying = f.grounded; p.lean = -0.4; p.tuck = !f.grounded; break;
       case 'attack': {
         const { box, kind, aim, crouch } = f.attack.move;
@@ -75,6 +76,7 @@
         p.bob = p.crouch;
         const target = [box.x + box.w * (active ? 1 : 0.45), -(box.y - box.h / 2) - p.bob];
         if (kind === 'kick') p.kick = target; else p.hand = target;
+        p.both = kind === 'throw'; // a throw grabs with both arms
         p.lean = (LEANS[aim] || LEANS.mid)[active ? 1 : 0]; // uppercuts and high kicks lean back
         p.tuck = !f.grounded;
         break;
