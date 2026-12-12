@@ -38,7 +38,7 @@
         moments = [];
         lastEnd = -1;
         chosen = null;
-        start = roam ? { angle: roam.angle, at: [...roam.at], deck: { angle: roam.deck.angle, at: [...roam.deck.at] } } : null;
+        start = roam ? { angle: roam.angle, at: [...roam.at], deck: { at: [...roam.deck.at] } } : null;
       },
 
       // How things stand just before a frame runs, for record() to compare with.
