@@ -23,7 +23,7 @@
     }),
     animal({
       id: 'chicken', name: 'Chicken', adjective: 'Flying', blurb: 'Light and fragile, but it can jump twice.',
-      stats: { hp: 115, power: 1.1, speed: 5.5, jump: 19 },
+      stats: { hp: 111, power: 1.1, speed: 5.5, jump: 19 },
       colors: { body: '#fdf6e3', belly: '#ffffff', accent: '#f2a33a', detail: '#e23b3b' },
       parts: ['tailFeathers', 'comb', 'wings', 'beak', 'wattle'], signature: ['wings'],
       special: 'eggToss', trait: 'wings', ult: ['Sky', 'Barrage'],
@@ -37,7 +37,7 @@
     }),
     animal({
       id: 'turtle', name: 'Turtle', adjective: 'Armored', blurb: 'Slowest fighter, hard shell, unstoppable spin.',
-      stats: { hp: 91, power: 0.8, speed: 3.6, jump: 15 },
+      stats: { hp: 96, power: 0.8, speed: 3.6, jump: 15 },
       colors: { body: '#a9c46a', belly: '#ece0a6', accent: '#7a5230', detail: '#c99a5e' },
       parts: ['turtleTail', 'shell', 'turtleBeak'], signature: ['shell'],
       special: 'shellSpin', trait: 'hardShell', ult: ['Fortress', 'Cyclone'],
@@ -51,14 +51,14 @@
     }),
     animal({
       id: 'shark', name: 'Shark', adjective: 'Jawed', blurb: 'Strong bite, solid all-rounder.',
-      stats: { hp: 85, power: 0.95, speed: 5, jump: 17 },
+      stats: { hp: 89, power: 0.95, speed: 5, jump: 17 },
       colors: { body: '#7d93ab', belly: '#eef3f7', accent: '#56687e', detail: '#ffffff' },
       parts: ['sharkTail', 'dorsalFin', 'sharkSnout', 'teeth'], signature: ['dorsalFin'],
       special: 'frenzyBite', trait: 'bloodthirst', ult: ['Blood', 'Frenzy'],
     }),
     animal({
       id: 'frog', name: 'Frog', adjective: 'Leaping', blurb: 'Jumps higher than anyone.',
-      stats: { hp: 116, power: 1.05, speed: 5, jump: 19 },
+      stats: { hp: 128, power: 1.1, speed: 5, jump: 19 },
       colors: { body: '#5cc45a', belly: '#dcf2a8', accent: '#2f7d32', detail: '#ff8a8a' },
       parts: ['frogSpots', 'bigEyes', 'wideMouth'], signature: ['bigEyes'],
       special: 'tongueLash', trait: 'springLegs', ult: ['Swamp', 'Lash'],
