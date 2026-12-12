@@ -8,13 +8,17 @@
 //   jump     - chance to jump in while approaching
 //   retreat  - chance to back off instead of pressing forward
 //   dash     - chance to dash in (tap twice) when far away
+//   highGround - chance (per match) that it likes standing up on platforms
+//   sidestep - walking round in 3D: chance to step aside from a shot coming at it
+//   circle   - walking round in 3D: chance each frame to start circling round the foe
+//   combo    - chance to chain a kick after its punch lands, or a special after a kick
 (function (AR) {
   'use strict';
 
   AR.CPU_LEVELS = Object.freeze({
-    easy: Object.freeze({ name: 'Easy', reaction: 26, think: 18, block: 0.15, attack: 0.45, special: 0.15, jump: 0.04, retreat: 0.25, dash: 0.03, highGround: 0, sidestep: 0.1 }),
-    normal: Object.freeze({ name: 'Normal', reaction: 14, think: 10, block: 0.45, attack: 0.7, special: 0.35, jump: 0.06, retreat: 0.1, dash: 0.1, highGround: 0.35, sidestep: 0.35 }),
-    hard: Object.freeze({ name: 'Hard', reaction: 6, think: 5, block: 0.8, attack: 0.9, special: 0.6, jump: 0.08, retreat: 0.05, dash: 0.2, highGround: 0.6, sidestep: 0.65 }),
+    easy: Object.freeze({ name: 'Easy', reaction: 26, think: 18, block: 0.15, attack: 0.45, special: 0.15, jump: 0.04, retreat: 0.25, dash: 0.03, highGround: 0, sidestep: 0.1, circle: 0, combo: 0.15 }),
+    normal: Object.freeze({ name: 'Normal', reaction: 14, think: 10, block: 0.45, attack: 0.7, special: 0.35, jump: 0.06, retreat: 0.1, dash: 0.1, highGround: 0.35, sidestep: 0.35, circle: 0.004, combo: 0.5 }),
+    hard: Object.freeze({ name: 'Hard', reaction: 6, think: 5, block: 0.8, attack: 0.9, special: 0.6, jump: 0.08, retreat: 0.05, dash: 0.2, highGround: 0.6, sidestep: 0.65, circle: 0.008, combo: 0.8 }),
   });
 
   AR.CPU_LEVEL_IDS = Object.freeze(Object.keys(AR.CPU_LEVELS));
