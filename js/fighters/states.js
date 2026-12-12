@@ -103,13 +103,28 @@
     if (--f.stun <= 0) f.state = settle(f);
   }
 
+  // Grab and throw (js/combat/throws.js): the thrower holds the foe up, and
+  // holding back (away from the foe) means it will throw them behind it.
+  function throwing(f, input) {
+    f.vx = 0;
+    f.hold.frame++;
+    const dir = axis(input.held);
+    if (dir) f.hold.back = dir === -f.facing;
+  }
+  // Held up in the thrower's arms, until thrown (or let go, if the thrower is hit).
+  function held(f) {
+    if (f.heldBy?.state === 'throwing') return AR.throws.place(f);
+    f.heldBy = null;
+    f.state = 'air';
+  }
+
   function knockedOut(f) {
     slowDown(f, 0.9);
   }
 
   AR.FIGHTER_STATES = Object.freeze({
     idle: onGround, walk: onGround, takeoff: takeOff, dash: AR.dash.update, air: inAir, block, attack, special,
-    hitstun: stunned, blockstun: stunned, down: lyingDown, ko: knockedOut,
+    hitstun: stunned, blockstun: stunned, down: lyingDown, throwing, held, ko: knockedOut,
   });
 
   // States in which a fighter automatically turns to face the opponent.
