@@ -15,6 +15,7 @@
   const SPARK_LIFE = 16;
   const RING_LIFE = 12;
   const LABEL_LIFE = 50;
+  const LABEL_APART = 220; // labels closer than this across may overlap (stacked instead)
 
   AR.EFFECT_STYLES = STYLES;
 
@@ -37,8 +38,12 @@
       },
 
       // Words that pop up, float and fade (e.g. GUARD BREAK!, FIRST HIT!).
+      // A new one over a label still showing there goes just above it, so two can be read.
       label(x, y, text, { color = '#5ad8ff', size = 40 } = {}) {
-        labels.push({ x, y, text, color, size, life: LABEL_LIFE });
+        let top = y;
+        const clash = () => labels.find((l) => Math.abs(l.x - x) < LABEL_APART && Math.abs(l.y - top) < (l.size + size) / 2);
+        for (let l = clash(), n = 0; l && n < labels.length; l = clash(), n++) top = l.y - (l.size + size) / 2 - 4;
+        labels.push({ x, y: top, text, color, size, life: LABEL_LIFE });
       },
 
       update() {
