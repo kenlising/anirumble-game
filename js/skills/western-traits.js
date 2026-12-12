@@ -47,7 +47,7 @@
     }),
     slippery: trait({ // Fish (Pisces)
       name: 'Slippery', desc: 'Slips away like the Pisces fish: grabs are just blocked.',
-      incoming: (hit) => { hit.breaker = false; },
+      incoming: (hit) => { if (!hit.grab) hit.breaker = false; }, // grab specials (a throw still catches it)
     }),
   };
 
