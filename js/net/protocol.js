@@ -28,7 +28,9 @@
   // 10: presses are remembered a moment, punches chain into kicks and specials
   //    (combos do less damage the longer they go), throws, knockdowns, and
   //    fourteen animals were rebalanced (older games cannot join).
-  const VERSION = 10;
+  // 11: a throw grabs and holds the foe up, then throws them (behind, holding
+  //    back), and nine animals were rebalanced (older games cannot join).
+  const VERSION = 11;
   const MAX_LENGTH = 300; // characters; real messages are far smaller
   const MAX_FRAME = 60 * 60 * 60; // an hour of frames
   const MAX_DELAY = 15;
