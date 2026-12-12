@@ -33,6 +33,7 @@
       buffered: {},   // presses remembered a few frames (js/fighters/buffer.js)
       comboTaken: 0,  // hits taken in the combo now landing on it (later ones do less damage)
       launched: false, // knocked into the air by the last hit: lands knocked down
+      hold: null, heldBy: null, // grab and throw: whom it holds, or who holds it (js/combat/throws.js)
       cheer: null, // frames since winning the round (the victory animation, js/animals/victory.js)
     });
     AR.injuries.heal(f);
@@ -68,6 +69,7 @@
     AR.inputBuffer.tick(f, was);
     AR.guard.tick(f);
     for (const t of f.traits) t.update?.(f, input);
+    if (f.state === 'held') return; // held up in the air: no falling until thrown
     const wasGrounded = f.grounded;
     if (AR.physics.step(f, world.platforms)) onLand(f);
     else if (wasGrounded && !f.grounded) onFall(f);
