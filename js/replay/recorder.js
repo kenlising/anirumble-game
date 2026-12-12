@@ -4,8 +4,10 @@
 // played again exactly from what was pressed each frame (and, walking round in
 // 3D, which way each fighter sidestepped). Alongside, it notes the big moments:
 // knockouts, ultimates and hard hits (a combo counts as one).
+// The victory replay keeps to the winner's own moments, ending on the blow
+// that won the match (kind 'final') when the last round ended in a knockout.
 //   AR.createRecorder() -> { reset(roam), record(inputs, strafes, before, match), snapshot(match),
-//                            recording, clips(max) }
+//                            recording, clips(max), victory(winner, max) }
 (function (AR) {
   'use strict';
 
@@ -26,15 +28,17 @@
     let frames = [];  // [[input, input], [strafe, strafe]] per frame the rules ran
     let moments = []; // { frame, score, hero (who did it: 0 or 1), kind }
     let start = null; // where the walking-round line was when it began
-    let chosen = null; // the clips last worked out, until the next frame: { most, list }
+    let lastEnd = -1;  // the frame the latest round ended on
+    let chosen = null; // the clips last worked out, until the next frame: { key, list }
 
     return {
       // A new match begins (roam: the walking-round line, or null).
       reset(roam = null) {
         frames = [];
         moments = [];
+        lastEnd = -1;
         chosen = null;
-        start = roam ? { angle: roam.angle, at: [...roam.at] } : null;
+        start = roam ? { angle: roam.angle, at: [...roam.at], deck: { angle: roam.deck.angle, at: [...roam.deck.at] } } : null;
       },
 
       // How things stand just before a frame runs, for record() to compare with.
@@ -53,6 +57,7 @@
         if (banner && banner !== before.banner) {
           moments.push({ frame, score: SCORE.ultimate, hero: Math.max(0, match.fighters.indexOf(banner.owner)), kind: 'ultimate' });
         }
+        if (before.phase === 'fight' && match.phase === 'roundEnd') lastEnd = frame;
         if (before.phase === 'fight' && match.phase === 'roundEnd' && match.roundWinner >= 0 && match.fighters[1 - match.roundWinner].hp <= 0) {
           moments.push({ frame, score: SCORE.ko, hero: match.roundWinner, kind: 'ko' });
         }
@@ -62,31 +67,41 @@
 
       // The best moments as clips, in the order they happened:
       // [{ from, to, key (the moment's frame), hero, kind }].
-      clips(most = CLIP.most) {
-        if (chosen?.most === most) return chosen.list;
-        chosen = { most, list: pick(most) };
-        return chosen.list;
+      clips(most = CLIP.most) { return remember(`all ${most}`, () => pick(most, moments, null)); },
+
+      // How the winner (0 or 1) won: their own best moments, the last the
+      // match-winning knockout. A draw has no winner: the usual clips then.
+      victory(winner, most = CLIP.most) {
+        if (winner !== 0 && winner !== 1) return this.clips(most);
+        const mine = moments.filter((m) => m.hero === winner);
+        const final = mine.find((m) => m.kind === 'ko' && m.frame === lastEnd) || null;
+        return remember(`won ${winner} ${most}`, () => pick(most, mine, final));
       },
     };
 
-    // Works out the clips (see clips()).
-    function pick(most) {
+    function remember(key, work) {
+      if (chosen?.key !== key) chosen = { key, list: work() };
+      return chosen.list;
+    }
+
+    // Works out the clips from these moments (see clips()); `must`, if any, is always one of them.
+    function pick(most, from, must) {
       // A combo scores all its hits; a knockout or ultimate also scores the hits round it.
-      const scored = moments.map((m) => ({
+      const scored = from.map((m) => ({
         ...m,
         total: m.score + moments.filter((o) => o !== m && o.kind === 'hit' && o.hero === m.hero && Math.abs(o.frame - m.frame) <= CLIP.combo)
           .reduce((sum, o) => sum + o.score, 0),
       }));
-      const best = [];
+      const best = must ? [scored[from.indexOf(must)]] : [];
       for (const m of scored.sort((a, b) => b.total - a.total || a.frame - b.frame)) {
         if (best.length >= most) break;
-        if (best.some((c) => Math.abs(c.frame - m.frame) < CLIP.apart)) continue;
+        if (best.includes(m) || best.some((c) => Math.abs(c.frame - m.frame) < CLIP.apart)) continue;
         best.push(m);
       }
       return best.sort((a, b) => a.frame - b.frame).map((m) => Object.freeze({
         from: Math.max(0, m.frame - CLIP.before),
         to: Math.min(frames.length, m.frame + (m.kind === 'ko' ? CLIP.afterKo : CLIP.after)),
-        key: m.frame, hero: m.hero, kind: m.kind,
+        key: m.frame, hero: m.hero, kind: must && m.frame === must.frame && m.kind === 'ko' ? 'final' : m.kind,
       }));
     }
   };
