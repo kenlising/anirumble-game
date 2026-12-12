@@ -27,7 +27,7 @@
     }),
     animal({
       id: 'crab', name: 'Crab', adjective: 'Pinching', blurb: "Cancer, the Moon's crab. Catches attacks in its pincers.",
-      stats: { hp: 99, power: 1, speed: 4.2, jump: 15 },
+      stats: { hp: 112, power: 1.05, speed: 4.2, jump: 15 },
       colors: { body: '#e0482f', belly: '#f7b48a', accent: '#b52a1c', detail: '#2b0f15' },
       parts: ['crabLegs', 'carapace', 'eyeStalks', 'pincers'], signature: ['pincers', 'eyeStalks'],
       special: 'clawClamp', trait: 'crabShell', ult: ['Lunar', 'Tide'],
@@ -41,7 +41,7 @@
     }),
     animal({
       id: 'wolf', name: 'Wolf', adjective: 'Howling', blurb: 'The grey wolf of Libra evens the scales. Toughest when behind.',
-      stats: { hp: 101, power: 1, speed: 5.6, jump: 18 },
+      stats: { hp: 107, power: 1, speed: 5.6, jump: 18 },
       colors: { body: '#8d939c', belly: '#e4e6ea', accent: '#5b616b', detail: '#2a2d33' },
       parts: ['wolfTail', 'wolfEars', 'wolfSnout'], signature: ['wolfEars', 'wolfTail'],
       special: 'packHowl', trait: 'balance', ult: ['Libra', 'Justice'],
@@ -62,7 +62,7 @@
     }),
     animal({
       id: 'fish', name: 'Fish', adjective: 'Finned', blurb: 'One of the two fish of Pisces. Grabs slide right off it.',
-      stats: { hp: 85, power: 1, speed: 5.6, jump: 18 },
+      stats: { hp: 81, power: 1, speed: 5.6, jump: 18 },
       colors: { body: '#ff9f2e', belly: '#fff3e0', accent: '#ff5f3a', detail: '#ffffff' },
       parts: ['fishTail', 'fishFin', 'fishLips'], signature: ['fishTail', 'fishFin'],
       special: 'bubbleBurst', trait: 'slippery', ult: ['Pisces', 'Splash'],
