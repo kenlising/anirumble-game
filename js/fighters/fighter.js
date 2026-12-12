@@ -30,6 +30,9 @@
       state: 'idle', attack: null, action: null, actionQueue: [], stun: 0, flash: 0, age: 0,
       cooldowns: { special1: 0, special2: 0 }, poison: null, guard: 0, guardRest: 0, dash: null, lastTap: null,
       platform: null, drop: 0, lastDown: null, squat: 0,
+      buffered: {},   // presses remembered a few frames (js/fighters/buffer.js)
+      comboTaken: 0,  // hits taken in the combo now landing on it (later ones do less damage)
+      launched: false, // knocked into the air by the last hit: lands knocked down
       cheer: null, // frames since winning the round (the victory animation, js/animals/victory.js)
     });
     AR.injuries.heal(f);
@@ -45,6 +48,9 @@
 
   function onLand(f) {
     f.airJumpsLeft = f.stats.airJumps;
+    // Knocked into the air, still reeling: hits the floor and lies there a moment (js/fighters/states.js).
+    if (f.state === 'hitstun' && f.launched) Object.assign(f, { state: 'down', stun: AR.DOWN.FRAMES, vx: f.vx * 0.5 });
+    f.launched = false;
     if (f.state === 'air' || f.state === 'attack') {
       f.state = 'idle';
       f.attack = null;
@@ -57,7 +63,9 @@
     for (const slot in f.cooldowns) if (f.cooldowns[slot] > 0) f.cooldowns[slot]--;
     AR.status.tick(f);
     if (f.grounded && AR.FACING_STATES.has(f.state)) f.facing = world.opponent.x >= f.x ? 1 : -1;
-    AR.FIGHTER_STATES[f.state](f, input, world);
+    const was = AR.inputBuffer.snapshot(f);
+    AR.FIGHTER_STATES[f.state](f, AR.inputBuffer.with(f, input), world);
+    AR.inputBuffer.tick(f, was);
     AR.guard.tick(f);
     for (const t of f.traits) t.update?.(f, input);
     const wasGrounded = f.grounded;
