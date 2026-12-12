@@ -31,7 +31,7 @@
     }),
     animal({
       id: 'rabbit', name: 'Rabbit', adjective: 'Hopping', blurb: 'The lucky Jade Rabbit of the Moon. Vaults over its foes.',
-      stats: { hp: 106, power: 1.05, speed: 6, jump: 21 },
+      stats: { hp: 110, power: 1.05, speed: 6, jump: 21 },
       colors: { body: '#f4f1ec', belly: '#ffffff', accent: '#f7a8c0', detail: '#8a6d5a' },
       parts: ['puffTail', 'longEars', 'buckTeeth'], signature: ['longEars'],
       special: 'thumpKick', trait: 'nimble', ult: ['Jade Moon', 'Hop'],
@@ -45,7 +45,7 @@
     }),
     animal({
       id: 'horse', name: 'Horse', adjective: 'Galloping', blurb: 'The Thousand-Li Horse of China, and Sagittarius the archer.',
-      stats: { hp: 120, power: 1.1, speed: 6, jump: 17 },
+      stats: { hp: 110, power: 1.1, speed: 6, jump: 17 },
       colors: { body: '#8b5a2b', belly: '#d9b48a', accent: '#2b1a12', detail: '#f4f1ec' },
       parts: ['horseTail', 'horseMane', 'longMuzzle'], signature: ['horseMane', 'horseTail'],
       // In both zodiacs: the special is Sagittarius' bow, the ultimate the
@@ -61,14 +61,14 @@
     }),
     animal({
       id: 'monkey', name: 'Monkey', adjective: 'Cheeky', blurb: 'Tricky like the Monkey King. Slows enemy specials.',
-      stats: { hp: 117, power: 1, speed: 5.6, jump: 19 },
+      stats: { hp: 123, power: 1, speed: 5.6, jump: 19 },
       colors: { body: '#8b5e3c', belly: '#f2d4b0', accent: '#5a3a24', detail: '#5a3a24' },
       parts: ['monkeyTail', 'monkeyEars', 'monkeyFace'], signature: ['monkeyTail'],
       special: 'bananaPeel', trait: 'prankster', ult: ['Monkey King', 'Havoc'],
     }),
     animal({
       id: 'dog', name: 'Dog', adjective: 'Loyal', blurb: 'The loyal guard Dog. Slowly heals.',
-      stats: { hp: 126, power: 1.1, speed: 5.4, jump: 17 },
+      stats: { hp: 120, power: 1.1, speed: 5.4, jump: 17 },
       colors: { body: '#d9a066', belly: '#fff1d8', accent: '#7a4a2a', detail: '#2b0f15' },
       parts: ['waggyTail', 'floppyEars', 'dogSnout'], signature: ['floppyEars', 'waggyTail'],
       special: 'bark', trait: 'loyalHeart', ult: ['Guardian', 'Howl'],
