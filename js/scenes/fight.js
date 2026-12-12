@@ -10,8 +10,9 @@
 // is recorded in the Fusion Dex. Esc / BACK opens the pause menu with both move lists. Offline
 // it pauses the fight (also automatic when the page is hidden); online the
 // fight keeps going, since the friend is still playing.
-// Against the CPU (and in Arcade), Special after the match replays its
-// highlights in 3D (js/replay/).
+// Against the CPU (and in Arcade), a moment after the match ends its victory
+// replay plays by itself: how the winner won, filmed in 3D from just behind
+// them. Special after the match replays all its highlights (js/replay/).
 (function (AR) {
   'use strict';
 
@@ -22,6 +23,7 @@
   // Move lists left and right of the pause menu, below the health bars.
   const MOVE_LISTS = [{ x: 16, y: 200, w: 380, h: 505 }, { x: W - 396, y: 200, w: 380, h: 505 }];
   AR.PAUSE_MOVE_LISTS = MOVE_LISTS;
+  const VICTORY_DELAY = 120; // frames the result shows before the victory replay starts
 
   // Which mode runs this fight: online, Arcade, Training, How to play, or a single fight vs the CPU.
   function createMode(director, match, picks, { online, arcade, training, tutorial }) {
@@ -61,13 +63,29 @@
     const recorder = online || training || tutorial ? null : AR.createRecorder();
     recorder?.reset(roam);
     let watching = null;  // the highlights while they play
+    let overFor = 0;      // frames since the match ended
+    let replayed = false; // this match's highlights have been shown (or started)
 
-    function watch() {
-      const clips = recorder.clips();
-      if (!clips.length) return;
+    // Plays the highlights: all of them, or (victory) how the winner won. True if they started.
+    function watch(victory = false) {
+      const winner = match.winner;
+      const clips = victory ? recorder.victory(winner) : recorder.clips();
+      if (!clips.length) return false;
+      replayed = true;
       director.emit('menuPick');
+      const won = victory && winner >= 0;
       watching = AR.createHighlights({ picks, recording: recorder.recording, clips, stageId: env.arena.stage,
+        title: won ? 'VICTORY REPLAY' : 'REPLAY', caption: won ? `HOW ${fighters[winner].name.toUpperCase()} WON` : null,
         create3d: env.create3dFight || AR.create3dFight });
+      return true;
+    }
+
+    // A moment after the match ends, its victory replay starts by itself (once a match).
+    function autoReplay() {
+      if (match.phase !== 'over') { overFor = 0; replayed = false; return false; }
+      if (!recorder || replayed || ++overFor < VICTORY_DELAY) return false;
+      replayed = true;
+      return watch(true);
     }
 
     function stopWatching() {
@@ -174,6 +192,7 @@
           if (mode.pauseStops || !paused) return;
           inputs = [AR.NO_INPUT]; // online: our fighter stands still while the menu is open
         }
+        if (autoReplay()) return;
         let both = mode.frame(inputs);
         if (!both) return; // waiting for the friend's buttons
         let strafes = [0, 0]; // sidesteps: player 1's, the CPU's
