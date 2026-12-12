@@ -106,7 +106,8 @@
 
     function checkHit(att, def) {
       const hb = AR.combat.currentHitbox(att);
-      if (!hb || hb.connected) return;
+      if (!hb || hb.connected || def.state === 'down') return; // a knocked-down fighter can't be hit
+      if (hb.hit.grab && !AR.combat.grabbable(def)) return; // a throw only catches a fighter on its feet
       const box = AR.combat.worldBox(att, hb.box);
       const hurt = AR.combat.hurtbox(def);
       if (!overlaps(box, hurt)) return;
@@ -121,7 +122,7 @@
       for (const p of battle.projectiles) {
         AR.updateProjectile(p);
         const target = p.owner === a ? b : a;
-        if (p.dead || target.state === 'ko' || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
+        if (p.dead || target.state === 'ko' || target.state === 'down' || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
         if (p.groundOnly && !target.grounded) continue; // runs underneath anyone in the air
         p.dead = true;
         const before = { stunned: target.state === 'hitstun', hp: target.hp };
@@ -148,6 +149,8 @@
     };
 
     battle.update = function (inputs) {
+      // Presses are remembered even through hit freezes, to come out when the fighter can act.
+      fighters.forEach((f, i) => AR.inputBuffer.note(f, inputs[i]));
       effects.update(); // sparks keep moving during hit freezes
       battle.combos.update(fighters);
       if (battle.flash > 0) battle.flash--;
