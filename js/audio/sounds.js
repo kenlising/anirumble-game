@@ -32,6 +32,11 @@
     dash: (s) => s.noise({ dur: 0.08, vol: 0.06, freq: 900 }),
     special: (s) => s.tone({ freq: 300, to: 900, dur: 0.16, type: 'sawtooth', vol: 0.1 }),
     throw: (s) => s.noise({ dur: 0.12, vol: 0.1, freq: 1800 }),
+    // A grab: a short scuffle as the foe is caught and lifted.
+    grab: (s) => {
+      s.noise({ dur: 0.1, vol: 0.12, freq: 500 });
+      s.tone({ freq: 200, to: 320, dur: 0.14, type: 'triangle', vol: 0.1 });
+    },
     ultimate(s) {
       [330, 440, 660].forEach((freq, i) => s.tone({ freq, to: freq * 2, dur: 0.5, type: 'sawtooth', vol: 0.08, delay: i * 0.06 }));
     },
