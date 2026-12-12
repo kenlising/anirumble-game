@@ -10,6 +10,9 @@
   AR.CHIP = CHIP;
   const isSpecial = (hit) => !hit.name; // punches and kicks have a name (light, uppercut, sweep...)
 
+  // A throw catches a fighter standing, walking, blocking or swinging, not one in the air or reeling.
+  const GRABBABLE = new Set(['idle', 'walk', 'dash', 'block', 'blockstun', 'attack', 'takeoff']);
+
   const isActive = (atk) =>
     atk.frame >= atk.move.startup && atk.frame < atk.move.startup + atk.move.active;
 
@@ -46,6 +49,7 @@
     }
     def.state = 'hitstun';
     def.stun = hit.hitstun;
+    def.launched = Boolean(hit.launch) || !def.grounded; // lands knocked down (js/fighters/fighter.js)
     if (hit.launch || !def.grounded) {
       def.vy = -(hit.launch || 6);
       def.grounded = false;
@@ -56,6 +60,7 @@
   AR.combat = Object.freeze({
     worldBox,
     currentHitbox,
+    grabbable: (f) => f.grounded && GRABBABLE.has(f.state),
 
     // A fighter crouching for a low punch or sweep is shorter, so high attacks pass over them.
     hurtbox(f) {
@@ -71,7 +76,7 @@
     // hit: { damage, knockback, hitstun, blockstun, dir, launch?, breaker? }.
     // Returns 'hit', 'block', 'break' (the block was broken) or null.
     applyHit(def, hit) {
-      if (def.state === 'ko') return null;
+      if (def.state === 'ko' || def.state === 'down') return null;
       const guarding = def.state === 'block' || def.state === 'blockstun';
       if (!guarding || def.facing !== -hit.dir) return land(def, hit);
       // A grab tears the blocker out of their guard and throws them up.
