@@ -22,7 +22,7 @@
   AR.replayFight = function (picks, { frames, start }) {
     const fighters = picks.map((p) => AR.buildFighter(p));
     const roam = AR.createRoam();
-    if (start) Object.assign(roam, { angle: start.angle, at: [...start.at], deck: { angle: start.deck.angle, at: [...start.deck.at] } });
+    if (start) Object.assign(roam, { angle: start.angle, at: [...start.at], deck: { at: [...start.deck.at] } });
     const events = AR.createEvents();
     const match = AR.createMatch({ fighters, events, ...(start ? { platforms: AR.roamPlatforms() } : {}) });
     let frame = 0;
