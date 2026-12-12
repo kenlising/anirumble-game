@@ -66,6 +66,8 @@
       case 'block':
       case 'blockstun': p.hand = [30, -112]; p.lean = -0.05; break;
       case 'hitstun': p.lean = -0.25; break;
+      case 'throwing': Object.assign(p, { both: true, hand: [36, -165], lean: -0.15 }); break; // holding the foe up
+      case 'held': p.tuck = true; p.lean = -0.3; break; // held up, kicking
       case 'down': // knocked down: lying there, getting up
       case 'ko': p.lying = f.grounded; p.lean = -0.4; p.tuck = !f.grounded; break;
       case 'attack': {
