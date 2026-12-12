@@ -10,10 +10,13 @@
 // the floor, z towards the camera, listed from the back to the front: they are
 // drawn in that order and never hide a fighter (js/render3d/stage-3d.js).
 // Every style's top is level with where the fighters stand on it.
+// Walking round in 3D the platforms are round (AR.ROUND_PLATFORMS, a disc and
+// a ring): AR.roundPlatform3d builds them as flat slabs cut in wedges, in the
+// stage's platform colours, with a trim round each edge.
 (function (AR) {
   'use strict';
 
-  const { box, ball, cone, tube } = AR.shapes3d;
+  const { box, ball, cone, tube, ring, fin } = AR.shapes3d;
   const { GROUND_Y } = AR.config;
   const SIZE = Object.freeze({ thick: 21, depth: 150 });
   const D = SIZE.depth / 2;
@@ -70,6 +73,33 @@
   };
 
   AR.PLATFORM_STYLES_3D = Object.freeze(Object.keys(STYLES));
+  const WEDGE = 110; // about how wide each wedge of a round platform is, at its outer edge (game pixels)
+  const LIE_FLAT = [-Math.PI / 2, 0, 0]; // turns a flat outline (x, y) to lie on the ground (x, -z)
+  const TRIM = 6; // the edge trims' thickness
+
+  // A round slab from radius r1 (0: a full disc) to r2, its top at height y
+  // (2D, y down), round the platform's middle (x = W/2, z = 0): wedges in
+  // turn of the stage's top and side colours, a trim round each edge.
+  function roundSlab(r1, r2, y, look) {
+    const top = GROUND_Y - y;
+    const count = Math.max(8, Math.ceil((2 * Math.PI * r2) / WEDGE));
+    const at = [AR.config.WIDTH / 2, top - SIZE.thick / 2, 0];
+    const point = (r, a) => [r * Math.cos(a), -r * Math.sin(a)]; // on the ground (x, z) as the outline's (x, y)
+    const wedges = Array.from({ length: count }, (_, k) => {
+      const [a0, a1] = [(k / count) * Math.PI * 2, ((k + 1) / count) * Math.PI * 2];
+      const pts = r1 > 0 ? [point(r1, a0), point(r2, a0), point(r2, a1), point(r1, a1)] : [[0, 0], point(r2, a0), point(r2, a1)];
+      return fin(pts, 0, SIZE.thick, k % 2 ? look.side : look.top, { at, rot: LIE_FLAT });
+    });
+    const trims = [r2, ...(r1 > 0 ? [r1] : [])].map((r) => ring([at[0], top - 2, 0], r, TRIM, [0, 1, 0], look.under));
+    return [...wedges, ...trims];
+  }
+
+  // The round platforms: [{ index (the rules' platform it is: 0 the ring, 1 the disc), shapes }].
+  AR.roundPlatform3d = function (look) {
+    const { disc, ring: band } = AR.ROUND_PLATFORMS;
+    return [{ index: 0, shapes: roundSlab(band.inner, band.outer, band.y, look) },
+      { index: 1, shapes: roundSlab(0, disc.r, disc.y, look) }];
+  };
 
   // One platform's shapes, back to front. p: { x1, x2, y } (2D, y down); look: the stage's platform look.
   AR.platform3d = function (p, look) {
