@@ -73,12 +73,15 @@
     // order, back to front.
     let drawn = 0;
     const platformMeshes = AR.config.PLATFORMS.map(() => []); // each platform's meshes, to see through it
+    // Walking round, the ring is both rules' side platforms (0 and 2): they share its meshes.
+    const meshesOf = roam ? [0, 1, 0] : [0, 1, 2];
     const addPlatform = (shape, i) => {
       const mesh = AR.mesh3d(T, shape, (s) => mats.get(s.color, { under: true }), geo);
       const order = AR.RENDER_ORDER.platform + (drawn++) * 1e-4;
       mesh.traverse((m) => { m.renderOrder = order; if (m.isMesh) platformMeshes[i].push(m); });
       deck.add(mesh); // over the land: walking round, they drift after the fight
     };
+    const wanted = AR.config.PLATFORMS.map(() => false); // which platforms are wanted see-through
     // See-through copies of the platforms' materials (first person, under one).
     const faded = new Map();
     const fadedOf = (m) => {
@@ -94,8 +97,9 @@
       add(box([W / 2, -30, (FLOOR.front - FLOOR.depth) / 2], [FLOOR.width, 60, FLOOR.depth], data.floor.top));
       add(box([W / 2, -64, FLOOR.front], [FLOOR.width, 8, 8], data.floor.side));
     }
-    // The platforms, in the stage's own style.
-    AR.config.PLATFORMS.forEach((p, i) => { for (const shape of AR.platform3d(p, look)) addPlatform(shape, i); });
+    // The platforms, in the stage's own style: round ones walking round, else as in 2D.
+    if (roam) for (const { index, shapes } of AR.roundPlatform3d(look)) for (const shape of shapes) addPlatform(shape, index);
+    else AR.config.PLATFORMS.forEach((p, i) => { for (const shape of AR.platform3d(p, look)) addPlatform(shape, i); });
     if (!roam) for (const shape of data.props()) add(shape);
     else {
       // The scenery on all four sides: turned round the arena's middle and moved
@@ -120,7 +124,10 @@
       toWorld,
       // First person: platform i see-through (on) or solid, so one overhead doesn't block the view.
       seeThrough(i, on) {
-        for (const m of platformMeshes[i]) {
+        wanted[i] = on;
+        const g = meshesOf[i];
+        on = wanted.some((w, j) => w && meshesOf[j] === g); // shared meshes: see-through if any wants it
+        for (const m of platformMeshes[g]) {
           m.userData.solid ||= m.material;
           m.material = on ? fadedOf(m.userData.solid) : m.userData.solid;
         }
