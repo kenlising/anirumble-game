@@ -72,8 +72,9 @@
     if (!input.held.block) f.state = 'idle';
   }
 
-  function attack(f) {
+  function attack(f, input, world) {
     slowDown(f, 0.7);
+    if (AR.actions.tryFollowUp(f, input, world)) { if (f.state === 'attack') f.vx = 0; return; }
     if (++f.attack.frame >= AR.moveLength(f.attack.move)) {
       f.attack = null;
       f.state = settle(f);
@@ -94,13 +95,21 @@
     f.state = f.state === 'blockstun' && f.grounded && input.held.block ? 'block' : settle(f);
   }
 
+  // Knocked down: lies on the floor a moment, out of reach of every hit, then gets up.
+  const DOWN_FRAMES = 36;
+  AR.DOWN = Object.freeze({ FRAMES: DOWN_FRAMES });
+  function lyingDown(f) {
+    slowDown(f, 0.8);
+    if (--f.stun <= 0) f.state = settle(f);
+  }
+
   function knockedOut(f) {
     slowDown(f, 0.9);
   }
 
   AR.FIGHTER_STATES = Object.freeze({
     idle: onGround, walk: onGround, takeoff: takeOff, dash: AR.dash.update, air: inAir, block, attack, special,
-    hitstun: stunned, blockstun: stunned, ko: knockedOut,
+    hitstun: stunned, blockstun: stunned, down: lyingDown, ko: knockedOut,
   });
 
   // States in which a fighter automatically turns to face the opponent.
