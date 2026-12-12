@@ -4,7 +4,9 @@
 // follows exactly the same rules (cooldowns, meter, blocking) as a human.
 // It reacts to what it saw `reaction` frames ago, like a person's reflexes,
 // and makes a new decision every `think` frames. It stops blocking before its
-// guard breaks, and grabs a foe who hides behind their block. Some CPUs like
+// guard breaks, and throws (or grabs) a foe who hides behind their block. When
+// its punch lands it may chain a kick after it, and a special after a kick
+// (more often the harder it is: its level's `combo`). Some CPUs like
 // the high ground (more often the harder they are): they climb a nearby
 // platform when the foe is far off and shuffle along the top, and come down
 // when hurt or after a while up there.
@@ -21,6 +23,8 @@
   const WARY_FRAMES = 40;   // after seeing an attack, expect another for this long
   const GUARD_LIMIT = 0.6;  // stop blocking once the guard is this worn (it would break)
   const DASH_RANGE = 380;   // farther than this, it may dash in
+  const THROW_RANGE = 105;  // throws a blocking foe this close (centre to centre)
+  const THROW = 0.6;        // how often, as a share of its level's `attack`
   const HIGHER = 40;        // a foe standing this much higher is up on a platform
   const CHASE_UP = 220;     // jump up after a foe on a platform this close
   const CHASE_DOWN = 360;   // drop off a platform after a foe below this close
@@ -55,6 +59,7 @@
     let upFor = 0;     // frames spent up on a platform
     let restFor = 0;   // frames before it may climb again
     let target = null; // the platform it is jumping up onto
+    let judged = null; // its last attack that connected, once it has decided whether to chain
     const reach = (self.stats.jump ** 2) / (2 * GRAVITY) - self.stats.jump; // how high its jump rises (a little under)
 
     // The high ground, for a CPU that likes it: a plan, or null to fight as usual.
@@ -128,6 +133,8 @@
       // A blocking foe gets grabbed if the CPU has a block-breaking special.
       const grabs = ready.filter((s) => AR.SPECIALS[self.skills[s]].breaksBlock);
       if (seen.blocking && grabs.length && rand() < L.special) return { move: 0, tap: grabs[0] };
+      // Or throws them, up close (punch and kick together).
+      if (seen.blocking && seen.grounded && self.grounded && dist < THROW_RANGE && rand() < L.attack * THROW) return { move: 0, tap: 'throw' };
       if (ready.length && rand() < L.special) return { move: 0, tap: ready[Math.floor(rand() * ready.length)] };
       // A ready ranged special (egg, venom...) but the foe is too close for it: step back into range.
       const backOff = ['special1', 'special2'].some((s) => self.skills[s] && self.cooldowns[s] <= 0
@@ -158,9 +165,23 @@
       return { move: rand() < L.retreat ? -toward : toward };
     }
 
+    // Its punch or kick just landed: maybe follow it with a kick, or a special
+    // that reaches (a chain, js/fighters/actions.js). Decided once per attack.
+    function chain() {
+      const a = self.attack;
+      if (self.state !== 'attack' || !a.hitbox.connected || judged === a || foe.state !== 'hitstun') return null;
+      judged = a;
+      if (rand() >= L.combo) return null;
+      if (a.move.kind === 'punch') return 'heavy';
+      const dist = Math.abs(foe.x - self.x);
+      return ['special1', 'special2'].find((s) => self.skills[s] && self.cooldowns[s] <= 0 && inReach(self.skills[s], dist, foe)) || null;
+    }
+
     // Called once per frame by the controller.
     function readHeld() {
       const seen = see();
+      const next = chain();
+      if (next) tap = next;
       upFor = self.platform != null ? upFor + 1 : 0;
       if (restFor > 0) restFor--;
       if (frame++ % L.think === 0) {
@@ -174,7 +195,8 @@
       const move = step.move || 0;
       const held = { left: move < 0, right: move > 0, down: Boolean(step.down), block: Boolean(step.block) };
       if (tap) { // a tap is held for one frame only, with its aim (up or down) if any
-        held[tap] = true;
+        if (tap === 'throw') Object.assign(held, { light: true, heavy: true });
+        else held[tap] = true;
         if (plan.aim === 'up') held.up = true;
         if (plan.aim === 'low') held.down = true;
         tap = null;
