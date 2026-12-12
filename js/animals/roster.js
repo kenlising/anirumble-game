@@ -16,21 +16,21 @@
   AR.ROSTER = Object.freeze([
     animal({
       id: 'pig', name: 'Pig', adjective: 'Snorting', blurb: 'Tough and heavy. Hard to knock out.',
-      stats: { hp: 135, power: 1.15, speed: 4.8, jump: 16 },
+      stats: { hp: 130, power: 1.15, speed: 4.8, jump: 16 },
       colors: { body: '#f6a5b8', belly: '#fbd3dc', accent: '#e07a94', detail: '#b8506d' },
       parts: ['curlyTail', 'pigEars', 'snout'], signature: ['curlyTail', 'snout'],
       special: 'mudSlam', trait: 'thickHide', ult: ['Hog', 'Meteor'],
     }),
     animal({
       id: 'chicken', name: 'Chicken', adjective: 'Flying', blurb: 'Light and fragile, but it can jump twice.',
-      stats: { hp: 125, power: 1.1, speed: 5.5, jump: 19 },
+      stats: { hp: 115, power: 1.1, speed: 5.5, jump: 19 },
       colors: { body: '#fdf6e3', belly: '#ffffff', accent: '#f2a33a', detail: '#e23b3b' },
       parts: ['tailFeathers', 'comb', 'wings', 'beak', 'wattle'], signature: ['wings'],
       special: 'eggToss', trait: 'wings', ult: ['Sky', 'Barrage'],
     }),
     animal({
       id: 'lion', name: 'Lion', adjective: 'Roaring', blurb: 'Hits hard and moves fast.',
-      stats: { hp: 86, power: 0.9, speed: 5.5, jump: 18 },
+      stats: { hp: 91, power: 0.9, speed: 5.5, jump: 18 },
       colors: { body: '#e3a64e', belly: '#f6d9a0', accent: '#9a531f', detail: '#3b2412' },
       parts: ['lionTail', 'mane', 'catEars', 'lionMuzzle'], signature: ['mane'],
       special: 'pounce', trait: 'kingsRoar', ult: ['Pride', 'Rampage'],
@@ -58,14 +58,14 @@
     }),
     animal({
       id: 'frog', name: 'Frog', adjective: 'Leaping', blurb: 'Jumps higher than anyone.',
-      stats: { hp: 110, power: 1.05, speed: 5, jump: 19 },
+      stats: { hp: 116, power: 1.05, speed: 5, jump: 19 },
       colors: { body: '#5cc45a', belly: '#dcf2a8', accent: '#2f7d32', detail: '#ff8a8a' },
       parts: ['frogSpots', 'bigEyes', 'wideMouth'], signature: ['bigEyes'],
       special: 'tongueLash', trait: 'springLegs', ult: ['Swamp', 'Lash'],
     }),
     animal({
       id: 'porcupine', name: 'Porcupine', adjective: 'Spiky', blurb: 'Sturdy and spiky, steady speed.',
-      stats: { hp: 100, power: 1, speed: 4.6, jump: 17 },
+      stats: { hp: 106, power: 1, speed: 4.6, jump: 17 },
       colors: { body: '#9a7b5f', belly: '#dcc6a8', accent: '#4d3a2a', detail: '#2b0f15' },
       parts: ['quills', 'nose'], signature: ['quills'],
       special: 'quillBurst', trait: 'spikes', ult: ['Needle', 'Storm'],
