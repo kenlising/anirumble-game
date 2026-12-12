@@ -24,10 +24,10 @@
     if (keys) {
       y += 26;
       const basics = touch ? (fp ? 'Stick: walk, step round.  JUMP, hold BLOCK.' : 'Stick: move.  JUMP jumps, hold BLOCK.')
-        : `${key('light')} punch   ${key('heavy')} kick   ${key('block')} block   ${key('jump')} jump`;
+        : `${key('light')} punch  ${key('heavy')} kick  both: throw  ${key('block')} block  ${key('jump')} jump`;
       D.text(ctx, basics, box.x + PAD, y, { ...left, size: 14, fill: DIM });
       y += 18;
-      const aimed = touch ? 'Stick up or down while you hit: high or low.'
+      const aimed = touch ? 'Up/down + hit: high/low.  PUNCH+KICK: throw.'
         : `Hold ${key('up')}: uppercut, high kick.  ${key('down')}: low jab, sweep.`;
       D.text(ctx, aimed, box.x + PAD, y, { ...left, size: 14, fill: DIM });
     }
