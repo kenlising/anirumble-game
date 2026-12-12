@@ -13,8 +13,8 @@
   const COOLING = '#9c8a80';
   // The help line along the bottom, for each control scheme (js/input/bindings.js).
   const HELP = Object.freeze({
-    sideOn: 'A/D move (twice: dash)  W/Space jump  S/V block  W/S + hit: high/low  F punch  G kick  R/T specials  H ult',
-    roam: 'W/S forward/back  A/D step round  Space jump  V block  W/S + hit: high/low  F punch  G kick  R/T specials  H ult',
+    sideOn: 'A/D move (twice: dash)  W/Space jump  S/V block  W/S + hit: high/low  F punch  G kick  F+G throw  R/T specials  H ult',
+    roam: 'W/S forward/back  A/D step round  Space jump  V block  W/S + hit: high/low  F punch  G kick  F+G throw  R/T specials  H ult',
   });
   const COMBO_Y = 250;
   const INJURY_COLOR = '#ff7a6b';
