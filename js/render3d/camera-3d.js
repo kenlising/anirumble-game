@@ -28,8 +28,10 @@
   const clamp = AR.math.clamp;
   // First person, in game pixels: eye height, how far behind the head's
   // centre the camera sits (so the arms show), where on the foe it looks, and
-  // the nearest the foe counts as "ahead" (closer, it looks straight on).
-  const EYES = Object.freeze({ fov: 70, height: 128, back: 48, aim: 95, ahead: 70, ease: 0.3 });
+  // the nearest the foe counts as "ahead" (closer, it looks straight on), and
+  // the nearest the eyes come to the foe: up close they draw back (the
+  // player's own body is hidden), so the foe stays in view instead of filling it.
+  const EYES = Object.freeze({ fov: 70, height: 128, back: 48, aim: 95, ahead: 70, ease: 0.3, view: 210 });
   // Third person, in game pixels: how far behind the player, how high above
   // its feet and how far out to the side (over its shoulder) the camera sits,
   // where it looks (past the player, at the foe's chest), and how fast it follows.
@@ -63,7 +65,8 @@
     eyes(me, foe, bob = 0) {
       const ahead = Math.abs(foe.x - me.x) >= EYES.ahead ? Math.sign(foe.x - me.x) : me.facing;
       const eyeY = me.y - EYES.height + bob;
-      const from = AR.camera3d.toWorld(me.x - ahead * EYES.back, eyeY);
+      const back = Math.max(EYES.back, EYES.view - Math.abs(foe.x - me.x));
+      const from = AR.camera3d.toWorld(me.x - ahead * back, eyeY);
       const to = Math.abs(foe.x - me.x) >= EYES.ahead
         ? AR.camera3d.toWorld(foe.x, foe.y - EYES.aim)
         : AR.camera3d.toWorld(me.x + ahead * 300, eyeY + 20);
