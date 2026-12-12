@@ -6,7 +6,7 @@
 // (the rules always do the same with them), then shown from just before each
 // moment. Without 3D (still loading, or no WebGL) the fight scene draws it in 2D.
 //   AR.replayFight(picks, recording) -> { match, roam, events, frame, step() }  the fight played again
-//   AR.createHighlights({ picks, recording, clips, stageId }) -> { match, update(inputs), draw(ctx),
+//   AR.createHighlights({ picks, recording, clips, stageId, title, caption }) -> { match, update(inputs), draw(ctx),
 //                                  drawBadge(ctx), events(), done, clip, slow, note, stop(), dispose() }
 (function (AR) {
   'use strict';
@@ -15,14 +15,14 @@
   const D = AR.draw;
   const SLOW = Object.freeze({ rate: 0.35, before: 24, after: 36 }); // slow motion round each moment (frames)
   const SWING = 0.011; // how fast the camera swings round the hero (radians a frame)
-  const TITLES = Object.freeze({ ko: 'KNOCKOUT!', ultimate: 'ULTIMATE!', hit: 'BIG HIT!' });
+  const TITLES = Object.freeze({ ko: 'KNOCKOUT!', final: 'THE WINNING BLOW!', ultimate: 'ULTIMATE!', hit: 'BIG HIT!' });
 
   // The recorded fight, played again from its start: step() runs one more frame
   // (false once there are none left). Walking round in 3D, the line moves as it did.
   AR.replayFight = function (picks, { frames, start }) {
     const fighters = picks.map((p) => AR.buildFighter(p));
     const roam = AR.createRoam();
-    if (start) Object.assign(roam, { angle: start.angle, at: [...start.at] });
+    if (start) Object.assign(roam, { angle: start.angle, at: [...start.at], deck: { angle: start.deck.angle, at: [...start.deck.at] } });
     const events = AR.createEvents();
     const match = AR.createMatch({ fighters, events, ...(start ? { platforms: AR.roamPlatforms() } : {}) });
     let frame = 0;
@@ -39,8 +39,9 @@
     };
   };
 
-  // stageId: the fight's stage; create3d: makes the 3D picture (tests pass a fake).
-  AR.createHighlights = function ({ picks, recording, clips, stageId, create3d = AR.create3dFight }) {
+  // stageId: the fight's stage; title / caption: the badge's heading and the line
+  // under it (the victory replay's "HOW THE LION WON"); create3d: makes the 3D picture (tests pass a fake).
+  AR.createHighlights = function ({ picks, recording, clips, stageId, title = 'REPLAY', caption = null, create3d = AR.create3dFight }) {
     const fight = AR.replayFight(picks, recording);
     let at = -1;      // which clip is showing
     let shown = 0;    // frames this clip has been showing
@@ -102,7 +103,8 @@
       drawBadge(ctx) {
         if (done) return;
         const c = clip();
-        D.text(ctx, `REPLAY  ${at + 1} / ${clips.length}`, W / 2, H - 150, { size: 30, fill: '#ff6a5a' });
+        if (caption) D.text(ctx, caption, W / 2, H - 186, { size: 24, fill: '#f6d9a0' });
+        D.text(ctx, `${title}  ${at + 1} / ${clips.length}`, W / 2, H - 150, { size: 30, fill: '#ff6a5a' });
         D.text(ctx, TITLES[c.kind] || TITLES.hit, W / 2, H - 112, { size: 26, fill: '#ffd23c' });
         if (slow()) D.text(ctx, 'SLOW MOTION', W / 2, H - 80, { size: 18, fill: '#5ad8ff' });
         D.text(ctx, 'Punch: next     Kick: stop', W / 2, H - 46, { size: 20, fill: '#f6d9a0' });
