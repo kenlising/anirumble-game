@@ -7,7 +7,8 @@
 // roam (first person, js/render3d/roam-3d.js): the land can be walked round,
 // so the scenery stands all the way round it (the stage's own, copied to the
 // four sides and moved out, clear of the arena), and stage.roam(place) turns
-// the land (floor, platforms, scenery and sun) under the fight's line.
+// the land (floor, platforms, scenery and sun) under the fight's line, and
+// floats the platforms to where they drifted on it.
 (function (AR) {
   'use strict';
 
@@ -59,6 +60,8 @@
     // The land: the floor and scenery (in first person it turns under the fight's line).
     const land = new T.Group();
     world.add(land);
+    const deck = new T.Group(); // the platforms, floating over the land
+    land.add(deck);
     const add = (shape, flat = true, into = land) => {
       const mesh = AR.mesh3d(T, shape, (s) => mats.get(s.color, { flat, glow: s.glow }), geo, flat);
       into.add(mesh);
@@ -74,7 +77,7 @@
       const mesh = AR.mesh3d(T, shape, (s) => mats.get(s.color, { under: true }), geo);
       const order = AR.RENDER_ORDER.platform + (drawn++) * 1e-4;
       mesh.traverse((m) => { m.renderOrder = order; if (m.isMesh) platformMeshes[i].push(m); });
-      land.add(mesh); // part of the land: walking round, it stays put on it
+      deck.add(mesh); // over the land: walking round, they drift after the fight
     };
     // See-through copies of the platforms' materials (first person, under one).
     const faded = new Map();
@@ -126,6 +129,10 @@
       roam(place) {
         land.rotation.y = place.spin;
         land.position.set(place.x, 0, place.z);
+        if (place.deck) {
+          deck.rotation.y = place.deck.spin;
+          deck.position.set(place.deck.x, 0, place.deck.z);
+        }
         const [c, s] = [Math.cos(place.spin), Math.sin(place.spin)];
         sun.position.set(SUN[0] * c + SUN[2] * s, SUN[1], -SUN[0] * s + SUN[2] * c);
       },
