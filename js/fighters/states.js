@@ -95,12 +95,28 @@
     f.state = f.state === 'blockstun' && f.grounded && input.held.block ? 'block' : settle(f);
   }
 
-  // Knocked down: lies on the floor a moment, out of reach of every hit, then gets up.
+  // Knocked down: lies on the floor a moment, out of reach of every hit, then
+  // gets up. While down it can choose how: jump to spring up quickly, or hold
+  // away from the foe to roll back first (out of the foe's reach).
   const DOWN_FRAMES = 36;
-  AR.DOWN = Object.freeze({ FRAMES: DOWN_FRAMES });
-  function lyingDown(f) {
-    slowDown(f, 0.8);
-    if (--f.stun <= 0) f.state = settle(f);
+  const WAKE = Object.freeze({ quick: 12, roll: 7, rollFrames: 24 }); // frames left after a quick rise; roll speed; roll length
+  AR.DOWN = Object.freeze({ FRAMES: DOWN_FRAMES, WAKE });
+  function lyingDown(f, input, world) {
+    if (!f.woke && f.stun > WAKE.quick) {
+      const away = Math.sign(f.x - world.opponent.x) || -f.facing;
+      if (input.pressed.jump) {
+        Object.assign(f, { woke: 'quick', stun: WAKE.quick });
+        AR.inputBuffer.clear(f); // the press is spent getting up
+      } else if (axis(input.held) === away) Object.assign(f, { woke: 'roll', vx: away * WAKE.roll, stun: Math.min(f.stun, WAKE.rollFrames) });
+    }
+    slowDown(f, f.woke === 'roll' ? 0.97 : 0.8);
+    if (--f.stun <= 0) { f.state = settle(f); f.woke = null; }
+  }
+
+  // Its finisher (js/combat/finishers.js): the pose, then back to celebrating.
+  function finishing(f) {
+    f.vx = 0;
+    if (++f.finish.frame >= AR.FINISH.length) Object.assign(f, { state: settle(f), cheer: 0 });
   }
 
   // Grab and throw (js/combat/throws.js): the thrower holds the foe up, and
@@ -124,7 +140,7 @@
 
   AR.FIGHTER_STATES = Object.freeze({
     idle: onGround, walk: onGround, takeoff: takeOff, dash: AR.dash.update, air: inAir, block, attack, special,
-    hitstun: stunned, blockstun: stunned, down: lyingDown, throwing, held, ko: knockedOut,
+    hitstun: stunned, blockstun: stunned, down: lyingDown, throwing, held, finishing, ko: knockedOut,
   });
 
   // States in which a fighter automatically turns to face the opponent.
