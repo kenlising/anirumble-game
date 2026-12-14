@@ -30,6 +30,7 @@
   const settings = saved.load();
   const events = AR.createEvents();
   const sound = AR.createSoundPlayer({ settings });
+  const announcer = AR.createAnnouncer({ settings }); // the voice calling the fight (js/audio/announcer.js)
   const director = AR.createDirector({
     env: {
       arena: AR.createArena(),
@@ -75,7 +76,9 @@
   }
 
   function render() {
-    sound.play(events.drain());
+    const happened = events.drain();
+    sound.play(happened);
+    announcer.play(happened);
     saved.save(settings); // only writes when a setting changed
     ctx.setTransform(1, 0, 0, 1, AR.view.x, AR.view.y); // game (0, 0) sits inside the wider view
     director.draw(ctx);
