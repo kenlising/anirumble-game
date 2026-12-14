@@ -41,7 +41,7 @@
     }),
     animal({
       id: 'wolf', name: 'Wolf', adjective: 'Howling', blurb: 'The grey wolf of Libra evens the scales. Toughest when behind.',
-      stats: { hp: 107, power: 1, speed: 5.6, jump: 18 },
+      stats: { hp: 112, power: 1.04, speed: 5.6, jump: 18 },
       colors: { body: '#8d939c', belly: '#e4e6ea', accent: '#5b616b', detail: '#2a2d33' },
       parts: ['wolfTail', 'wolfEars', 'wolfSnout'], signature: ['wolfEars', 'wolfTail'],
       special: 'packHowl', trait: 'balance', ult: ['Libra', 'Justice'],
