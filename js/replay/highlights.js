@@ -15,7 +15,7 @@
   const D = AR.draw;
   const SLOW = Object.freeze({ rate: 0.35, before: 24, after: 36 }); // slow motion round each moment (frames)
   const SWING = 0.011; // how fast the camera swings round the hero (radians a frame)
-  const TITLES = Object.freeze({ ko: 'KNOCKOUT!', final: 'THE WINNING BLOW!', ultimate: 'ULTIMATE!', hit: 'BIG HIT!' });
+  const TITLES = Object.freeze({ ko: 'KNOCKOUT!', final: 'THE WINNING BLOW!', finisher: 'FINISHER!', ultimate: 'ULTIMATE!', hit: 'BIG HIT!' });
 
   // The recorded fight, played again from its start: step() runs one more frame
   // (false once there are none left). Walking round in 3D, the line moves as it did.
