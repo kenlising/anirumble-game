@@ -25,6 +25,7 @@
         return;
       }
       s.noise({ dur: e.heavy ? 0.16 : 0.09, vol: 0.35, freq: e.heavy ? 700 : 1400 });
+      if (e.counterHit) s.tone({ freq: 1400, to: 1900, dur: 0.12, type: 'square', vol: 0.08 }); // a bright ping
       s.tone({ freq: e.heavy ? 150 : 230, to: 50, dur: e.heavy ? 0.18 : 0.1, vol: 0.2 });
       if (e.ko) s.tone({ freq: 320, to: 40, dur: 0.7, type: 'sawtooth', vol: 0.2, delay: 0.05 });
     },
@@ -32,6 +33,13 @@
     dash: (s) => s.noise({ dur: 0.08, vol: 0.06, freq: 900 }),
     special: (s) => s.tone({ freq: 300, to: 900, dur: 0.16, type: 'sawtooth', vol: 0.1 }),
     throw: (s) => s.noise({ dur: 0.12, vol: 0.1, freq: 1800 }),
+    // "FINISH IT!": a low drum roll; the finisher: a rising fanfare, then a big boom as it lands.
+    finishIt: (s) => [0, 0.12, 0.24, 0.36].forEach((delay) => s.tone({ freq: 90, to: 60, dur: 0.1, type: 'triangle', vol: 0.18, delay })),
+    finisher: (s) => [262, 330, 392, 523].forEach((freq, i) => s.tone({ freq, to: freq * 1.5, dur: 0.3, type: 'sawtooth', vol: 0.07, delay: i * 0.05 })),
+    finisherHit: (s) => {
+      s.noise({ dur: 0.5, vol: 0.35, freq: 600 });
+      s.tone({ freq: 220, to: 30, dur: 0.9, type: 'sawtooth', vol: 0.22 });
+    },
     // A grab: a short scuffle as the foe is caught and lifted.
     grab: (s) => {
       s.noise({ dur: 0.1, vol: 0.12, freq: 500 });
