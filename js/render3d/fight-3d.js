@@ -93,8 +93,8 @@
       });
     }
 
-    // Player 1 won the round (or the match): watch it celebrate from in front.
-    const iWon = () => (match.phase === 'roundEnd' ? match.roundWinner : match.phase === 'over' ? match.winner : null) === 0;
+    // Player 1 won the round (or the match): watch it celebrate (and do its finisher) from in front.
+    const iWon = () => (['roundEnd', 'finish'].includes(match.phase) ? match.roundWinner : match.phase === 'over' ? match.winner : null) === 0;
     function watchCheer(camera, me) {
       const a = CHEER_CAM.from + cheering * CHEER_CAM.swing;
       const goal = {
