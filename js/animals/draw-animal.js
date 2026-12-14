@@ -44,6 +44,7 @@
       both: false, // both arms up (the far arm shows too)
       raised: false, // an arm up behind the head (celebrating), drawn before the head
       coil: Boolean(AR.buildOf(f.look?.animal).coil) }; // a snake, on its coiled tail
+    if (f.state === 'finishing' && f.finish) return Object.assign(p, SKILL_POSES[f.finish.move.pose](f)); // its finisher
     const cheering = AR.victoryPose(f); // the round's winner celebrating (js/animals/victory.js)
     if (cheering) return Object.assign(p, cheering);
     const hurtLeg = Boolean(f.injury?.has.includes('legs'));
@@ -68,7 +69,9 @@
       case 'hitstun': p.lean = -0.25; break;
       case 'throwing': Object.assign(p, { both: true, hand: [36, -165], lean: -0.15 }); break; // holding the foe up
       case 'held': p.tuck = true; p.lean = -0.3; break; // held up, kicking
-      case 'down': // knocked down: lying there, getting up
+      case 'down': // knocked down: lying there, getting up (or rolling back)
+        if (f.woke === 'roll') { p.tuck = true; p.spin = -f.facing * f.age * 0.45; break; }
+        // falls through
       case 'ko': p.lying = f.grounded; p.lean = -0.4; p.tuck = !f.grounded; break;
       case 'attack': {
         const { box, kind, aim, crouch } = f.attack.move;
