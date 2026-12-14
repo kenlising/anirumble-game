@@ -10,6 +10,15 @@
   AR.CHIP = CHIP;
   const isSpecial = (hit) => !hit.name; // punches and kicks have a name (light, uppercut, sweep...)
 
+  // Counter hit: a hit landing while the foe is still winding up or swinging
+  // their own attack (not recovering from it) does more damage and stuns longer.
+  const COUNTER = Object.freeze({ damage: 1.25, stun: 10, specialFrames: 10 });
+  AR.COUNTER_HIT = COUNTER;
+  // Juggles: a fighter knocked into the air can be hit this many times before
+  // they fall out of reach (until they land).
+  const JUGGLE_MAX = 3;
+  AR.JUGGLE_MAX = JUGGLE_MAX;
+
   // A throw catches a fighter standing, walking, blocking or swinging, not one in the air or reeling.
   const GRABBABLE = new Set(['idle', 'walk', 'dash', 'block', 'blockstun', 'attack', 'takeoff']);
 
@@ -50,6 +59,7 @@
     def.state = 'hitstun';
     def.stun = hit.hitstun;
     def.launched = Boolean(hit.launch) || !def.grounded; // lands knocked down (js/fighters/fighter.js)
+    if (!def.grounded) def.juggle++; // hit in the air: one more in the juggle
     if (hit.launch || !def.grounded) {
       def.vy = -(hit.launch || 6);
       def.grounded = false;
@@ -61,6 +71,16 @@
     worldBox,
     currentHitbox,
     grabbable: (f) => f.grounded && GRABBABLE.has(f.state),
+
+    // Caught mid-swing: winding up or swinging an attack, or just starting a special (not armoured).
+    counterable(f) {
+      if (f.state === 'attack') return f.attack.frame < f.attack.move.startup + f.attack.move.active;
+      return f.state === 'special' && !f.action.armor && f.action.frame < COUNTER.specialFrames;
+    },
+    asCounter: (hit) => ({ ...hit, damage: hit.damage * COUNTER.damage, hitstun: (hit.hitstun || 0) + COUNTER.stun, counterHit: true }),
+
+    // Juggled as much as allowed: out of reach until it lands.
+    juggledOut: (f) => !f.grounded && f.state === 'hitstun' && f.juggle >= JUGGLE_MAX,
 
     // A fighter crouching for a low punch or sweep is shorter, so high attacks pass over them.
     hurtbox(f) {
