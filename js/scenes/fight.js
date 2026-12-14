@@ -148,7 +148,7 @@
     // What to press after the match: the mode's choices, and Special for the highlights.
     function overHint() {
       const hint = mode.overHint?.(match.winner) || AR.OVER_HINT;
-      return recorder?.clips(1).length ? `${hint}     Special: highlights` : hint;
+      return recorder?.any ? `${hint}     Special: highlights` : hint;
     }
 
     // The highlights: in 3D (or 2D until it can), under the health bars and the REPLAY badge.
