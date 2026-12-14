@@ -34,6 +34,9 @@
       comboTaken: 0,  // hits taken in the combo now landing on it (later ones do less damage)
       launched: false, // knocked into the air by the last hit: lands knocked down
       hold: null, heldBy: null, // grab and throw: whom it holds, or who holds it (js/combat/throws.js)
+      juggle: 0,    // hits taken in the air since it last stood (js/combat/hits.js)
+      woke: null,   // knocked down: how it chose to get up ('quick' or 'roll'), if it chose
+      finish: null, // its finisher while it plays (js/combat/finishers.js)
       cheer: null, // frames since winning the round (the victory animation, js/animals/victory.js)
     });
     AR.injuries.heal(f);
@@ -50,8 +53,9 @@
   function onLand(f) {
     f.airJumpsLeft = f.stats.airJumps;
     // Knocked into the air, still reeling: hits the floor and lies there a moment (js/fighters/states.js).
-    if (f.state === 'hitstun' && f.launched) Object.assign(f, { state: 'down', stun: AR.DOWN.FRAMES, vx: f.vx * 0.5 });
+    if (f.state === 'hitstun' && f.launched) Object.assign(f, { state: 'down', stun: AR.DOWN.FRAMES, vx: f.vx * 0.5, woke: null });
     f.launched = false;
+    f.juggle = 0;
     if (f.state === 'air' || f.state === 'attack') {
       f.state = 'idle';
       f.attack = null;
