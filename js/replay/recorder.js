@@ -15,12 +15,13 @@
     before: 120,    // frames shown before a moment
     after: 60,      // and after it
     afterKo: 100,   // a knockout gets longer to land
+    finisher: 150,  // and a finisher (shown after the winning blow, or on its own) longer still
     apart: 150,     // two moments closer than this make one clip
     combo: 60,      // hits by the same fighter this close together add up
     most: 3,        // clips at most
   });
   AR.REPLAY_CLIP = CLIP;
-  const SCORE = Object.freeze({ ko: 100, ultimate: 40 }); // a hit scores its damage
+  const SCORE = Object.freeze({ ko: 100, ultimate: 40, finisher: 150 }); // a hit scores its damage
 
   const copy = (i) => ({ held: { ...i.held }, pressed: { ...i.pressed } });
 
@@ -42,7 +43,7 @@
       },
 
       // How things stand just before a frame runs, for record() to compare with.
-      snapshot: (match) => ({ hp: match.fighters.map((f) => f.hp), phase: match.phase, banner: match.battle.banner }),
+      snapshot: (match) => ({ hp: match.fighters.map((f) => f.hp), phase: match.phase, banner: match.battle.banner, finisher: match.finisher }),
 
       // A frame the rules just ran with these buttons (and sidesteps, [player 1, CPU]); `before` from snapshot().
       record(inputs, strafes, before, match) {
@@ -58,12 +59,16 @@
           moments.push({ frame, score: SCORE.ultimate, hero: Math.max(0, match.fighters.indexOf(banner.owner)), kind: 'ultimate' });
         }
         if (before.phase === 'fight' && match.phase === 'roundEnd') lastEnd = frame;
+        if (match.finisher && !before.finisher) moments.push({ frame, score: SCORE.finisher, hero: match.roundWinner, kind: 'finisher' });
         if (before.phase === 'fight' && match.phase === 'roundEnd' && match.roundWinner >= 0 && match.fighters[1 - match.roundWinner].hp <= 0) {
           moments.push({ frame, score: SCORE.ko, hero: match.roundWinner, kind: 'ko' });
         }
       },
 
       get recording() { return { frames, start }; },
+
+      // Something worth showing happened (so there are highlights).
+      get any() { return moments.length > 0; },
 
       // The best moments as clips, in the order they happened:
       // [{ from, to, key (the moment's frame), hero, kind }].
@@ -84,14 +89,36 @@
       return chosen.list;
     }
 
+    // Where a clip round moment m ends: a finisher's plays out; the winning blow runs on into the finisher after it.
+    function endOf(m, must) {
+      if (m.kind === 'finisher') return m.frame + CLIP.finisher;
+      const fin = m === must && moments.find((o) => o.kind === 'finisher' && o.frame > m.frame);
+      return fin ? fin.frame + CLIP.finisher : m.frame + (m.kind === 'ko' ? CLIP.afterKo : CLIP.after);
+    }
+
+    // -> near(m): the score of the hits by m's fighter within CLIP.combo frames of it (m itself not counted).
+    // Moments are kept in frame order, so running totals and a binary search keep this quick in long fights.
+    function comboScores() {
+      const hits = [0, 1].map((hero) => moments.filter((o) => o.kind === 'hit' && o.hero === hero));
+      const sums = hits.map((list) => list.reduce((acc, o) => { acc.push(acc[acc.length - 1] + o.score); return acc; }, [0]));
+      const firstAfter = (list, frame) => { // the first index whose frame is > frame
+        let lo = 0, hi = list.length;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].frame > frame) hi = mid; else lo = mid + 1; }
+        return lo;
+      };
+      return (m) => {
+        const list = hits[m.hero], sum = sums[m.hero];
+        if (!list) return 0;
+        const total = sum[firstAfter(list, m.frame + CLIP.combo)] - sum[firstAfter(list, m.frame - CLIP.combo - 1)];
+        return m.kind === 'hit' ? total - m.score : total;
+      };
+    }
+
     // Works out the clips from these moments (see clips()); `must`, if any, is always one of them.
     function pick(most, from, must) {
       // A combo scores all its hits; a knockout or ultimate also scores the hits round it.
-      const scored = from.map((m) => ({
-        ...m,
-        total: m.score + moments.filter((o) => o !== m && o.kind === 'hit' && o.hero === m.hero && Math.abs(o.frame - m.frame) <= CLIP.combo)
-          .reduce((sum, o) => sum + o.score, 0),
-      }));
+      const near = comboScores();
+      const scored = from.map((m) => ({ ...m, total: m.score + near(m) }));
       const best = must ? [scored[from.indexOf(must)]] : [];
       for (const m of scored.sort((a, b) => b.total - a.total || a.frame - b.frame)) {
         if (best.length >= most) break;
@@ -100,7 +127,7 @@
       }
       return best.sort((a, b) => a.frame - b.frame).map((m) => Object.freeze({
         from: Math.max(0, m.frame - CLIP.before),
-        to: Math.min(frames.length, m.frame + (m.kind === 'ko' ? CLIP.afterKo : CLIP.after)),
+        to: Math.min(frames.length, endOf(m, must)),
         key: m.frame, hero: m.hero, kind: must && m.frame === must.frame && m.kind === 'ko' ? 'final' : m.kind,
       }));
     }
