@@ -3,6 +3,8 @@
 //   intro    - "ROUND 1... FIGHT!" (fighters frozen)
 //   fight    - players in control, clock running
 //   roundEnd - "KO!" or "TIME!" pause ("PERFECT!" too if the winner wasn't touched)
+//   finish   - the match was won by a knockout: "FINISH IT!", the winner may
+//              press Ultimate for its finisher (js/combat/finishers.js)
 //   over     - someone won the match; punch to play again
 (function (AR) {
   'use strict';
@@ -19,17 +21,18 @@
     const battle = AR.createBattle({ fighters, events, platforms });
     const NO_INPUT = [AR.NO_INPUT, AR.NO_INPUT];
     const m = { battle, fighters, roundsToWin, wins: [0, 0], round: 0, timer: 0,
-      phase: 'intro', phaseFrames: 0, endReason: null, roundWinner: null, perfect: false, winner: null };
+      phase: 'intro', phaseFrames: 0, endReason: null, roundWinner: null, perfect: false, winner: null, finisher: false };
 
     const setPhase = (p) => { m.phase = p; m.phaseFrames = 0; };
 
     function startRound() {
       m.round++;
+      m.finisher = false;
       fighters.forEach((f, i) => AR.resetFighter(f, STARTS[i][0] * AR.config.WIDTH, STARTS[i][1]));
       m.timer = roundSeconds * 60;
       battle.reset();
       setPhase('intro');
-      events.emit('round', { round: m.round });
+      events.emit('round', { round: m.round, final: m.wins.every((w) => w === roundsToWin - 1) });
     }
 
     // Higher share of health left wins the round; equal is a draw (-1).
@@ -51,7 +54,20 @@
       if (!doneA && !doneB) return startRound();
       m.winner = doneA && doneB ? -1 : doneA ? 0 : 1;
       setPhase('over');
-      events.emit('matchOver', { winner: m.winner });
+      events.emit('matchOver', { winner: m.winner, name: m.winner >= 0 ? fighters[m.winner].name : null });
+    }
+
+    // This knockout won the match: time for "FINISH IT!".
+    const wonByKo = () => m.endReason === 'KO' && m.roundWinner >= 0 && m.wins[m.roundWinner] >= roundsToWin;
+
+    // "FINISH IT!": the winner's Ultimate starts its finisher; the match ends
+    // once it has played (or when the chance is gone).
+    function finishing(inputs) {
+      if (!m.finisher && inputs[m.roundWinner]?.pressed.ultimate) {
+        m.finisher = true;
+        battle.finishOff(m.roundWinner);
+      }
+      if (m.finisher ? AR.finishers.done(fighters[m.roundWinner]) : m.phaseFrames >= AR.FINISH.window) finishRoundEnd();
     }
 
     m.restart = function () {
@@ -74,7 +90,9 @@
       if (m.phase === 'intro' && m.phaseFrames >= INTRO_FRAMES) { setPhase('fight'); events.emit('fight'); }
       else if (live && fighters.some((f) => f.state === 'ko')) endRound('KO');
       else if (live && --m.timer <= 0) endRound('TIME');
+      else if (m.phase === 'roundEnd' && wonByKo() && m.phaseFrames >= AR.FINISH.after) { setPhase('finish'); events.emit('finishIt'); }
       else if (m.phase === 'roundEnd' && m.phaseFrames >= ROUND_END_FRAMES) finishRoundEnd();
+      else if (m.phase === 'finish') finishing(inputs);
       else if (m.awaitingChoice() && inputs.some((i) => i.pressed.light)) m.restart();
     };
 
