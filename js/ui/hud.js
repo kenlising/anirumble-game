@@ -26,6 +26,7 @@
     const name = (i) => m.fighters[i].name;
     if (m.phase === 'intro') return m.phaseFrames < 55 ? [`ROUND ${m.round}`] : ['FIGHT!'];
     if (m.phase === 'roundEnd') return [m.endReason === 'KO' ? 'K.O.!' : 'TIME!', m.perfect ? 'PERFECT!' : null];
+    if (m.phase === 'finish') return m.finisher ? [] : ['FINISH IT!', `${name(m.roundWinner)}: press Ultimate`];
     if (m.phase === 'over') {
       return [m.winner === -1 ? 'DRAW!' : `${name(m.winner)} WINS!`, overHint || AR.OVER_HINT];
     }
