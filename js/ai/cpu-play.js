@@ -20,8 +20,8 @@
       keys: [true, false],
       tags: ['', '(CPU)'],
       note: `vs CPU (${AR.CPU_LEVELS[level].name})`,
-      // The CPU only plays during the fight itself, so it never presses rematch.
-      frame: (inputs) => [inputs[0], match.phase === 'fight' ? cpu.poll() : AR.NO_INPUT],
+      // The CPU only plays during the fight itself (and its finisher), so it never presses rematch.
+      frame: (inputs) => [inputs[0], match.phase === 'fight' || match.phase === 'finish' ? cpu.poll() : AR.NO_INPUT],
       // Walking round in 3D: the CPU's sidestep this frame (-1, 0 or 1).
       strafe: () => (match.phase === 'fight' ? dodge.strafe() : 0),
       played() {},
