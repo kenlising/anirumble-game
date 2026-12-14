@@ -11,6 +11,7 @@
     block: { color: '#7fd8ff', count: 6, speed: 4, ring: 26 },
     break: { color: '#5ad8ff', count: 22, speed: 11, ring: 80 },
     ko: { color: '#ff8a5a', count: 30, speed: 13, ring: 110 },
+    finisher: { color: '#ffd23c', count: 40, speed: 15, ring: 170 }, // its colour is the finisher's own
   });
   const SPARK_LIFE = 16;
   const RING_LIFE = 12;
@@ -27,8 +28,9 @@
     return {
       get count() { return sparks.length + rings.length + labels.length; },
 
-      burst(x, y, style = 'hit') {
-        const s = STYLES[style];
+      // color: instead of the style's own colour.
+      burst(x, y, style = 'hit', color = null) {
+        const s = color ? { ...STYLES[style], color } : STYLES[style];
         for (let i = 0; i < s.count; i++) {
           const angle = rand() * Math.PI * 2;
           const speed = s.speed * (0.5 + rand() * 0.7);
