@@ -17,6 +17,10 @@
   const COMBO_SOUND_FROM = 3; // combos this long make a rising sound
   const FIRST_HIT_COLOR = '#ffd23c';
   const INJURY_COLOR = '#ff6b6b'; // HURT LEG!, CRACKED RIBS!, DAZED!
+  const COUNTER_COLOR = '#ff9a3c';
+  const FINISH_LABEL = '#ffe36b';
+  const COUNTER_FREEZE = 4; // a counter hit freezes a little longer
+  const FINISH_SHAKE = 20;
 
   // Centre of where two boxes overlap: where the hit visibly lands.
   function contact(a, b) {
@@ -101,12 +105,31 @@
         effects.burst(at.x, at.y, result === 'block' ? 'block' : heavy ? 'heavy' : 'hit');
         if (heavy && result === 'hit') battle.shake = Math.max(battle.shake, HEAVY_SHAKE);
       }
-      events.emit('hit', { result, heavy, ko: def.state === 'ko' });
+      events.emit('hit', { result, heavy, ko: def.state === 'ko', counterHit: Boolean(hit.counterHit) });
+    }
+
+    // The match's finisher (js/combat/finishers.js): the winner (0 or 1) begins it.
+    battle.finishOff = function (w) {
+      AR.finishers.start(fighters[w], fighters[1 - w]);
+      events.emit('finisher', { name: fighters[w].finish.move.name });
+    };
+
+    // Its moment: a burst in the winner's colour, and the loser sent flying.
+    function finisherLands(winner, loser) {
+      if (!AR.finishers.strike(winner)) return;
+      const { move } = winner.finish;
+      AR.finishers.fling(winner, loser);
+      for (const dy of [0, -60, 60]) effects.burst(loser.x, loser.y - loser.h / 2 + dy, 'finisher', move.color);
+      battle.shake = Math.max(battle.shake, FINISH_SHAKE);
+      battle.flash = KO_FLASH;
+      labelAt(winner, `${move.name.toUpperCase()}!`, { color: FINISH_LABEL, size: 40 }); // (bright on any sky: some finishers' colours are dark)
+      events.emit('finisherHit');
     }
 
     function checkHit(att, def) {
       const hb = AR.combat.currentHitbox(att);
       if (!hb || hb.connected || def.state === 'down' || def.state === 'held') return; // knocked down or held: out of reach
+      if (AR.combat.juggledOut(def)) return; // juggled enough: falls out of reach
       if (hb.hit.grab && !AR.combat.grabbable(def)) return; // a throw only catches a fighter on its feet
       const box = AR.combat.worldBox(att, hb.box);
       const hurt = AR.combat.hurtbox(def);
@@ -120,9 +143,12 @@
         return;
       }
       const before = { stunned: def.state === 'hitstun', hp: def.hp };
-      const result = AR.resolveHit(att, def, hb.hit);
-      if (result) freeze({ hit: hb.hit.hitstop || 6, block: 4, break: BREAK_FREEZE, counter: 8 }[result]);
-      landed(result, hb.hit, def, contact(box, hurt), before);
+      const counterHit = AR.combat.counterable(def); // caught mid-swing
+      const hit = counterHit ? AR.combat.asCounter(hb.hit) : hb.hit;
+      const result = AR.resolveHit(att, def, hit);
+      if (result) freeze({ hit: (hit.hitstop || 6) + (counterHit ? COUNTER_FREEZE : 0), block: 4, break: BREAK_FREEZE, counter: 8 }[result]);
+      landed(result, hit, def, contact(box, hurt), before);
+      if (counterHit && result === 'hit' && def.state !== 'ko') labelAt(def, 'COUNTER HIT!', { color: COUNTER_COLOR, size: 30 });
     }
 
     // A hold that is over: the thrower hurls its foe.
@@ -140,7 +166,7 @@
       for (const p of battle.projectiles) {
         AR.updateProjectile(p);
         const target = p.owner === a ? b : a;
-        if (p.dead || ['ko', 'down', 'held'].includes(target.state) || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
+        if (p.dead || ['ko', 'down', 'held'].includes(target.state) || AR.combat.juggledOut(target) || !overlaps(AR.projectileBox(p), AR.combat.hurtbox(target))) continue;
         if (p.groundOnly && !target.grounded) continue; // runs underneath anyone in the air
         p.dead = true;
         const before = { stunned: target.state === 'hitstun', hp: target.hp };
@@ -185,6 +211,8 @@
       if (a.state !== 'held' && b.state !== 'held') AR.physics.separate(a, b); // held up, it is in the thrower's arms
       throwNow(a);
       throwNow(b);
+      finisherLands(a, b);
+      finisherLands(b, a);
       checkHit(a, b);
       checkHit(b, a); // both checked, so two attacks can trade
       updateProjectiles();
