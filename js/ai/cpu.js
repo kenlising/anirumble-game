@@ -60,6 +60,8 @@
     let restFor = 0;   // frames before it may climb again
     let target = null; // the platform it is jumping up onto
     let judged = null; // its last attack that connected, once it has decided whether to chain
+    let wake = undefined; // knocked down: how it gets up ('quick', 'roll' or null), once decided
+    let finishing; // the foe knocked out: whether it does its finisher (once decided)
     const reach = (self.stats.jump ** 2) / (2 * GRAVITY) - self.stats.jump; // how high its jump rises (a little under)
 
     // The high ground, for a CPU that likes it: a plan, or null to fight as usual.
@@ -177,8 +179,26 @@
       return ['special1', 'special2'].find((s) => self.skills[s] && self.cooldowns[s] <= 0 && inReach(self.skills[s], dist, foe)) || null;
     }
 
+    // Knocked down: spring up, roll away from the foe, or just get up.
+    function wakeUp() {
+      if (self.state !== 'down') { wake = undefined; return null; }
+      if (wake === undefined) wake = rand() < L.wake ? (rand() < 0.5 ? 'quick' : 'roll') : null;
+      if (wake === 'quick') return { jump: true };
+      const away = Math.sign(self.x - foe.x) || 1;
+      return wake === 'roll' ? { left: away < 0, right: away > 0 } : {};
+    }
+
     // Called once per frame by the controller.
     function readHeld() {
+      const up = wakeUp();
+      if (up) return up;
+      // The foe knocked out (the match won): its finisher, now and then.
+      // (It taps Ultimate on and off: only the match's "FINISH IT!" listens.)
+      if (foe.state === 'ko' && self.state !== 'ko') {
+        if (finishing === undefined) finishing = rand() < L.finish;
+        return finishing && frame++ % 2 === 0 ? { ultimate: true } : {};
+      }
+      finishing = undefined;
       const seen = see();
       const next = chain();
       if (next) tap = next;
