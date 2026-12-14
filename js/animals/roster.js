@@ -23,7 +23,7 @@
     }),
     animal({
       id: 'chicken', name: 'Chicken', adjective: 'Flying', blurb: 'Light and fragile, but it can jump twice.',
-      stats: { hp: 111, power: 1.1, speed: 5.5, jump: 19 },
+      stats: { hp: 109, power: 1.02, speed: 5.5, jump: 19 },
       colors: { body: '#fdf6e3', belly: '#ffffff', accent: '#f2a33a', detail: '#e23b3b' },
       parts: ['tailFeathers', 'comb', 'wings', 'beak', 'wattle'], signature: ['wings'],
       special: 'eggToss', trait: 'wings', ult: ['Sky', 'Barrage'],
