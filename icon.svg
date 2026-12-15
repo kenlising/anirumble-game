@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Copyright (c) 2026 kenlising. All rights reserved. See LICENSE. -->
+  <!-- AniRumble's app icon: a paw print on the game's dark background. -->
+  <rect width="512" height="512" rx="96" fill="#1a1220"/>
+  <g fill="#ffd23c" stroke="#2b0f15" stroke-width="14">
+    <ellipse cx="256" cy="330" rx="110" ry="92"/>
+    <ellipse cx="140" cy="210" rx="44" ry="56"/>
+    <ellipse cx="216" cy="150" rx="44" ry="58"/>
+    <ellipse cx="296" cy="150" rx="44" ry="58"/>
+    <ellipse cx="372" cy="210" rx="44" ry="56"/>
+  </g>
+</svg>
